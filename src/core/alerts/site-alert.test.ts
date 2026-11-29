@@ -20,7 +20,7 @@ describe("siteAlertLines", () => {
       [
         "Anthropic: Claude Example is a new model waiting for review.",
         "OpenAI: gpt-6-sol may be retired and is waiting for review.",
-        "Google: Gemini Example is missing from the pricing page and is waiting for review.",
+        "Absence: Gemini Example is no longer on the Google pricing page.",
         "Anthropic: the pricing page could not be read.",
         "OpenAI: gpt-6-sol has a new published price.",
       ].join("\n"),

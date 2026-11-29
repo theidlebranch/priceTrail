@@ -88,7 +88,7 @@ function siteAlertLine(event: SiteAlertEvent): string {
     case "retirement":
       return `${lab}: ${modelLabel(event.model)} may be retired and is waiting for review.`;
     case "gone":
-      return `${lab}: ${modelLabel(event.model)} is missing from the pricing page and is waiting for review.`;
+      return `Absence: ${modelLabel(event.model)} is no longer on the ${lab} pricing page.`;
     case "parser_suspect":
       return `${lab}: the pricing page could not be read.`;
     case "price_published":

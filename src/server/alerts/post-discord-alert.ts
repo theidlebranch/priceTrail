@@ -19,7 +19,7 @@ const DISCORD_CONTENT_LIMIT = 2_000;
 const SUMMARY_LABELS: Record<SiteAlertEvent["kind"], string> = {
   new_model: "New models",
   retirement: "Possible retirements",
-  gone: "Missing models",
+  gone: "Absences",
   parser_suspect: "Unreadable pricing pages",
   price_published: "Published prices",
 };
