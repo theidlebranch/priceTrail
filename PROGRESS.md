@@ -119,6 +119,8 @@ The ordered checklist is [docs/build-plan.md](docs/build-plan.md). Do not copy t
 
 - Follow review fixes: both target links are optional in the diagram, every successful follow or unfollow refreshes the page, and the arrow keys move focus and selection between Labs and Models. The database tests use a fresh account pair per run. `pnpm check` passed, and all five follow repository tests passed against disposable PostgreSQL.
 - Site-wide Absence alerts now use glossary wording in the shared `siteAlertLines` text for both Slack and Discord: `Absence: <model> is no longer on the <lab> pricing page.` The `site-alert` test file passed before and after the text change, and `pnpm check` passed (843 tests, 237 skipped). This is text-only and does not change event timing or publish behavior.
+- ADR pass for follow/account integrity: added `docs/adr/0003-account-foreign-keys-for-follows.md`. The decision now uses foreign keys from follows and personal alert webhooks to accounts, and records that this reverses the earlier no-FK direction.
+- ADR coverage pass: added `docs/adr/0004` through `docs/adr/0010` for price writing, retirement decisions, Absence threshold, wrong-price correction, sealed webhook storage, sign-in write behavior, and review-login evolution. `docs/adr/0010-review-login-evolution.md` records the stale step boundary from `0001` as an explicit evolution note.
 
 ## In progress
 
