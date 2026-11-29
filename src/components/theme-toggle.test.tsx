@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { THEME_STORAGE_KEY } from "@/components/theme";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeToggle, toggleStoredTheme } from "@/components/theme-toggle";
 
 afterEach(() => {
   cleanup();
@@ -28,5 +28,21 @@ describe("ThemeToggle", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(screen.getByRole("button", { name: "Theme: dark" })).toBeTruthy();
+  });
+
+  it("stores the opposite appearance and tells other controls", () => {
+    document.documentElement.classList.add("dark");
+    render(<ThemeToggle />);
+    const heard = vi.fn();
+    window.addEventListener("price-trail-theme-change", heard);
+
+    toggleStoredTheme();
+
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(document.documentElement.style.colorScheme).toBe("light");
+    expect(heard).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Theme: light" })).toBeTruthy();
+    window.removeEventListener("price-trail-theme-change", heard);
   });
 });

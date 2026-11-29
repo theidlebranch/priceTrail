@@ -68,17 +68,23 @@ function getServerSnapshot(): ThemeAppearance {
   return "light";
 }
 
-export function ThemeToggle() {
-  const appearance = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+export function useThemeAppearance(): ThemeAppearance {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
 
-  function onClick() {
-    const next: ThemeAppearance = document.documentElement.classList.contains("dark")
-      ? "light"
-      : "dark";
-    localStorage.setItem(THEME_STORAGE_KEY, next);
-    applyDocumentTheme(next);
-    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
-  }
+/** One press stores light or dark. A missing choice still follows the device until then. */
+export function toggleStoredTheme(): ThemeAppearance {
+  const next: ThemeAppearance = document.documentElement.classList.contains("dark")
+    ? "light"
+    : "dark";
+  localStorage.setItem(THEME_STORAGE_KEY, next);
+  applyDocumentTheme(next);
+  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+  return next;
+}
+
+export function ThemeToggle() {
+  const appearance = useThemeAppearance();
 
   return (
     <Button
@@ -87,7 +93,9 @@ export function ThemeToggle() {
       size="sm"
       aria-label={appearance === "dark" ? "Theme: dark" : "Theme: light"}
       title="Switch colour mode"
-      onClick={onClick}
+      onClick={() => {
+        toggleStoredTheme();
+      }}
     >
       <Sun className="dark:hidden" aria-hidden="true" />
       <Moon className="hidden dark:block" aria-hidden="true" />

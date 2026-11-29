@@ -24,8 +24,10 @@ import {
   PenLine,
   Radio,
   Receipt,
+  Moon,
   Search,
   Settings,
+  Sun,
   UserRound,
   Users,
   X,
@@ -33,7 +35,7 @@ import {
 } from "lucide-react";
 import { homeHref, type HeaderViewer } from "@/core/auth/header-viewer";
 import { isProtectedReviewPath } from "@/core/auth/review-access";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeToggle, toggleStoredTheme, useThemeAppearance } from "@/components/theme-toggle";
 import { TrailsniffMark } from "@/components/trailsniff-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -656,6 +658,8 @@ function PageSearchDialog({
 }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const appearance = useThemeAppearance();
+  const switchLabel = appearance === "dark" ? "Switch to light" : "Switch to dark";
   const matches = pages.filter((page) =>
     page.label.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -667,6 +671,8 @@ function PageSearchDialog({
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     const root = event.currentTarget;
     const links = [...root.querySelectorAll<HTMLAnchorElement>("a[href]")];
+    const theme = root.querySelector<HTMLButtonElement>("[data-theme-row]");
+    const moves: HTMLElement[] = theme ? [...links, theme] : [...links];
     const input = inputRef.current;
     if (event.key === "Escape") {
       event.preventDefault();
@@ -675,19 +681,19 @@ function PageSearchDialog({
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      const index = links.indexOf(document.activeElement as HTMLAnchorElement);
-      const next = index < 0 ? 0 : Math.min(index + 1, links.length - 1);
-      links[next]?.focus();
+      const index = moves.indexOf(document.activeElement as HTMLElement);
+      const next = index < 0 ? 0 : Math.min(index + 1, moves.length - 1);
+      moves[next]?.focus();
       return;
     }
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const index = moves.indexOf(document.activeElement as HTMLElement);
       if (index <= 0) {
         input?.focus();
         return;
       }
-      links[index - 1]?.focus();
+      moves[index - 1]?.focus();
       return;
     }
     if (event.key === "Enter" && document.activeElement === input) {
@@ -698,7 +704,7 @@ function PageSearchDialog({
     if (event.key !== "Tab") {
       return;
     }
-    const focusable: HTMLElement[] = input ? [input, ...links] : links;
+    const focusable: HTMLElement[] = input ? [input, ...moves] : moves;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {
@@ -760,6 +766,23 @@ function PageSearchDialog({
             })}
           </ul>
         )}
+        <div className="border-t border-border">
+          <button
+            type="button"
+            data-theme-row=""
+            onClick={() => {
+              toggleStoredTheme();
+            }}
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-foreground hover:bg-muted focus:bg-primary/10 focus:text-primary"
+          >
+            {appearance === "dark" ? (
+              <Sun aria-hidden="true" className="size-4 shrink-0" />
+            ) : (
+              <Moon aria-hidden="true" className="size-4 shrink-0" />
+            )}
+            {switchLabel}
+          </button>
+        </div>
         <div className="flex items-center gap-4 border-t border-border px-4 py-2 text-xs text-muted-foreground">
           <span>↑↓ Navigate</span>
           <span>↵ Select</span>

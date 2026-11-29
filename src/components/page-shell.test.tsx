@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { THEME_STORAGE_KEY } from "@/components/theme";
 import type { HeaderViewer } from "@/core/auth/header-viewer";
 import { FinalCtaSection } from "@/components/landing-page/final-cta-section";
 import { PageShell } from "@/components/page-shell";
@@ -40,6 +41,9 @@ vi.mock("@/components/site-header-slot", async () => {
 afterEach(() => {
   cleanup();
   pathname.current = "/";
+  localStorage.removeItem(THEME_STORAGE_KEY);
+  document.documentElement.classList.remove("dark");
+  document.documentElement.style.colorScheme = "";
 });
 
 describe("PageShell", () => {
@@ -238,6 +242,54 @@ describe("SiteHeader", () => {
     } finally {
       window.matchMedia = previousMatchMedia;
     }
+  });
+
+  it("switches theme from the page search row and keeps the header control in step", () => {
+    render(<SiteHeader viewer={member} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
+    const dialog = screen.getByRole("dialog", { name: "Search pages" });
+    const search = within(dialog).getByRole("textbox", { name: "Search pages" });
+    expect(document.activeElement).toBe(search);
+    expect(within(dialog).getByRole("link", { name: "Following" }).getAttribute("href")).toBe(
+      "/following",
+    );
+    expect(within(dialog).getByRole("link", { name: "Receipts" }).getAttribute("href")).toBe(
+      "/receipts",
+    );
+    expect(within(dialog).queryByRole("link", { name: "Queue" })).toBeNull();
+
+    fireEvent.change(search, { target: { value: "zzzz" } });
+    expect(within(dialog).getByText("No pages match.")).toBeTruthy();
+    const theme = within(dialog).getByRole("button", { name: "Switch to dark" });
+    fireEvent.keyDown(dialog, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(theme);
+
+    fireEvent.change(search, { target: { value: "" } });
+    search.focus();
+    fireEvent.keyDown(dialog, { key: "Enter" });
+    expect(screen.queryByRole("dialog", { name: "Search pages" })).toBeNull();
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
+    const again = screen.getByRole("dialog", { name: "Search pages" });
+    expect(document.activeElement).toBe(within(again).getByRole("textbox", { name: "Search pages" }));
+    fireEvent.click(within(again).getByRole("button", { name: "Switch to dark" }));
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(within(again).getByRole("button", { name: "Switch to light" })).toBeTruthy();
+
+    fireEvent.keyDown(again, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(screen.getByRole("button", { name: "Theme: dark" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
+    const reopened = screen.getByRole("dialog", { name: "Search pages" });
+    expect(document.activeElement).toBe(
+      within(reopened).getByRole("textbox", { name: "Search pages" }),
+    );
+    expect(within(reopened).getByRole("button", { name: "Switch to light" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Theme: dark" })).toBeNull();
   });
 
   it("opens the signed-in menu without the marketing links", () => {
