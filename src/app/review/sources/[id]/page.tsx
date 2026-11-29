@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ReviewHistorySkeleton } from "@/components/page-skeletons";
 import { parseHistoryCursor, parseSourceId, toSourceDetailView } from "@/app/review/source-health";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { SourceDetail } from "@/components/source-health/source-detail";
@@ -40,7 +41,7 @@ export default function SourceHistoryPage({
 }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-muted-foreground">Loading source history…</p>}>
+      <Suspense fallback={<ReviewHistorySkeleton title="Source history" />}>
         <SourceHistoryLoader params={params} searchParams={searchParams} />
       </Suspense>
     </section>

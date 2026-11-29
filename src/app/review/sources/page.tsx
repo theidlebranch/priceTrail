@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { parseBoardFilter, toSourceBoardView } from "@/app/review/source-health";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
+import { ReviewListPageSkeleton } from "@/components/page-skeletons";
 import { SourcesBoard } from "@/components/source-health/sources-board";
 import { createDb } from "@/server/db/client";
 import { listSourceHealth } from "@/server/db/repositories/source-health";
@@ -36,19 +37,10 @@ export default function SourceHealthPage({
 }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<SourceHealthLoading />}>
+      <Suspense fallback={<ReviewListPageSkeleton title="Sources" />}>
         <SourceHealthLoader searchParams={searchParams} />
       </Suspense>
     </section>
-  );
-}
-
-function SourceHealthLoading() {
-  return (
-    <>
-      <h1 className="text-page-title font-semibold tracking-tight">Sources</h1>
-      <p className="mt-8 text-muted-foreground">Loading sources…</p>
-    </>
   );
 }
 

@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { toAccountListEntries } from "@/app/review/account-list";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
-import { AccountList, AccountsPageHeader } from "@/components/account-list";
+import { AccountList } from "@/components/account-list";
+import { AccountsPageSkeleton } from "@/components/page-skeletons";
 import { createDb } from "@/server/db/client";
 import { listAccounts } from "@/server/db/repositories/accounts";
 import { parseDatabaseEnv } from "@/server/env";
@@ -20,19 +21,10 @@ export const metadata: Metadata = {
 export default function ReviewAccountsPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<AccountsLoading />}>
+      <Suspense fallback={<AccountsPageSkeleton />}>
         <AccountListLoader />
       </Suspense>
     </section>
-  );
-}
-
-function AccountsLoading() {
-  return (
-    <>
-      <AccountsPageHeader />
-      <p className="mt-8 text-sm text-muted-foreground">Loading accounts…</p>
-    </>
   );
 }
 

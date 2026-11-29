@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { setFollowAction } from "@/app/follows/follow-action";
 import { toFollowingEntries } from "@/app/following/following-entries";
 import { FollowingList } from "@/components/following-list";
+import { FollowingPageSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
 import { createDb } from "@/server/db/client";
 import { listFollows } from "@/server/db/repositories/follows";
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 export default function FollowingPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading following…</p>}>
+      <Suspense fallback={<FollowingPageSkeleton />}>
         <FollowingLoader />
       </Suspense>
     </section>

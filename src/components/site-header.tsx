@@ -456,8 +456,47 @@ function SignedInControls({
   );
 }
 
+/**
+ * Waiting chrome while the cookie is read. Both shapes sit in the tree.
+ * A before-paint script marks a signed-in Account on <html>; CSS shows
+ * only the matching shape so a refresh does not flash Sign in.
+ */
 export function SiteHeaderFallback() {
-  return <GuestHeaderBar pathname="" menuOpen={false} />;
+  return (
+    <>
+      <div className="header-fallback-guest">
+        <GuestHeaderBar pathname="" menuOpen={false} />
+      </div>
+      <SignedInHeaderFallback />
+    </>
+  );
+}
+
+function SignedInHeaderFallback() {
+  return (
+    <div className="signed-rail header-fallback-signed" aria-busy="true">
+      <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border bg-card px-4 lg:hidden">
+        <Logo href="/following" />
+        <button
+          type="button"
+          className={cn(buttonVariants({ variant: "outline", size: "icon" }), "ml-auto")}
+          aria-label="Open menu"
+          aria-expanded="false"
+          disabled
+        >
+          <Menu />
+        </button>
+      </div>
+      <div
+        className="fixed inset-y-0 left-0 z-40 hidden h-dvh w-60 border-r border-border bg-card lg:block"
+        aria-hidden="true"
+      >
+        <div className="flex h-16 items-center px-4">
+          <Logo href="/following" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Logo({ href, compact = false }: { href: string; compact?: boolean }) {

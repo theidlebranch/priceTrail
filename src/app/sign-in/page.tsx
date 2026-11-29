@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SignInChoicesSkeleton } from "@/components/page-skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import { configuredReviewProviders, reviewAuthSecretConfigured } from "@/core/auth/review-access";
 import { readHeaderViewer } from "@/server/auth/header-session";
@@ -26,7 +27,7 @@ export default function SignInPage() {
         The first time you sign in with Google or GitHub, that creates your account.
       </p>
       <div className="mt-8">
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading sign-in…</p>}>
+        <Suspense fallback={<SignInChoicesSkeleton />}>
           <SignInChoices />
         </Suspense>
       </div>

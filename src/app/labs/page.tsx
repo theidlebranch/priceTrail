@@ -5,7 +5,7 @@ import { setFollowAction } from "@/app/follows/follow-action";
 import { toLabListEntries } from "@/app/labs/lab-list";
 import { suggestLabAction } from "@/app/labs/suggest-lab-action";
 import { LabList } from "@/components/lab-list";
-import { LabsPageHeader } from "@/components/labs-page-header";
+import { LabsPageSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
 import { createDb } from "@/server/db/client";
 import { listFollows } from "@/server/db/repositories/follows";
@@ -33,19 +33,10 @@ export const metadata: Metadata = {
 export default function LabsPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<LabsLoading />}>
+      <Suspense fallback={<LabsPageSkeleton />}>
         <LabListLoader />
       </Suspense>
     </section>
-  );
-}
-
-function LabsLoading() {
-  return (
-    <>
-      <LabsPageHeader />
-      <p className="mt-8 text-sm text-muted-foreground">Loading labs…</p>
-    </>
   );
 }
 

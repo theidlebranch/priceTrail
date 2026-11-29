@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { toSignalBoardView } from "@/app/review/signals-view";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
+import { ReviewListPageSkeleton } from "@/components/page-skeletons";
 import { SignalJobBoard } from "@/components/signals-board";
 import { createDb } from "@/server/db/client";
 import { listSignalJobs } from "@/server/db/repositories/litellm-signals";
@@ -27,19 +28,10 @@ export const metadata: Metadata = {
 export default function SignalsPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<SignalsLoading />}>
+      <Suspense fallback={<ReviewListPageSkeleton title="Signals" />}>
         <SignalsLoader />
       </Suspense>
     </section>
-  );
-}
-
-function SignalsLoading() {
-  return (
-    <>
-      <h1 className="text-page-title font-semibold tracking-tight">Signals</h1>
-      <p className="mt-8 text-muted-foreground">Loading signals…</p>
-    </>
   );
 }
 

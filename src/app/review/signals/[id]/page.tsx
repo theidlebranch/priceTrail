@@ -5,6 +5,7 @@ import { parseHistoryCursor, parseSourceId } from "@/app/review/source-health";
 import { toSignalHistory, toSignalsView, witnessCopyForUrl } from "@/app/review/signals-view";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { decideCandidateAction } from "@/app/review/decide-candidate-action";
+import { ReviewHistorySkeleton } from "@/components/page-skeletons";
 import { SignalDetail } from "@/components/signal-detail";
 import { createDb } from "@/server/db/client";
 import {
@@ -39,7 +40,7 @@ export default function SignalHistoryPage({
 }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-muted-foreground">Loading signal history…</p>}>
+      <Suspense fallback={<ReviewHistorySkeleton title="Witness history" />}>
         <SignalHistoryLoader params={params} searchParams={searchParams} />
       </Suspense>
     </section>

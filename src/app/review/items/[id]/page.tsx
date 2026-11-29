@@ -5,6 +5,7 @@ import { toReviewDetailView } from "@/app/review/review-detail";
 import { parseReviewItemId } from "@/app/review/review-list";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { ReviewDetail } from "@/components/review-detail";
+import { ReviewDetailSkeleton } from "@/components/page-skeletons";
 import { createDb } from "@/server/db/client";
 import { findReviewItem } from "@/server/db/repositories/review-queue";
 import { parseDatabaseEnv } from "@/server/env";
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
 export default function ReviewItemPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading review item…</p>}>
+      <Suspense fallback={<ReviewDetailSkeleton />}>
         <ReviewItemLoader params={params} />
       </Suspense>
     </section>

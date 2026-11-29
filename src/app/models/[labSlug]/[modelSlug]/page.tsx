@@ -5,6 +5,7 @@ import { setFollowAction } from "@/app/follows/follow-action";
 import { toModelDetailView } from "@/app/models/model-detail-view";
 import { assertPublicSlug } from "@/app/models/model-list-entries";
 import { ModelDetail } from "@/components/model-detail";
+import { ModelDetailSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
 import { createDb } from "@/server/db/client";
 import { listFollows } from "@/server/db/repositories/follows";
@@ -43,7 +44,7 @@ export default function ModelDetailPage({
 }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading model…</p>}>
+      <Suspense fallback={<ModelDetailSkeleton />}>
         <ModelDetailLoader params={params} />
       </Suspense>
     </section>

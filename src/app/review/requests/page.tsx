@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { toLabRequestEntries } from "@/app/labs/lab-request-view";
 import { decideLabRequestAction } from "@/app/review/decide-lab-request-action";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
-import { LabRequestList, RequestsPageHeader } from "@/components/lab-request-list";
+import { LabRequestList } from "@/components/lab-request-list";
+import { RequestsPageSkeleton } from "@/components/page-skeletons";
 import { createDb } from "@/server/db/client";
 import { listPendingLabRequests } from "@/server/db/repositories/lab-requests";
 import { parseDatabaseEnv } from "@/server/env";
@@ -22,19 +23,10 @@ export const metadata: Metadata = {
 export default function ReviewRequestsPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<RequestsLoading />}>
+      <Suspense fallback={<RequestsPageSkeleton />}>
         <RequestListLoader />
       </Suspense>
     </section>
-  );
-}
-
-function RequestsLoading() {
-  return (
-    <>
-      <RequestsPageHeader />
-      <p className="mt-8 text-sm text-muted-foreground">Loading requests…</p>
-    </>
   );
 }
 

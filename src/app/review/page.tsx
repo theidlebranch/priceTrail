@@ -6,7 +6,7 @@ import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { toReviewListEntries } from "@/app/review/review-list";
 import { OfficialCandidateList } from "@/components/official-candidate-list";
 import { ReviewList } from "@/components/review-list";
-import { ReviewPageHeader } from "@/components/review-page-header";
+import { ReviewQueueSkeleton } from "@/components/page-skeletons";
 import { createDb } from "@/server/db/client";
 import { listPendingOfficialCandidates } from "@/server/db/repositories/official-candidates";
 import { listFlaggedReviewItems } from "@/server/db/repositories/review-queue";
@@ -39,19 +39,10 @@ export const metadata: Metadata = {
 export default function ReviewPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<ReviewLoading />}>
+      <Suspense fallback={<ReviewQueueSkeleton />}>
         <ReviewListLoader />
       </Suspense>
     </section>
-  );
-}
-
-function ReviewLoading() {
-  return (
-    <>
-      <ReviewPageHeader />
-      <p className="mt-8 text-sm text-muted-foreground">Loading review…</p>
-    </>
   );
 }
 

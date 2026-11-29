@@ -250,6 +250,17 @@ input:focus-visible {
   }
 }
 
+/* Header Suspense fallback: both shapes are in the tree. A before-paint
+   script sets data-session when the Auth.js cookie is present, so a
+   signed-in Account never flashes Sign in / Create account. */
+html[data-session] .header-fallback-guest {
+  display: none;
+}
+
+html:not([data-session]) .header-fallback-signed {
+  display: none;
+}
+
 /* 15rem matches the open rail (w-60). 4rem matches the closed rail (w-16),
    which keeps the icons on screen. The rail is position:fixed, so this
    padding is what keeps the page beside it. Phones open the rail as a

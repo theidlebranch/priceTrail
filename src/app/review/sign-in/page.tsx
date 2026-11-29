@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SignInChoicesSkeleton } from "@/components/page-skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import {
   configuredReviewProviders,
@@ -28,7 +29,7 @@ export default function ReviewSignInPage() {
         Only a listed Google or GitHub account can open the review page.
       </p>
       <div className="mt-8">
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading sign-in…</p>}>
+        <Suspense fallback={<SignInChoicesSkeleton />}>
           <SignInChoices />
         </Suspense>
       </div>

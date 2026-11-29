@@ -1,0 +1,24 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { ModelsPageSkeleton, ReviewQueueSkeleton } from "@/components/page-skeletons";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("page skeletons", () => {
+  it("shows the models heading and no Loading sentence", () => {
+    render(<ModelsPageSkeleton />);
+
+    expect(screen.getByRole("heading", { name: "Tracked models" })).toBeTruthy();
+    expect(screen.queryByText(/Loading/i)).toBeNull();
+  });
+
+  it("shows the review heading and no Loading sentence", () => {
+    render(<ReviewQueueSkeleton />);
+
+    expect(screen.getByRole("heading", { name: "Review" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Source health" })).toBeTruthy();
+    expect(screen.queryByText(/Loading/i)).toBeNull();
+  });
+});

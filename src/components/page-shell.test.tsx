@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HeaderViewer } from "@/core/auth/header-viewer";
 import { FinalCtaSection } from "@/components/landing-page/final-cta-section";
 import { PageShell } from "@/components/page-shell";
@@ -316,7 +316,23 @@ describe("SiteFooterFallback", () => {
 });
 
 describe("SiteHeaderFallback", () => {
-  it("renders the signed-out links with none marked current", () => {
+  let sessionStyle: HTMLStyleElement;
+
+  beforeEach(() => {
+    sessionStyle = document.createElement("style");
+    sessionStyle.textContent = `
+      html[data-session] .header-fallback-guest { display: none; }
+      html:not([data-session]) .header-fallback-signed { display: none; }
+    `;
+    document.head.appendChild(sessionStyle);
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-session");
+    sessionStyle.remove();
+  });
+
+  it("renders the signed-out links with none marked current when there is no session mark", () => {
     render(<SiteHeaderFallback />);
 
     const models = screen.getByRole("link", { name: "Models" });
@@ -336,6 +352,21 @@ describe("SiteHeaderFallback", () => {
     }
 
     expect(screen.queryByRole("navigation", { name: "Mobile" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+
+  it("hides Sign in and Create account when the session mark is set", () => {
+    document.documentElement.setAttribute("data-session", "1");
+    render(<SiteHeaderFallback />);
+
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Create account" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Models" })).toBeNull();
+    for (const home of screen.getAllByRole("link", { name: "PriceTrail home" })) {
+      expect(home.getAttribute("href")).toBe("/following");
+    }
     expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe(
       "false",
     );

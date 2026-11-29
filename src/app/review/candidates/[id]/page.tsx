@@ -7,6 +7,7 @@ import {
 } from "@/app/review/official-candidate-view";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { OfficialCandidateDetail } from "@/components/official-candidate-detail";
+import { ReviewDetailSkeleton } from "@/components/page-skeletons";
 import { createDb } from "@/server/db/client";
 import { findOfficialCandidate } from "@/server/db/repositories/official-candidates";
 import { parseDatabaseEnv } from "@/server/env";
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 export default function OfficialCandidatePage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading untracked model…</p>}>
+      <Suspense fallback={<ReviewDetailSkeleton />}>
         <OfficialCandidateLoader params={params} />
       </Suspense>
     </section>

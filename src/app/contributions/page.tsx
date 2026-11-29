@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { toLabRequestEntries } from "@/app/labs/lab-request-view";
 import { ContributionList } from "@/components/contribution-list";
+import { ContributionsPageSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
 import { createDb } from "@/server/db/client";
 import { listLabRequestsForAccount } from "@/server/db/repositories/lab-requests";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export default function ContributionsPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading contributions…</p>}>
+      <Suspense fallback={<ContributionsPageSkeleton />}>
         <ContributionLoader />
       </Suspense>
     </section>

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { modelListQuery, toModelListEntries } from "@/app/models/model-list-entries";
 import { ModelList } from "@/components/model-list";
-import { ModelsPageHeader } from "@/components/models-page-header";
+import { ModelsPageSkeleton } from "@/components/page-skeletons";
 import { createDb } from "@/server/db/client";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
 import { parseDatabaseEnv } from "@/server/env";
@@ -13,13 +13,13 @@ export const metadata: Metadata = {
 };
 
 /**
- * The heading is in the Suspense fallback, so it shows before the
- * database returns. The loaded list repeats that heading and adds the
- * row count. The list sits in Suspense so this Next.js version can
- * render it on the request, not at build time. searchParams is a
- * Promise. The header search sends `q`, and the list starts from it.
- * There is no "use cache": a model added by the seed should show up
- * on the next visit.
+ * The Suspense fallback is a still skeleton of this page (heading,
+ * chips, table rows) so the layout does not jump. The loaded list
+ * repeats that heading and adds the row count. The list sits in
+ * Suspense so this Next.js version can render it on the request, not
+ * at build time. searchParams is a Promise. The header search sends
+ * `q`, and the list starts from it. There is no "use cache": a model
+ * added by the seed should show up on the next visit.
  *
  * connection() runs before the database client opens. The postgres
  * driver calls Math.random() while it starts, and Next.js refuses to
@@ -37,19 +37,10 @@ export default function ModelsPage({
 }) {
   return (
     <section className="mx-auto max-w-[1180px] px-[22px] py-12">
-      <Suspense fallback={<ModelsLoading />}>
+      <Suspense fallback={<ModelsPageSkeleton />}>
         <ModelListLoader searchParams={searchParams} />
       </Suspense>
     </section>
-  );
-}
-
-function ModelsLoading() {
-  return (
-    <>
-      <ModelsPageHeader />
-      <p className="mt-8 text-sm text-muted-foreground">Loading models…</p>
-    </>
   );
 }
 
