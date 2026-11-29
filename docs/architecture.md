@@ -1,3 +1,5 @@
+Partly ahead of the code. Where it disagrees with the code or docs/code-map.md, the code wins.
+
 # PriceTrail — Project Brief & Architecture (v3)
 
 How the code works today, in small diagrams: the [`/docs`](../src/app/docs/page.tsx) pages.
