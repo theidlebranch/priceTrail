@@ -85,9 +85,13 @@ function JobBody({
 }
 
 /**
- * One witness's findings. Approve adds the model with no price.
+ * One Witness's findings. Approve adds the model with no price.
  * Reject leaves it out. The page passes the action, so this file
  * does not open a database.
+ *
+ * Reading order: which Witness, whether the last read worked, the
+ * counts, then the findings. Empty counted lists stay off the page
+ * because the count line already says zero.
  */
 export function SignalsBoard({
   view,
@@ -103,6 +107,10 @@ export function SignalsBoard({
 }) {
   const titleClass =
     heading === "page" ? "text-page-title font-semibold tracking-tight" : "text-2xl font-semibold tracking-tight";
+  const level = heading === "page" ? "h2" : "h3";
+  const latest = view.latest;
+  const failed = latest !== null && latest.status !== "Read held";
+  const counts = countLine(view);
   return (
     <div>
       <header>
@@ -112,13 +120,28 @@ export function SignalsBoard({
           <h2 className={titleClass}>{view.title}</h2>
         )}
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{view.description}</p>
+        {view.unread !== null ? <p className="mt-4 text-sm text-muted-foreground">{view.unread}</p> : null}
+        {latest === null ? null : (
+          <p className="mt-4 text-sm">
+            <span className={failed ? "text-destructive" : "text-foreground"}>{latest.status}</span>
+            <span className="text-muted-foreground"> · {latest.time}</span>
+          </p>
+        )}
+        {latest?.note === null || latest === null ? null : (
+          <p className="mt-1 text-sm text-muted-foreground">{latest.note}</p>
+        )}
+        {latest?.fromLastGood === null || latest === null ? null : (
+          <p className="mt-1 text-sm text-muted-foreground">{latest.fromLastGood}</p>
+        )}
+        {counts === null ? null : (
+          <p className="mt-3 text-sm tabular-nums text-muted-foreground" title={counts.title}>
+            {counts.line}
+          </p>
+        )}
       </header>
-      {view.unread !== null ? (
-        <p className="mt-8 text-sm text-muted-foreground">{view.unread}</p>
-      ) : (
+      {view.unread !== null ? null : (
         <div className="mt-8 space-y-8">
-          <SignalCards view={view} />
-          <FindingList title="Disagreements" empty={view.emptyDisagreements}>
+          <FindingList title="Disagreements" empty={view.emptyDisagreements} level={level} hideEmpty={counts !== null}>
             {view.disagreements.map((row) => (
               <li key={row.key} className="border-b border-border px-4 py-4 last:border-b-0">
                 <p className="text-sm font-medium">{row.model}</p>
@@ -129,7 +152,7 @@ export function SignalsBoard({
               </li>
             ))}
           </FindingList>
-          <FindingList title="New names" empty={view.emptyCandidates}>
+          <FindingList title="Untracked models" empty={view.emptyCandidates} level={level} hideEmpty={counts !== null}>
             {view.candidates.map((row) => (
               <li key={row.id} className="border-b border-border px-4 py-4 last:border-b-0">
                 <p className="font-mono text-sm">{row.label}</p>
@@ -139,7 +162,7 @@ export function SignalsBoard({
             ))}
           </FindingList>
           {view.listsRetirement || view.retirements.length > 0 ? (
-            <FindingList title="Retirement hints" empty={view.emptyRetirements}>
+            <FindingList title="Retirements" empty={view.emptyRetirements} level={level} hideEmpty={counts !== null}>
               {view.retirements.map((row) => (
                 <li key={row.id} className="border-b border-border px-4 py-4 last:border-b-0">
                   <p className="font-mono text-sm">{row.label}</p>
@@ -150,7 +173,7 @@ export function SignalsBoard({
               ))}
             </FindingList>
           ) : null}
-          <FindingList title="Missing models" empty={view.emptyMissing}>
+          <FindingList title="Missing" empty={view.emptyMissing} level={level} hideEmpty={counts !== null}>
             {view.missing.map((row) => (
               <li key={row.key} className="border-b border-border px-4 py-4 text-sm last:border-b-0">
                 <p>{row.model}</p>
@@ -158,7 +181,7 @@ export function SignalsBoard({
               </li>
             ))}
           </FindingList>
-          <FindingList title="Not linked" empty={view.emptyNotLinked}>
+          <FindingList title="Not linked" empty={view.emptyNotLinked} level={level} hideEmpty={false}>
             {view.notLinked.map((row) => (
               <li key={row.key} className="border-b border-border px-4 py-4 last:border-b-0">
                 <p className="text-sm font-medium">{row.model}</p>
@@ -173,77 +196,64 @@ export function SignalsBoard({
   );
 }
 
-function SignalCards({ view }: { view: SignalsView }) {
-  const latest = view.latest;
-  if (latest === null) {
+function countLine(view: SignalsView): { line: string; title: string } | null {
+  const file = view.file;
+  const compared = view.compared;
+  if (file === null || compared === null) {
     return null;
   }
-  const failed = latest.status !== "Read held";
-  return (
-    <div className="grid gap-3 md:grid-cols-3">
-      <article className="rounded-xl border border-border bg-card p-4">
-        <h3 className="text-muted-foreground" title={latest.fromLastGood ?? undefined}>
-          Latest read
-        </h3>
-        <p className="mt-2 text-2xl leading-none font-semibold tracking-tight">{latest.time}</p>
-        <p className={`mt-2 ${failed ? "text-destructive" : "text-foreground"}`}>{latest.status}</p>
-        {latest.note === null ? null : (
-          <p className="mt-2 text-sm text-muted-foreground">{latest.note}</p>
-        )}
-      </article>
-      <article className="rounded-xl border border-border bg-card p-4">
-        <h3 className="text-muted-foreground" title={view.file?.sentence}>
-          Names in the file
-        </h3>
-        {view.file === null ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Findings are unavailable until a read succeeds.
-          </p>
-        ) : (
-          <p className="mt-2 text-3xl leading-none font-semibold tracking-tight tabular-nums">
-            {view.file.count}
-          </p>
-        )}
-      </article>
-      <article className="rounded-xl border border-border bg-card p-4">
-        <h3 className="text-muted-foreground" title={view.compared?.meaning}>
-          Compared
-        </h3>
-        {view.compared === null ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Findings are unavailable until a read succeeds.
-          </p>
-        ) : (
-          <>
-            <p className="mt-2 tabular-nums">{view.compared.agreed}</p>
-            <p className="tabular-nums">{view.compared.notCompared}</p>
-            <p className="tabular-nums">{view.compared.disagree}</p>
-          </>
-        )}
-      </article>
-    </div>
-  );
+  const parts = [
+    tally(file.count, "name", "names"),
+    compared.agreed,
+    compared.notCompared,
+    compared.disagree,
+    tally(view.candidates.length, "untracked model", "untracked models"),
+  ];
+  if (view.listsRetirement) {
+    parts.push(tally(view.retirements.length, "Retirement", "Retirements"));
+  }
+  parts.push(tally(view.missing.length, "missing", "missing"));
+  return {
+    line: `${parts.join(". ")}.`,
+    title: `${file.sentence} ${compared.meaning}`,
+  };
+}
+
+function tally(count: number, one: string, many: string): string {
+  return count === 1 ? `1 ${one}` : `${count} ${many}`;
 }
 
 function FindingList({
   title,
   empty,
+  level,
+  hideEmpty,
   children,
 }: {
   title: string;
   empty: string | null;
+  level: "h2" | "h3";
+  hideEmpty: boolean;
   children: ReactNode;
 }) {
   const items = Array.isArray(children) ? children : [children];
   const present = items.some((item) => item !== null && item !== undefined && item !== false);
+  const Heading = level;
+  if (!present) {
+    if (hideEmpty || empty === null) {
+      return null;
+    }
+    return (
+      <section>
+        <Heading className="text-base font-medium">{title}</Heading>
+        <p className="mt-3 text-sm text-muted-foreground">{empty}</p>
+      </section>
+    );
+  }
   return (
     <section>
-      <h3 className="text-base font-medium">{title}</h3>
-      {present ? (
-        <ul className="mt-3 overflow-hidden rounded-xl border border-border">{children}</ul>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">{empty}</p>
-      )}
+      <Heading className="text-base font-medium">{title}</Heading>
+      <ul className="mt-3 overflow-hidden border border-border">{children}</ul>
     </section>
   );
 }

@@ -51,20 +51,17 @@ describe("SignalsBoard", () => {
       signals: [],
     };
     render(<SignalsBoard view={toSignalsView(page)} action={rejectAction} />);
-    expect(screen.getByRole("heading", { level: 3, name: "Latest read" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Latest read" })).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Disagreements" })).toBeTruthy();
     expect(screen.getByText("Read held")).toBeTruthy();
-    expect(screen.getByText("8")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 3, name: "Names in the file" }).getAttribute("title")).toBe(
-      "First read. A new name shows up on the next read.",
-    );
-    expect(screen.getByRole("heading", { level: 3, name: "Compared" }).getAttribute("title")).toMatch(
-      /Agree is a linked model/,
-    );
-    expect(screen.getByText("1 agrees")).toBeTruthy();
+    const counts = screen.getByText(/8 names/);
+    expect(counts.getAttribute("title")).toContain("First read. An Untracked model shows up on the next read.");
+    expect(counts.getAttribute("title")).toMatch(/Agree is a linked model/);
+    expect(counts.textContent).toContain("1 agrees");
+    expect(counts.textContent).toContain("0 untracked models");
     expect(screen.getByText(/ours \$0\.10, witness \$0\.20/)).toBeTruthy();
-    expect(screen.getByText("No new names are waiting.")).toBeTruthy();
-    expect(screen.getAllByText("Nov 13 · 16:30 UTC").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("heading", { name: "Untracked models" })).toBeNull();
+    expect(screen.getAllByText(/Nov 13 · 16:30 UTC/).length).toBeGreaterThan(0);
   });
 });
 

@@ -85,7 +85,7 @@ describe("toSignalsView", () => {
     });
     expect(view.file).toEqual({
       count: 12,
-      sentence: "New names are slugs that were not in the previous file.",
+      sentence: "Untracked models were not in the previous file.",
     });
     expect(view.compared).toMatchObject({
       agreed: "2 agree",
@@ -93,8 +93,8 @@ describe("toSignalsView", () => {
       disagree: "1 disagrees",
     });
     expect(view.emptyDisagreements).toBe("No prices disagree.");
-    expect(view.emptyCandidates).toBe("No new names are waiting.");
-    expect(view.emptyMissing).toBe("No tracked model is missing.");
+    expect(view.emptyCandidates).toBe("No untracked models are waiting.");
+    expect(view.emptyMissing).toBe("No model is Missing.");
     expect(view.emptyNotLinked).toBe("Every tracked model is linked.");
     expect(view.disagreements[0]).toMatchObject({
       ours: "$0.10",
@@ -122,7 +122,7 @@ describe("toSignalsView", () => {
 
     expect(view.latest?.status).toBe("Read held");
     expect(view.latest?.fromLastGood).toBeNull();
-    expect(view.file?.sentence).toBe("First read. A new name shows up on the next read.");
+    expect(view.file?.sentence).toBe("First read. An Untracked model shows up on the next read.");
     expect(view.compared?.disagree).toBe("0 disagree");
   });
 

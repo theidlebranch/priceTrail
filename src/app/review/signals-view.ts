@@ -100,8 +100,8 @@ const OPENAI_LIST_COPY: WitnessCopy = {
     "OpenAI's model list names the models that lab serves. It has no token limits and no prices. A shutdown date can ask for a review. It cannot publish a price.",
   unread: "The OpenAI model list has not been read yet.",
   listsRetirement: true,
-  firstRead: "First read. A new name or a retirement hint shows up on the next read.",
-  laterRead: "New names were not in the previous list. A retirement hint is a shutdown date that is new.",
+  firstRead: "First read. An Untracked model or a Retirement shows up on the next read.",
+  laterRead: "Untracked models were not in the previous list. A Retirement is a shutdown date that is new.",
 };
 
 const ANTHROPIC_LIST_COPY: WitnessCopy = {
@@ -110,8 +110,8 @@ const ANTHROPIC_LIST_COPY: WitnessCopy = {
     "Anthropic's model list names models and their token limits. It has no prices. A deprecated or retired model can ask for a review. It cannot publish a price.",
   unread: "The Anthropic model list has not been read yet.",
   listsRetirement: true,
-  firstRead: "First read. A new name or a retirement hint shows up on the next read.",
-  laterRead: "New names were not in the previous list. A retirement hint is a lifecycle that is newly deprecated or retired.",
+  firstRead: "First read. An Untracked model or a Retirement shows up on the next read.",
+  laterRead: "Untracked models were not in the previous list. A Retirement is a lifecycle that newly says the model is ending.",
 };
 
 const GOOGLE_LIST_COPY: WitnessCopy = {
@@ -120,8 +120,8 @@ const GOOGLE_LIST_COPY: WitnessCopy = {
     "Google's model list names models and their token limits. It has no prices and no retirement field. It cannot publish a price.",
   unread: "The Google model list has not been read yet.",
   listsRetirement: true,
-  firstRead: "First read. A new name shows up on the next read.",
-  laterRead: "New names were not in the previous list.",
+  firstRead: "First read. An Untracked model shows up on the next read.",
+  laterRead: "Untracked models were not in the previous list.",
 };
 
 export function toSignalsView(page: LiteLLMSignalPage, copy: WitnessCopy = LITELLM_COPY): SignalsView {
@@ -138,8 +138,8 @@ export function toSignalsView(page: LiteLLMSignalPage, copy: WitnessCopy = LITEL
         : {
             count: successful.seenCount,
             sentence: successful.isBaseline
-              ? (copy.firstRead ?? "First read. A new name shows up on the next read.")
-              : (copy.laterRead ?? "New names are slugs that were not in the previous file."),
+              ? (copy.firstRead ?? "First read. An Untracked model shows up on the next read.")
+              : (copy.laterRead ?? "Untracked models were not in the previous file."),
           },
     compared:
       successful === null
@@ -166,7 +166,7 @@ export function toSignalsView(page: LiteLLMSignalPage, copy: WitnessCopy = LITEL
         label: row.rawName === row.rawSlug ? `${row.labName} ${row.rawSlug}` : `${row.rawName} (${row.rawSlug})`,
         time: stamp(row.firstSeenAt),
       })),
-    emptyCandidates: emptyFindings(successful, "No new names are waiting."),
+    emptyCandidates: emptyFindings(successful, "No untracked models are waiting."),
     retirements: page.candidates
       .filter((row) => row.kind === "retirement")
       .map((row) => ({
@@ -176,7 +176,7 @@ export function toSignalsView(page: LiteLLMSignalPage, copy: WitnessCopy = LITEL
         hint: retirementHint(row.hint),
       })),
     emptyRetirements: copy.listsRetirement
-      ? emptyFindings(successful, "No retirement hints are waiting.")
+      ? emptyFindings(successful, "No Retirements are waiting.")
       : null,
     listsRetirement: copy.listsRetirement,
     missing: page.signals
@@ -186,7 +186,7 @@ export function toSignalsView(page: LiteLLMSignalPage, copy: WitnessCopy = LITEL
         model: `${row.labName} ${row.modelName}`,
         time: stamp(row.detectedAt),
       })),
-    emptyMissing: emptyFindings(successful, "No tracked model is missing."),
+    emptyMissing: emptyFindings(successful, "No model is Missing."),
     notLinked: page.signals
       .filter((row) => row.kind === "not_linked")
       .map((row) => ({

@@ -31,11 +31,11 @@ export function SignalDetail({
         <SignalsBoard view={findings} action={action} heading="page" />
       </div>
       <section className="mt-12">
-        <h2 className="text-base font-medium">Run history</h2>
+        <h2 className="text-base font-medium">Older reads</h2>
         {history.empty !== null ? (
           <p className="mt-3 text-sm text-muted-foreground">{history.empty}</p>
         ) : (
-          <ul className="mt-3 overflow-hidden rounded-xl border border-border">
+          <ul className="mt-3 overflow-hidden border border-border">
             {history.rows.map((row) => (
               <li
                 key={row.id}

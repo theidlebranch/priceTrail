@@ -44,11 +44,7 @@ describe("ReviewList", () => {
     expect(link.textContent).toContain("2026-11-06 14:04:00 UTC");
     expect(link.textContent).toContain("https://docs.anthropic.com/en/docs/about-claude/pricing");
     expect(link.textContent).toContain("Cache write looks new.");
-    expect(screen.getByText("1 waiting")).toBeTruthy();
     expect(screen.queryByText("Pending")).toBeNull();
-    expect(screen.getByRole("link", { name: "Source health" }).getAttribute("href")).toBe(
-      "/review/sources",
-    );
   });
 
   it("hides the note when none is stored", () => {
@@ -64,19 +60,9 @@ describe("ReviewList", () => {
     render(<ReviewList entries={[]} />);
 
     expect(screen.getByText("Nothing is waiting for review.")).toBeTruthy();
-    expect(screen.getByText("0 waiting")).toBeTruthy();
     expect(screen.queryByRole("searchbox", { name: "Search by model name" })).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("link", { name: /Claude/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Source health" }).getAttribute("href")).toBe(
-      "/review/sources",
-    );
-  });
-
-  it("counts the loaded rows, including more than one", () => {
-    render(<ReviewList entries={[fable, gemini]} />);
-
-    expect(screen.getByText("2 waiting")).toBeTruthy();
   });
 
   it("filters by model name and leaves the lab counts unchanged", () => {
@@ -89,7 +75,6 @@ describe("ReviewList", () => {
     expect(screen.getByRole("link", { name: /Claude Mythos 5\.1/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Claude Fable 5\.1/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Gemini 4 Argon/ })).toBeNull();
-    expect(screen.getByText("3 waiting")).toBeTruthy();
     expect(screen.getByRole("radio", { name: "All 3" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Anthropic 2" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Google 1" })).toBeTruthy();
@@ -119,6 +104,5 @@ describe("ReviewList", () => {
     expect(screen.getByText("Nothing matches.")).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "Search by model name" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Claude Fable 5\.1/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Source health" })).toBeTruthy();
   });
 });

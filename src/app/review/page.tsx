@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { toOfficialCandidateEntries } from "@/app/review/official-candidate-view";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { toReviewListEntries } from "@/app/review/review-list";
-import { OfficialCandidateList } from "@/components/official-candidate-list";
-import { ReviewList } from "@/components/review-list";
+import { ReviewQueue } from "@/components/review-queue";
 import { ReviewQueueSkeleton } from "@/components/page-skeletons";
 import { createDb } from "@/server/db/client";
 import { listPendingOfficialCandidates } from "@/server/db/repositories/official-candidates";
@@ -18,9 +17,9 @@ export const metadata: Metadata = {
 
 /**
  * The heading is in the Suspense fallback, so it shows before the
- * database returns. The loaded list repeats that heading and adds the
- * row count. The list sits in Suspense so this Next.js version can
- * render it on the request, not at build time.
+ * database returns. The loaded queue repeats that heading and adds the
+ * Price change count. The queue sits in Suspense so this Next.js version
+ * can render it on the request, not at build time.
  * There is no "use cache": a new flagged item should show up on the
  * next visit.
  *
@@ -31,7 +30,8 @@ export const metadata: Metadata = {
  * The proxy already locked this path. requireAllowedReviewer() repeats
  * that check so a skipped proxy cannot show the queue. A missing
  * database URL or a failed query throws. The empty sentence is only
- * for a query that returned no waiting items.
+ * for a query that returned no waiting items. The two reads stay
+ * separate. Tabs only choose which list is on screen.
  *
  * This page does not call publishPriceVersion(). Confirm and reject
  * are on the item page. Add and publish is on the new-model page.
@@ -58,10 +58,10 @@ async function ReviewListLoader() {
       listPendingOfficialCandidates(db),
     ]);
     return (
-      <>
-        <ReviewList entries={toReviewListEntries(rows)} />
-        <OfficialCandidateList entries={toOfficialCandidateEntries(candidates)} />
-      </>
+      <ReviewQueue
+        priceChanges={toReviewListEntries(rows)}
+        candidates={toOfficialCandidateEntries(candidates)}
+      />
     );
   } finally {
     await close();

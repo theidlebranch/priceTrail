@@ -130,11 +130,12 @@ export function ReviewQueueSkeleton() {
   return (
     <div aria-busy="true">
       <ReviewPageHeader />
-      <Skeleton className="mt-8 h-10 w-full max-w-md" />
-      <div className="mt-4">
-        <ChipRow count={3} />
-      </div>
-      <div className="mt-6 overflow-hidden rounded-xl border border-border">
+      <div className="mt-8 border border-border">
+        <div className="flex border-b border-border">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-10 flex-1 border-r border-border last:border-r-0" />
+          ))}
+        </div>
         <RowBars count={5} />
       </div>
     </div>
@@ -188,6 +189,24 @@ export function ReviewListPageSkeleton({ title }: { title: string }) {
       <div className="mt-8 overflow-hidden border border-border">
         <Skeleton className="h-10 w-full border-b border-border" />
         <RowBars count={5} />
+      </div>
+    </div>
+  );
+}
+
+export function WitnessHistorySkeleton() {
+  return (
+    <div aria-busy="true">
+      <h1 className="text-page-title font-semibold tracking-tight">Witness history</h1>
+      <Skeleton className="mt-4 h-4 w-full max-w-xl" />
+      <Skeleton className="mt-3 h-4 w-48" />
+      <Skeleton className="mt-3 h-4 w-full max-w-lg" />
+      <div className="mt-8 overflow-hidden border border-border">
+        <RowBars count={4} />
+      </div>
+      <Skeleton className="mt-12 h-5 w-28" />
+      <div className="mt-3 overflow-hidden border border-border">
+        <RowBars count={3} />
       </div>
     </div>
   );

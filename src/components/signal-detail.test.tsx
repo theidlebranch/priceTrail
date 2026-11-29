@@ -38,7 +38,9 @@ describe("SignalDetail", () => {
         "If this name is not on the official pricing page, the next visit for that lab is treated as a broken page until the name appears.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Run history" })).toBeTruthy();
+    expect(screen.getByText("Read held")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Untracked models" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Older reads" })).toBeTruthy();
     expect(screen.getByText("Could not download")).toBeTruthy();
     expect(screen.getByText("download failed")).toBeTruthy();
     expect(screen.queryByText(/wayback/i)).toBeNull();

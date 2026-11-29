@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ModelsPageSkeleton, ReviewQueueSkeleton } from "@/components/page-skeletons";
+import { ModelsPageSkeleton, ReviewQueueSkeleton, WitnessHistorySkeleton } from "@/components/page-skeletons";
 
 afterEach(() => {
   cleanup();
@@ -19,6 +19,13 @@ describe("page skeletons", () => {
 
     expect(screen.getByRole("heading", { name: "Review" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Source health" })).toBeTruthy();
+    expect(screen.queryByText(/Loading/i)).toBeNull();
+  });
+
+  it("shows the witness heading and no Loading sentence", () => {
+    render(<WitnessHistorySkeleton />);
+
+    expect(screen.getByRole("heading", { name: "Witness history" })).toBeTruthy();
     expect(screen.queryByText(/Loading/i)).toBeNull();
   });
 });
