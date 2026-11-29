@@ -78,16 +78,15 @@ export function AlertsPageSkeleton() {
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-[80%]" />
       </div>
-      <div className="mt-8 max-w-md space-y-8">
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-24" />
+      <div className="mt-8 max-w-md border border-border">
+        <div className="flex border-b border-border">
+          <Skeleton className="h-10 flex-1 border-r border-border" />
+          <Skeleton className="h-10 flex-1" />
         </div>
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-20" />
+        <div className="space-y-3 p-4">
+          <Skeleton className="h-4 w-28" />
           <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-24" />
+          <Skeleton className="h-8 w-16" />
         </div>
       </div>
     </div>

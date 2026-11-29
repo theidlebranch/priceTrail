@@ -8,7 +8,7 @@ The Arena brief stays [docs/ui-mapping.md](../ui-mapping.md). Words stay in [GLO
 |-------|------|------------|
 | 1 | [01-mark-and-footer.md](01-mark-and-footer.md) | A mark that reads at 16px, a shorter footer, footer on screen when the page is short |
 | 2 | [02-loading.md](02-loading.md) | No guest flash on refresh, skeletons that match the page and who is signed in — done in this session |
-| 3 | [03-alerts.md](03-alerts.md) | `/alerts` as a quiet settings page, not a wall of text |
+| 3 | [03-alerts.md](03-alerts.md) | `/alerts` as a quiet settings page, not a wall of text — done in this session |
 | 4 | [04-review.md](04-review.md) | Review queue and one **Witness** history page, same quiet treatment |
 | 5 | [05-command-palette.md](05-command-palette.md) | Light / dark inside the Cmd+K dialog |
 
