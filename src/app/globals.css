@@ -4,70 +4,92 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #fff;
-  --foreground: #171717;
-  --card: #fff;
-  --card-foreground: #171717;
-  --popover: #fff;
-  --popover-foreground: #171717;
-  --primary: #005c55;
-  --primary-foreground: #ffffff;
-  --primary-fill: #005c55;
-  --secondary: #fafafa;
-  --secondary-foreground: #171717;
-  --muted: #fafafa;
-  --muted-foreground: #666;
-  --accent: #fafafa;
-  --accent-foreground: #171717;
-  --destructive: #ba1a1a;
-  --border: #ebebeb;
-  --input: #ebebeb;
-  --ring: #005c55;
-  --chart-1: #005c55;
-  --chart-2: #545f73;
-  --chart-3: #863b00;
-  --chart-4: #0f766e;
-  --chart-5: #bdc9c6;
-  --radius: 6px;
-  --tertiary-foreground: #8f8f8f;
-  --status-ok: #005c55;
-  --status-warning: #b45309;
-  --status-error: #ba1a1a;
-  --status-info: #1d4ed8;
-  --status-neutral: #8f8f8f;
+  /* Arena paper-and-ink tokens, mapped into app variable names. */
+  --background: #f6f4ee;
+  --foreground: #191a20;
+  --card: #fffdf7;
+  --card-foreground: #191a20;
+  --popover: #fffdf7;
+  --popover-foreground: #191a20;
+  --primary: #d99554;
+  --primary-foreground: #191a20;
+  --primary-fill: #d99554;
+  --secondary: #e9e5d8;
+  --secondary-foreground: #191a20;
+  --muted: #f0ede2;
+  --muted-foreground: #43474f;
+  --accent: #f0ede2;
+  --accent-foreground: #191a20;
+  --destructive: #c0392b;
+  --border: #191a20;
+  --input: #191a20;
+  --ring: #d99554;
+  --chart-1: #157a52;
+  --chart-2: #4f78c4;
+  --chart-3: #b4720a;
+  --chart-4: #d99554;
+  --chart-5: #6a5ac7;
+  --radius: 0px;
+  --tertiary-foreground: #6b7078;
+  --status-ok: #157a52;
+  --status-warning: #b4720a;
+  --status-error: #c0392b;
+  --status-info: #4f78c4;
+  --status-neutral: #6b7078;
+  --paper-2: #efece3;
+  --shadow: 4px 4px 0 #191a20;
+  --shadow-sm: 2px 2px 0 #191a20;
+  --hover-row: #f6f3e8;
+  --hair: #d5cfbd;
+  --topbar-bg: rgba(246, 244, 238, 0.92);
+  --foot-bg: #191a20;
+  --foot-fg: #dcd8cc;
+  --primary-hover: #e5a464;
+  --font-serif-stack: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans-stack: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono-stack: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
 .dark {
-  --background: #000000;
-  --foreground: #ededed;
-  --card: #000000;
-  --card-foreground: #ededed;
-  --popover: #000000;
-  --popover-foreground: #ededed;
-  --primary: #2a9d8f;
-  --primary-foreground: #ffffff;
-  --primary-fill: #0f766e;
-  --secondary: #141414;
-  --secondary-foreground: #ededed;
-  --muted: #141414;
-  --muted-foreground: #a1a1a1;
-  --accent: #141414;
-  --accent-foreground: #ededed;
-  --destructive: #ff8b80;
-  --border: #262626;
-  --input: #262626;
-  --ring: #2a9d8f;
-  --chart-1: #2a9d8f;
-  --chart-2: #a8b3c7;
-  --chart-3: #f0a06a;
-  --chart-4: #5eead4;
-  --chart-5: #3d4f4c;
-  --tertiary-foreground: #8a8a8a;
-  --status-ok: #2a9d8f;
-  --status-warning: #f0b429;
-  --status-error: #ff8b80;
-  --status-info: #93c5fd;
-  --status-neutral: #8a8a8a;
+  --background: #16150f;
+  --foreground: #ece7d8;
+  --card: #1e1c14;
+  --card-foreground: #ece7d8;
+  --popover: #1e1c14;
+  --popover-foreground: #ece7d8;
+  --primary: #d99554;
+  --primary-foreground: #191a20;
+  --primary-fill: #d99554;
+  --secondary: #282518;
+  --secondary-foreground: #ece7d8;
+  --muted: #232015;
+  --muted-foreground: #b6af9c;
+  --accent: #232015;
+  --accent-foreground: #ece7d8;
+  --destructive: #e2685a;
+  --border: #5b5340;
+  --input: #5b5340;
+  --ring: #d99554;
+  --chart-1: #43c98c;
+  --chart-2: #7ba4e8;
+  --chart-3: #dfa33d;
+  --chart-4: #d99554;
+  --chart-5: #9c8cf0;
+  --tertiary-foreground: #8b8471;
+  --status-ok: #43c98c;
+  --status-warning: #dfa33d;
+  --status-error: #e2685a;
+  --status-info: #7ba4e8;
+  --status-neutral: #8b8471;
+  --paper-2: #211f15;
+  --shadow: 4px 4px 0 #000;
+  --shadow-sm: 2px 2px 0 #000;
+  --hover-row: #262317;
+  --hair: #38341f;
+  --topbar-bg: rgba(22, 21, 15, 0.92);
+  --foot-bg: #0d0c08;
+  --foot-fg: #a89f8a;
+  --primary-hover: #e5a464;
   color-scheme: dark;
 }
 
@@ -102,14 +124,19 @@
   --color-status-error: var(--status-error);
   --color-status-info: var(--status-info);
   --color-status-neutral: var(--status-neutral);
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --font-sans: var(--font-geist-sans), sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --text-page-title: 1.875rem;
-  --text-page-title--line-height: 1.2;
+  --color-hover-row: var(--hover-row);
+  --color-hair: var(--hair);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --font-sans: var(--font-sans-stack);
+  --font-serif: var(--font-serif-stack);
+  --font-mono: var(--font-mono-stack);
+  --text-page-title: clamp(2rem, 1.1rem + 2.9vw, 3.15rem);
+  --text-page-title--line-height: 1.1;
   --text-meta: 0.8125rem;
   --text-meta--line-height: 1.4;
 }
@@ -124,15 +151,32 @@ html {
 body {
   margin: 0;
   overscroll-behavior: none;
-  /* 14px on body only, so rem spacing such as the 56px header stays put. */
-  font-size: 14px;
+  /* 16px matches the draft; rem spacing still follows the root. */
+  font-size: 16px;
+  font-family: var(--font-sans);
+  line-height: 1.55;
   font-variant-numeric: tabular-nums;
+  background-color: var(--background);
+  background-image:
+    linear-gradient(var(--paper-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-2) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
 }
 
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 3px solid var(--status-info);
   outline-offset: 2px;
 }
 

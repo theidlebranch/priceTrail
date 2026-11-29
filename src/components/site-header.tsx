@@ -108,29 +108,32 @@ function GuestHeaderBar({
   const links = guestLinks(pathname);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-card">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-10">
+    <header
+      className="sticky top-0 z-50 border-b-2 border-border backdrop-blur-[6px]"
+      style={{ background: "var(--topbar-bg)" }}
+    >
+      <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-4 px-[22px]">
         <Logo href={homeHref("guest")} />
-        <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
+        <nav aria-label="Primary" className="ml-auto hidden items-center gap-1 lg:flex">
           {links.map((link) => (
             <NavLink key={link.href} link={link} pathname={pathname} />
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 lg:ml-2">
           <ThemeToggle />
           <Link
             href="/sign-in"
-            className={cn(buttonVariants({ variant: "ghost" }), "hidden lg:inline-flex")}
+            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden lg:inline-flex")}
           >
             Sign in
           </Link>
-          <Link href="/sign-in" className={buttonVariants()}>
+          <Link href="/sign-in" className={buttonVariants({ size: "sm" })}>
             Create account
           </Link>
           <button
             type="button"
-            className={cn(buttonVariants({ variant: "outline", size: "icon" }), "lg:hidden")}
+            className={cn(buttonVariants({ variant: "outline", size: "icon-sm" }), "lg:hidden")}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
@@ -145,7 +148,7 @@ function GuestHeaderBar({
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="flex flex-col gap-1 border-t border-border px-4 py-3 lg:hidden"
+          className="flex flex-col gap-1 border-t-2 border-border px-[22px] py-3 lg:hidden"
         >
           {links.map((link) => (
             <NavLink key={link.href} link={link} pathname={pathname} mobile onClick={onNavigate} />
@@ -458,23 +461,32 @@ export function SiteHeaderFallback() {
 
 function Logo({ href, compact = false }: { href: string; compact?: boolean }) {
   return (
-    <Link href={href} aria-label="PriceTrail home" className="flex shrink-0 items-center gap-2">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 32 32"
-        fill="none"
-        width="32"
-        height="32"
-        className="h-7 w-7 shrink-0"
-        aria-hidden="true"
-      >
-        <rect width="32" height="32" rx="7" fill="#0F766E" />
-        <circle cx="17.5" cy="13" r="5.5" stroke="#FFFFFF" strokeWidth="2.5" />
-        <path d="M12 13V23" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="12" cy="25.5" r="2.25" fill="#9CF2E8" />
-      </svg>
-      {compact ? null : <span className="text-sm font-semibold tracking-tight">PriceTrail</span>}
+    <Link href={href} aria-label="PriceTrail home" className="flex shrink-0 items-center gap-3">
+      {/* Trailsniff mark: header only, no animation. */}
+      <TrailsniffMark className="h-[30px] w-[30px] shrink-0" />
+      {compact ? null : (
+        <span className="font-serif text-xl font-semibold tracking-tight">PriceTrail</span>
+      )}
     </Link>
+  );
+}
+
+function TrailsniffMark({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 16 16"
+      width={30}
+      height={30}
+      className={cn(className, "[image-rendering:pixelated]")}
+      aria-hidden="true"
+      shapeRendering="crispEdges"
+    >
+      <rect width="16" height="16" className="fill-[var(--background)]" />
+      <rect x="3" y="4" width="10" height="8" fill="#d99554" stroke="#191a20" />
+      <rect x="4" y="5" width="3" height="3" fill="#5d3f2e" />
+      <rect x="9" y="6" width="2" height="2" fill="#4f78c4" />
+    </svg>
   );
 }
 
@@ -842,12 +854,12 @@ function noSignOut(): Promise<void> {
 function navClass(active: boolean, mobile: boolean): string {
   if (mobile) {
     return active
-      ? "flex w-full items-center gap-2 rounded-md bg-primary/10 px-2 py-2 text-sm text-primary hover:bg-primary/15"
-      : "flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-foreground hover:bg-muted";
+      ? "flex w-full items-center gap-2 bg-primary/10 px-2 py-2 text-sm text-primary hover:bg-primary/15"
+      : "flex w-full items-center gap-2 px-2 py-2 text-sm text-foreground hover:bg-muted";
   }
   return active
-    ? "py-1 text-sm text-primary"
-    : "py-1 text-sm text-muted-foreground hover:text-foreground";
+    ? "border-2 border-border bg-card px-2.5 py-1.5 font-mono text-[0.78rem] text-primary"
+    : "border-2 border-transparent px-2.5 py-1.5 font-mono text-[0.78rem] text-muted-foreground hover:border-border hover:bg-card hover:text-foreground";
 }
 
 function linkIsCurrent(href: string, pathname: string): boolean {

@@ -13,7 +13,10 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   title: "PriceTrail · AI model pricing, with receipts",
   description:
-    "An independently maintained historical record of AI API prices, backed by provider sources and archived evidence.",
+    "An independently maintained historical record of AI API prices, backed by Lab sources and archived evidence.",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({

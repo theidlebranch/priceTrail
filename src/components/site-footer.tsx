@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 const pageLinks = [
   { label: "Receipts", href: "/receipts" },
@@ -23,28 +24,58 @@ function SiteFooterBar({ pathname }: { pathname: string }) {
   const links = pathname === "/" ? [...pageLinks, ...landingLinks] : pageLinks;
 
   return (
-    <footer className="border-t border-border bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-        <div className="flex flex-col items-start justify-between gap-5 border-b border-border pb-6 md:flex-row md:items-center">
-          <div className="max-w-2xl space-y-2">
-            <span className="text-sm font-semibold uppercase tracking-tight">PriceTrail</span>
-            <p className="text-sm leading-6 text-muted-foreground">
-              PriceTrail is an independent project and is not affiliated with OpenAI, Anthropic, or Google. Providers are authoritative for billing. Source copies are archived with the Internet Archive where possible.
-            </p>
+    <footer className="border-t-2 border-border bg-[var(--foot-bg)] text-[var(--foot-fg)]">
+      <div className="mx-auto max-w-[1180px] px-[22px] py-8">
+        <div className="flex flex-col items-start justify-between gap-5 border-b border-[color-mix(in_srgb,var(--foot-fg)_25%,transparent)] pb-6 md:flex-row md:items-center">
+          <div className="flex max-w-2xl items-start gap-4">
+            <FooterMark className="mt-0.5 h-12 w-12 shrink-0" />
+            <div className="space-y-2">
+              <span className="font-serif text-lg font-semibold tracking-tight text-[#f6f4ee]">
+                PriceTrail
+              </span>
+              <p className="text-sm leading-6">
+                PriceTrail is an independent project and is not affiliated with OpenAI, Anthropic, or
+                Google. Each Lab is authoritative for billing. Source copies are archived with the
+                Internet Archive where possible.
+              </p>
+            </div>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs">
             {links.map((link) => (
-              <Link key={link.href} href={link.href} className="text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground">
+              <Link
+                key={link.href}
+                href={link.href}
+                className="underline decoration-[color-mix(in_srgb,var(--foot-fg)_40%,transparent)] underline-offset-4 hover:text-[#f6f4ee]"
+              >
                 {link.label}
               </Link>
             ))}
           </nav>
         </div>
-        <div className="pt-4 font-mono text-xs text-muted-foreground">
+        <div className="pt-4 font-mono text-xs opacity-80">
           <span>© 2026 PriceTrail</span>
         </div>
       </div>
     </footer>
+  );
+}
+
+function FooterMark({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 16 16"
+      width={48}
+      height={48}
+      className={cn(className, "[image-rendering:pixelated]")}
+      aria-hidden="true"
+      shapeRendering="crispEdges"
+    >
+      <rect width="16" height="16" fill="#f6f4ee" />
+      <rect x="3" y="4" width="10" height="8" fill="#d99554" stroke="#191a20" />
+      <rect x="4" y="5" width="3" height="3" fill="#5d3f2e" />
+      <rect x="9" y="6" width="2" height="2" fill="#4f78c4" />
+    </svg>
   );
 }
 

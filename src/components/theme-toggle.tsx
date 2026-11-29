@@ -83,14 +83,17 @@ export function ThemeToggle() {
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="icon"
-      className="hover:bg-transparent active:bg-transparent dark:hover:bg-transparent"
+      variant="outline"
+      size="sm"
       aria-label={appearance === "dark" ? "Theme: dark" : "Theme: light"}
+      title="Switch colour mode"
       onClick={onClick}
     >
-      <Sun className="dark:hidden" />
-      <Moon className="hidden dark:block" />
+      <Sun className="dark:hidden" aria-hidden="true" />
+      <Moon className="hidden dark:block" aria-hidden="true" />
+      <span className="font-mono text-[0.74rem]">
+        {appearance === "dark" ? "light" : "dark"}
+      </span>
     </Button>
   );
 }

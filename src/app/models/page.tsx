@@ -36,7 +36,7 @@ export default function ModelsPage({
   searchParams: Promise<{ q?: string | string[] }>;
 }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
+    <section className="mx-auto max-w-[1180px] px-[22px] py-12">
       <Suspense fallback={<ModelsLoading />}>
         <ModelListLoader searchParams={searchParams} />
       </Suspense>

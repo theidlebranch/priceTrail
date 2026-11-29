@@ -34,7 +34,8 @@ describe("ModelList", () => {
 
     const link = screen.getByRole("link", { name: /Claude Fable 5\.1/ });
     expect(link.getAttribute("href")).toBe("/models/anthropic/claude-fable-5.1");
-    expect(link.textContent).toContain("Anthropic");
+    expect(link.textContent).toContain("Claude Fable 5.1");
+    expect(screen.getByRole("cell", { name: "Anthropic" })).toBeTruthy();
     expect(screen.getByText("1 model")).toBeTruthy();
     expect(screen.queryByText("Retired")).toBeNull();
     expect(screen.queryByText("All prices shown on this page are examples.")).toBeNull();

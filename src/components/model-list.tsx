@@ -2,10 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import type { ModelListEntry } from "@/app/models/model-list-entries";
 import { ModelsPageHeader } from "@/components/models-page-header";
 import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 /**
@@ -32,46 +39,68 @@ export function ModelList({
         <p className="mt-8 text-sm text-muted-foreground">No models are tracked yet.</p>
       ) : (
         <>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <LabChips entries={entries} selected={lab} onSelect={setLab} />
             <Input
               type="search"
               aria-label="Search models"
               placeholder="Search models"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              className="max-w-[260px] flex-1 basis-[180px]"
             />
+            <span className="font-mono text-[0.78rem] text-tertiary-foreground" aria-live="polite">
+              {visible.length === entries.length
+                ? null
+                : `${visible.length} shown`}
+            </span>
           </div>
-          <LabChips entries={entries} selected={lab} onSelect={setLab} />
           {visible.length === 0 ? (
             <p className="mt-6 text-sm text-muted-foreground">No models match.</p>
           ) : (
-            <ul className="mt-6 overflow-hidden rounded-xl border border-border">
-              {visible.map((entry) => (
-                <li key={entry.href} className="border-b border-border last:border-b-0">
-                  <Link
-                    href={entry.href}
-                    aria-label={
-                      entry.retired
-                        ? `${entry.modelName}, ${entry.labName}, Retired`
-                        : `${entry.modelName}, ${entry.labName}`
-                    }
-                    className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-secondary"
-                  >
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="font-medium text-foreground">{entry.modelName}</span>
-                      <span className="text-muted-foreground">{entry.labName}</span>
-                      {entry.retired ? (
-                        <span className="text-meta text-tertiary-foreground">Retired</span>
-                      ) : null}
-                    </span>
-                    <ChevronRight
-                      className="size-4 shrink-0 text-tertiary-foreground"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-6">
+              <Table>
+                <caption className="sr-only">
+                  Tracked models with their Lab — each row links to that model&apos;s record
+                </caption>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead scope="col">model</TableHead>
+                    <TableHead scope="col">lab</TableHead>
+                    <TableHead scope="col">status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((entry) => (
+                    <TableRow key={entry.href}>
+                      <TableCell>
+                        <Link
+                          href={entry.href}
+                          aria-label={
+                            entry.retired
+                              ? `${entry.modelName}, ${entry.labName}, Retired`
+                              : `${entry.modelName}, ${entry.labName}`
+                          }
+                          className="font-medium text-foreground underline decoration-hair underline-offset-2 hover:decoration-foreground"
+                        >
+                          {entry.modelName}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{entry.labName}</TableCell>
+                      <TableCell>
+                        {entry.retired ? (
+                          <span className="inline-flex border border-border bg-secondary px-1.5 py-0.5 text-[0.7rem] text-tertiary-foreground">
+                            Retired
+                          </span>
+                        ) : (
+                          <span className="text-tertiary-foreground">tracked</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </>
       )}
@@ -112,9 +141,9 @@ function LabChips({
   const labs = labsInOrder(entries);
 
   return (
-    <fieldset className="mt-4">
+    <fieldset>
       <legend className="sr-only">Lab</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="filter by lab">
         <LabChip
           label="All"
           count={entries.length}
@@ -149,8 +178,8 @@ function LabChip({
   return (
     <label
       className={cn(
-        "relative inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-sm",
-        checked ? "text-primary" : "text-foreground",
+        "relative inline-flex cursor-pointer items-center gap-1.5 border-2 border-border px-2.5 py-1 font-mono text-[0.78rem] shadow-[var(--shadow-sm)]",
+        checked ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted",
       )}
     >
       <input
@@ -163,7 +192,7 @@ function LabChip({
         aria-label={`${label} ${count}`}
       />
       {label}
-      <span className={cn("tabular-nums", checked ? "text-primary" : "text-tertiary-foreground")}>
+      <span className={cn("tabular-nums", checked ? "opacity-90" : "text-tertiary-foreground")}>
         {count}
       </span>
     </label>
