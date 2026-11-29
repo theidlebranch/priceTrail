@@ -22,13 +22,7 @@ pnpm db:ping
 
 ## Hard rules
 
-- Dependency direction: `src/core` (pure logic, no I/O) <- `src/server` (DB, fetch, pipeline) <- `src/app` (thin routes, UI).
-- Only `publishPriceVersion()` may write price rows. If a change would write a price any other way, stop and flag it.
-- Never change a published number, a parser result, or a review decision without a person looking.
-- A branch that adds a database table also updates `docs/price-tables.md` (diagram plus a filled example of every column).
-- Use pnpm only. Use git for branches, commits, and push. Do not use the `gh` CLI. Open pull requests on the GitHub website.
-- Never print or commit a database URL.
-- Do not claim a test, build, or check passed unless it was run and passed.
+Follow [CODING_STANDARDS.md](CODING_STANDARDS.md). Use pnpm only. Use git for branches, commits, and push. Do not use the `gh` CLI. Open pull requests on the GitHub website.
 
 ## Commands
 
@@ -38,7 +32,7 @@ pnpm db:ping
 
 ## Sessions
 
-Read [PROGRESS.md](PROGRESS.md) at the start. Update it before you finish: what is done, in progress, blocked. Do not copy the build plan into it.
+Read [PROGRESS.md](PROGRESS.md), [GLOSSARY.md](GLOSSARY.md), and [docs/code-map.md](docs/code-map.md) at the start. Update PROGRESS.md before you finish: what is done, in progress, blocked. Do not copy the build plan into it. Before a change that alters behavior, write a short spec first.
 
 ## How to work with me
 
