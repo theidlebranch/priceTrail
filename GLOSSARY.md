@@ -29,3 +29,29 @@ _Avoid_: Deprecated, deprecation
 **Price change**:
 A **Review item** for an official amount on a tracked model that we have not published. The public page keeps the last published price. The same amount never becomes a price change.
 _Avoid_: Possible change, flagged row, card
+
+### Signals and evidence
+
+**Witness**:
+A third-party price list we compare against as a hint. A **Witness** never publishes a price in this catalog.
+_Avoid_: Aggregator, signal source, third-party list, external list
+
+**Missing**:
+A tracked model a **Witness** named on its previous readable list and did not name on this one. This is not an **Absence**, which is about the official pricing page.
+_Avoid_: Witness gap, gap, gone, absence
+
+**Not linked**:
+A tracked model a **Witness** did not name on this readable list and did not name on the previous readable list. This term does not mean lifetime history.
+_Avoid_: Never named, unmatched, untracked, unseen
+
+**Observation**:
+A saved official page record created when a readable visit differs from the previous saved page. An **Observation** is evidence content, not the visit itself.
+_Avoid_: Snapshot, visit, fetch, page copy
+
+**Fetch outcome**:
+The result label for one official-page visit: `changed`, `unchanged`, `parser_suspect`, or `fetch_error`. This is distinct from witness read outcomes.
+_Avoid_: Status, visit status, check result, witness outcome
+
+**Unreadable amount**:
+A **Review item** for a saved official page where an expected amount cannot be read as a number. This is not the same thing as a fetch or parser failure.
+_Avoid_: Parser failure, suspect parse, broken fetch, no price
