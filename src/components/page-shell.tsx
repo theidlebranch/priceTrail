@@ -13,6 +13,10 @@ import { SiteHeaderSlot } from "@/components/site-header-slot";
  * of the page flow, and `.shell:has(.signed-rail)` adds the left padding
  * on a wide screen. The page body stays outside this Suspense boundary,
  * so a slow cookie read does not remount the page.
+ *
+ * The shell is at least one viewport tall. Main grows into the space
+ * under the header, so a short page keeps the footer on screen. A long
+ * page still grows past the viewport, and the footer stays after it.
  */
 export function PageShell({ children }: { children: ReactNode }) {
   return (
@@ -21,7 +25,7 @@ export function PageShell({ children }: { children: ReactNode }) {
         <SiteHeaderSlot />
       </Suspense>
       <div className="page-column flex min-h-0 flex-1 flex-col">
-        <main id="top" className="min-h-screen flex-1">
+        <main id="top" className="flex-1">
           {children}
         </main>
         <Suspense fallback={<SiteFooterFallback />}>

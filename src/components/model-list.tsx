@@ -47,7 +47,7 @@ export function ModelList({
               placeholder="Search models"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              className="max-w-[260px] flex-1 basis-[180px]"
+              className="h-auto max-w-[260px] flex-1 basis-[180px] text-[0.78rem] leading-[1.55]"
             />
             <span className="font-mono text-[0.78rem] text-tertiary-foreground" aria-live="polite">
               {visible.length === entries.length

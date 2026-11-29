@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { TrailsniffMark } from "@/components/trailsniff-mark";
 
 const pageLinks = [
   { label: "Receipts", href: "/receipts" },
@@ -25,21 +25,15 @@ function SiteFooterBar({ pathname }: { pathname: string }) {
 
   return (
     <footer className="border-t-2 border-border bg-[var(--foot-bg)] text-[var(--foot-fg)]">
-      <div className="mx-auto max-w-[1180px] px-[22px] py-8">
-        <div className="flex flex-col items-start justify-between gap-5 border-b border-[color-mix(in_srgb,var(--foot-fg)_25%,transparent)] pb-6 md:flex-row md:items-center">
-          <div className="flex max-w-2xl items-start gap-4">
-            <FooterMark className="mt-0.5 h-12 w-12 shrink-0" />
-            <div className="space-y-2">
-              <span className="font-serif text-lg font-semibold tracking-tight text-[#f6f4ee]">
-                PriceTrail
-              </span>
-              <p className="text-sm leading-6">
-                PriceTrail is an independent project and is not affiliated with OpenAI, Anthropic, or
-                Google. Each Lab is authoritative for billing. Source copies are archived with the
-                Internet Archive where possible.
-              </p>
-            </div>
-          </div>
+      <div className="mx-auto flex max-w-[1180px] flex-col gap-3 px-[22px] py-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <TrailsniffMark className="font-serif text-sm font-semibold" />
+          <p className="min-w-0 text-sm leading-5">
+            <span className="font-serif font-semibold text-[#f6f4ee]">PriceTrail. </span>
+            Not affiliated with OpenAI, Anthropic, or Google. Each Lab sets the price.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs">
             {links.map((link) => (
               <Link
@@ -51,31 +45,10 @@ function SiteFooterBar({ pathname }: { pathname: string }) {
               </Link>
             ))}
           </nav>
-        </div>
-        <div className="pt-4 font-mono text-xs opacity-80">
-          <span>© 2026 PriceTrail</span>
+          <span className="font-mono text-xs opacity-80">© 2026 PriceTrail</span>
         </div>
       </div>
     </footer>
-  );
-}
-
-function FooterMark({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 16 16"
-      width={48}
-      height={48}
-      className={cn(className, "[image-rendering:pixelated]")}
-      aria-hidden="true"
-      shapeRendering="crispEdges"
-    >
-      <rect width="16" height="16" fill="#f6f4ee" />
-      <rect x="3" y="4" width="10" height="8" fill="#d99554" stroke="#191a20" />
-      <rect x="4" y="5" width="3" height="3" fill="#5d3f2e" />
-      <rect x="9" y="6" width="2" height="2" fill="#4f78c4" />
-    </svg>
   );
 }
 

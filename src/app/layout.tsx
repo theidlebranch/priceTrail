@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description:
     "An independently maintained historical record of AI API prices, backed by Lab sources and archived evidence.",
   icons: {
-    icon: "/favicon.svg",
+    icon: "/mark/east.png",
   },
 };
 

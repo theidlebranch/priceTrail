@@ -76,7 +76,7 @@ describe("PageShell", () => {
 
     const footer = screen.getByRole("contentinfo");
     expect(footer.textContent).toContain(
-      "not affiliated with OpenAI, Anthropic, or Google",
+      "Not affiliated with OpenAI, Anthropic, or Google",
     );
     expect(within(footer).getByRole("link", { name: "How it works" }).getAttribute("href")).toBe(
       "/docs",
@@ -308,7 +308,7 @@ describe("SiteFooterFallback", () => {
     render(<SiteFooterFallback />);
 
     const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toContain("not affiliated with OpenAI, Anthropic, or Google");
+    expect(footer.textContent).toContain("Not affiliated with OpenAI, Anthropic, or Google");
     expect(screen.getByRole("link", { name: "Receipts" }).getAttribute("href")).toBe("/receipts");
     expect(screen.getByRole("link", { name: "How it works" }).getAttribute("href")).toBe("/docs");
     expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();

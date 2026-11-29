@@ -34,6 +34,7 @@ import {
 import { homeHref, type HeaderViewer } from "@/core/auth/header-viewer";
 import { isProtectedReviewPath } from "@/core/auth/review-access";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { TrailsniffMark } from "@/components/trailsniff-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -461,32 +462,12 @@ export function SiteHeaderFallback() {
 
 function Logo({ href, compact = false }: { href: string; compact?: boolean }) {
   return (
-    <Link href={href} aria-label="PriceTrail home" className="flex shrink-0 items-center gap-3">
-      {/* Trailsniff mark: header only, no animation. */}
-      <TrailsniffMark className="h-[30px] w-[30px] shrink-0" />
+    <Link href={href} aria-label="PriceTrail home" className="flex shrink-0 items-baseline gap-3">
+      <TrailsniffMark className="font-serif text-xl font-semibold" />
       {compact ? null : (
         <span className="font-serif text-xl font-semibold tracking-tight">PriceTrail</span>
       )}
     </Link>
-  );
-}
-
-function TrailsniffMark({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 16 16"
-      width={30}
-      height={30}
-      className={cn(className, "[image-rendering:pixelated]")}
-      aria-hidden="true"
-      shapeRendering="crispEdges"
-    >
-      <rect width="16" height="16" className="fill-[var(--background)]" />
-      <rect x="3" y="4" width="10" height="8" fill="#d99554" stroke="#191a20" />
-      <rect x="4" y="5" width="3" height="3" fill="#5d3f2e" />
-      <rect x="9" y="6" width="2" height="2" fill="#4f78c4" />
-    </svg>
   );
 }
 

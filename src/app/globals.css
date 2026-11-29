@@ -187,9 +187,66 @@ input:focus-visible {
   outline: none;
 }
 
+/* The standing dog fills 56 of the 64 cell pixels, with 4 pixels of
+   empty space under the feet. 1cap is a little shorter than the drawn
+   capitals in this serif, so the 1.07 brings the dog up to those letters.
+   The shift drops the feet onto the text baseline. Each frame is 120ms.
+   The sniff takes 1.08s, then the standing dog holds for 2.5s. */
+.trailsniff-mark {
+  width: calc(1cap * 8 / 7 * 1.07);
+  height: calc(1cap * 8 / 7 * 1.07);
+  translate: 0 6.25%;
+  background-image: url("/mark/sniffing.png");
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  image-rendering: pixelated;
+  animation: trailsniff-sniff 3.58s steps(1, end) infinite;
+}
+
+@keyframes trailsniff-sniff {
+  0% {
+    background-position: 0% 0%;
+  }
+  3.352% {
+    background-position: 50% 0%;
+  }
+  6.704% {
+    background-position: 100% 0%;
+  }
+  10.056% {
+    background-position: 0% 50%;
+  }
+  13.408% {
+    background-position: 50% 50%;
+  }
+  16.76% {
+    background-position: 100% 50%;
+  }
+  20.112% {
+    background-position: 0% 100%;
+  }
+  23.464% {
+    background-position: 50% 100%;
+  }
+  26.816% {
+    background-position: 100% 100%;
+  }
+  30.168%,
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .trailsniff-mark {
+    animation: none;
+    background-image: url("/mark/east.png");
+    background-size: 100% 100%;
+    background-position: 0 0;
   }
 }
 
