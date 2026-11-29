@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 export default function OfficialCandidatePage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading new model…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading untracked model…</p>}>
         <OfficialCandidateLoader params={params} />
       </Suspense>
     </section>

@@ -178,7 +178,7 @@ function assertPublicModelSlug(slug: string): void {
 
 function readCandidateId(value: number): number {
   if (!Number.isInteger(value) || value <= 0) {
-    throw new ReviewRefusal("candidate id must be a whole number");
+    throw new ReviewRefusal("Review item id must be a whole number");
   }
   return value;
 }

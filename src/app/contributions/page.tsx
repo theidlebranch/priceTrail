@@ -9,7 +9,7 @@ import { listLabRequestsForAccount } from "@/server/db/repositories/lab-requests
 import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
-  title: "Contributions · PriceTrail",
+  title: "Requests · PriceTrail",
 };
 
 /**

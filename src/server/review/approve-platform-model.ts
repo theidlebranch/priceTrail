@@ -181,7 +181,7 @@ function assertPublicModelSlug(slug: string): void {
 
 function readDecision(input: ApprovePlatformModelInput): { candidateId: number } {
   if (!Number.isInteger(input.candidateId) || input.candidateId <= 0) {
-    throw new ReviewRefusal("candidate id must be a whole number");
+    throw new ReviewRefusal("Review item id must be a whole number");
   }
   if (typeof input.note !== "string" || input.note.trim().length === 0) {
     throw new ReviewRefusal("review note is empty");

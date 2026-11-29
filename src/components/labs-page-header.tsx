@@ -12,7 +12,7 @@ export function LabsPageHeader({ count }: { count?: number }) {
       <div className="min-w-0">
         <h1 className="text-page-title font-semibold tracking-tight">Labs</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          These are the labs PriceTrail tracks. A suggestion does not add a lab.
+          These are the labs PriceTrail tracks. A Request does not add a lab.
         </p>
       </div>
       {count !== undefined ? (

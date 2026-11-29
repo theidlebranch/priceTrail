@@ -288,7 +288,7 @@ describe("respondToSchedule", () => {
     expect(await response.json()).toEqual({ kind: "parser_suspect", note: "0 matching tables" });
     expect(fetchImpl).toHaveBeenCalledOnce();
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(body.content).toContain("Claude Example is a new model waiting for review.");
+    expect(body.content).toContain("Claude Example is an untracked model waiting for review.");
     expect(body.content).toContain("Old Model may be retired and is waiting for review.");
     expect(body.content).toContain("the pricing page could not be read.");
     expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(webhook);
@@ -319,7 +319,7 @@ describe("respondToSchedule", () => {
     expect(await response.json()).toEqual({ kind: "parser_suspect", note: "0 matching tables" });
     expect(fetchImpl).toHaveBeenCalledOnce();
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(body.text).toContain("Claude Example is a new model waiting for review.");
+    expect(body.text).toContain("Claude Example is an untracked model waiting for review.");
     expect(body.text).toContain("Old Model may be retired and is waiting for review.");
     expect(body.text).toContain("the pricing page could not be read.");
     expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(webhook);

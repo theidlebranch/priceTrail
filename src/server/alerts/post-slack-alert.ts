@@ -16,7 +16,7 @@ import type { FetchLike } from "@/server/sources/provider-source";
 const POST_TIMEOUT_MS = 10_000;
 const SLACK_TEXT_LIMIT = 40_000;
 const SUMMARY_LABELS: Record<SiteAlertEvent["kind"], string> = {
-  new_model: "New models",
+  new_model: "Untracked models",
   retirement: "Possible retirements",
   gone: "Absences",
   parser_suspect: "Unreadable pricing pages",

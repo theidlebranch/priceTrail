@@ -4,11 +4,11 @@ import { followResultCopy, refusalSentence } from "@/app/follows/follow-copy";
 describe("followResultCopy", () => {
   it("names a new model follow and a new lab follow", () => {
     expect(followResultCopy({ name: "Claude Fable 5.1", kind: "model", outcome: "followed" })).toEqual({
-      title: "Following Claude Fable 5.1.",
+      title: "You follow Claude Fable 5.1.",
       description: "It is on your Following page.",
     });
     expect(followResultCopy({ name: "Anthropic", kind: "lab", outcome: "followed" })).toEqual({
-      title: "Following Anthropic.",
+      title: "You follow Anthropic.",
       description: "The lab is on your Following page. Each model is still its own follow.",
     });
   });
@@ -22,7 +22,7 @@ describe("followResultCopy", () => {
       description: "It is no longer on your Following page.",
     });
     expect(followResultCopy({ name: "Anthropic", kind: "lab", outcome: "absent" })).toEqual({
-      title: "You are not following Anthropic.",
+      title: "You do not follow Anthropic.",
     });
   });
 });

@@ -27,16 +27,16 @@ export function followResultCopy(input: {
     };
   }
   if (input.outcome === "absent") {
-    return { title: `You are not following ${input.name}.` };
+    return { title: `You do not follow ${input.name}.` };
   }
   if (input.kind === "lab") {
     return {
-      title: `Following ${input.name}.`,
+      title: `You follow ${input.name}.`,
       description: "The lab is on your Following page. Each model is still its own follow.",
     };
   }
   return {
-    title: `Following ${input.name}.`,
+    title: `You follow ${input.name}.`,
     description: "It is on your Following page.",
   };
 }

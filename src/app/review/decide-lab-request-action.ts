@@ -60,10 +60,10 @@ function decisionMessage(message: string): string {
     return "Enter a note.";
   }
   if (message === "request is not waiting") {
-    return "This suggestion was already decided.";
+    return "This Request was already decided.";
   }
   if (message === "request was not found") {
-    return "This suggestion was not found.";
+    return "This Request was not found.";
   }
-  return "This suggestion could not be decided.";
+  return "This Request could not be decided.";
 }

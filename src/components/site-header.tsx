@@ -65,12 +65,12 @@ const reviewTabs: RailLink[] = [
 const accountLinks = [
   { label: "Following", href: "/following" },
   { label: "Alerts and channels", href: "/alerts" },
-  { label: "Contributions", href: "/contributions" },
+  { label: "Requests", href: "/contributions" },
   { label: "Account settings", href: "/account" },
 ];
 
 const accountPageLinks: RailLink[] = [
-  { label: "Contributions", href: "/contributions", icon: PenLine },
+  { label: "Requests", href: "/contributions", icon: PenLine },
   { label: "Account settings", href: "/account", icon: Settings },
 ];
 

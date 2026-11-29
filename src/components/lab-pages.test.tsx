@@ -48,7 +48,7 @@ describe("LabRequestList", () => {
     render(<LabRequestList entries={[]} action={unusedDecision} />);
 
     expect(screen.getByRole("heading", { name: "Requests" })).toBeTruthy();
-    expect(screen.getByText("No lab suggestions are waiting.")).toBeTruthy();
+    expect(screen.getByText("No lab Requests are waiting.")).toBeTruthy();
     expect(screen.getByText("0 waiting")).toBeTruthy();
   });
 
@@ -82,7 +82,7 @@ describe("ContributionList", () => {
     render(<ContributionList entries={[]} signedIn={false} />);
 
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
-    expect(screen.queryByText("You have not suggested a lab.")).toBeNull();
+    expect(screen.queryByText("You have not made a lab Request.")).toBeNull();
   });
 
   it("shows one account's suggestion and says an accepted lab is not tracked", () => {

@@ -39,7 +39,7 @@ export async function publishCandidateAction(
 
   const rawId = formData.get("candidateId");
   if (typeof rawId !== "string") {
-    return refusedReview("candidate id must be a whole number", formData);
+    return refusedReview("Review item id must be a whole number", formData);
   }
   let candidateId: number;
   try {

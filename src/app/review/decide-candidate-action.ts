@@ -32,7 +32,7 @@ export async function decideCandidateAction(
     return { ok: false, message: "review decision is not approve, accept, or reject", note: typedNote };
   }
   if (typeof rawId !== "string" || !/^[1-9][0-9]*$/.test(rawId)) {
-    return { ok: false, message: "candidate id must be a whole number", note: typedNote };
+    return { ok: false, message: "Review item id must be a whole number", note: typedNote };
   }
   const candidateId = Number(rawId);
 

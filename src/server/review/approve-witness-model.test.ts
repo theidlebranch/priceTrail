@@ -53,7 +53,7 @@ describe("approveWitnessModel input checks", () => {
         reviewedBy: "google:reviewer1",
         reviewedAt: REVIEWED_AT,
       }),
-    ).rejects.toThrow(/candidate id must be a whole number/);
+    ).rejects.toThrow(/Review item id must be a whole number/);
   });
 
   it("throws when the reviewer id is not a login id", async () => {

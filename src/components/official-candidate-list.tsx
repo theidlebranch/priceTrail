@@ -14,24 +14,24 @@ export function OfficialCandidateList({
   const fresh = entries.filter((entry) => entry.kind === "new_name");
   const retiring = entries.filter((entry) => entry.kind === "retirement");
   const missing = entries.filter((entry) => entry.kind === "gone");
-  const count = fresh.length === 1 ? "1 new model" : `${fresh.length} new models`;
+  const count = fresh.length === 1 ? "1 untracked model" : `${fresh.length} untracked models`;
 
   return (
     <section className="mt-16 space-y-12">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">New models</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">Untracked models</h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
           These names are on an official pricing page and are not tracked yet. Add and publish
           creates the model and publishes the price from that page.
         </p>
         <p className="mt-4 text-sm text-muted-foreground">{count}</p>
-        <Rows entries={fresh} empty="No new models are waiting." />
+        <Rows entries={fresh} empty="No untracked models are waiting." />
       </div>
       {retiring.length === 0 ? null : (
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">Retirements</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            The pricing page note says retired or deprecated. Accept marks the model retired and
+            The pricing page note says the model is Retired. Accept marks the model Retired and
             does not publish a price.
           </p>
           <Rows entries={retiring} empty="" />
@@ -39,10 +39,10 @@ export function OfficialCandidateList({
       )}
       {missing.length === 0 ? null : (
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Missing from the pricing page</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">Absences</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            These tracked models were missing from two good visits. Accept marks the model retired.
-            The published price stays.
+            These are Absences: tracked models missing from two readable visits. Accept marks the
+            model Retired. The published price stays.
           </p>
           <Rows entries={missing} empty="" />
         </div>

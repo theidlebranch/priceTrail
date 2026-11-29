@@ -18,7 +18,7 @@ describe("siteAlertLines", () => {
 
     expect(lines).toBe(
       [
-        "Anthropic: Claude Example is a new model waiting for review.",
+        "Anthropic: Claude Example is an untracked model waiting for review.",
         "OpenAI: gpt-6-sol may be retired and is waiting for review.",
         "Absence: Gemini Example is no longer on the Google pricing page.",
         "Anthropic: the pricing page could not be read.",

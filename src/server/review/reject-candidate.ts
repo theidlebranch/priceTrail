@@ -15,7 +15,7 @@ export async function rejectCandidateModel(
   input: { candidateId: number; note: string; reviewedBy: string; reviewedAt: Date },
 ): Promise<void> {
   if (!Number.isInteger(input.candidateId) || input.candidateId <= 0) {
-    throw new ReviewRefusal("candidate id must be a whole number");
+    throw new ReviewRefusal("Review item id must be a whole number");
   }
   const note = input.note.trim();
   if (note.length === 0) {

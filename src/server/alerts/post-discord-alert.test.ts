@@ -66,7 +66,7 @@ describe("postDiscordAlert", () => {
     expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
     expect(JSON.parse(String(init?.body))).toEqual({
       content: [
-        "Anthropic: Claude Example is a new model waiting for review.",
+        "Anthropic: Claude Example is an untracked model waiting for review.",
         "OpenAI: gpt-6-sol has a new published price.",
       ].join("\n"),
     });
@@ -80,7 +80,7 @@ describe("postDiscordAlert", () => {
         })),
         EVENT,
       ],
-      summary: ["New models: 60", "Unreadable pricing pages: 1"],
+      summary: ["Untracked models: 60", "Unreadable pricing pages: 1"],
     },
     {
       events: [{ kind: "price_published" as const, lab: "openai", model: "x".repeat(2_001) }],

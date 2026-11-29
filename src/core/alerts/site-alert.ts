@@ -84,7 +84,7 @@ function siteAlertLine(event: SiteAlertEvent): string {
   const lab = labLabel(event.lab);
   switch (event.kind) {
     case "new_model":
-      return `${lab}: ${modelLabel(event.model)} is a new model waiting for review.`;
+      return `${lab}: ${modelLabel(event.model)} is an untracked model waiting for review.`;
     case "retirement":
       return `${lab}: ${modelLabel(event.model)} may be retired and is waiting for review.`;
     case "gone":

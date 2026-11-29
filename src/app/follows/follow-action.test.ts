@@ -23,7 +23,7 @@ describe("setFollowAction", () => {
 
   it.each([
     ["follow", "You already follow Anthropic."],
-    ["unfollow", "You are not following Anthropic."],
+    ["unfollow", "You do not follow Anthropic."],
   ])("refreshes when %s succeeds without changing a row", async (intent, title) => {
     followTarget.mockResolvedValue({ alreadyFollowed: true });
     unfollowTarget.mockResolvedValue({ removed: false });

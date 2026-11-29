@@ -44,7 +44,7 @@ describe("FollowStar", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Follow Claude Fable 5.1" }));
-    expect(await screen.findByText("Following Claude Fable 5.1.")).toBeTruthy();
+    expect(await screen.findByText("You follow Claude Fable 5.1.")).toBeTruthy();
 
     rerender(
       <>
@@ -73,7 +73,7 @@ function unusedFollow(): Promise<FollowFormState> {
 function followed(): Promise<FollowFormState> {
   return Promise.resolve({
     ok: true,
-    title: "Following Claude Fable 5.1.",
+    title: "You follow Claude Fable 5.1.",
     description: "It is on your Following page.",
   });
 }

@@ -184,7 +184,7 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "Alerts and channels" }).getAttribute("href")).toBe(
       "/alerts",
     );
-    expect(screen.getByRole("link", { name: "Contributions" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Requests" }).getAttribute("href")).toBe(
       "/contributions",
     );
     expect(screen.getByRole("link", { name: "Account settings" }).getAttribute("href")).toBe(

@@ -55,7 +55,7 @@ function suggestionMessage(message: string): string {
     return "That lab is already tracked.";
   }
   if (message === "that lab is already suggested") {
-    return "That lab is already suggested.";
+    return "That lab already has a pending Request.";
   }
   return "Sign in to suggest a lab.";
 }

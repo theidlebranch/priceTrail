@@ -15,7 +15,7 @@ export function ContributionList({
   return (
     <div>
       <header>
-        <h1 className="text-page-title font-semibold tracking-tight">Contributions</h1>
+        <h1 className="text-page-title font-semibold tracking-tight">Requests</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
           Labs you asked PriceTrail to track.
         </p>
@@ -25,10 +25,10 @@ export function ContributionList({
           <Link href="/sign-in" className="text-primary">
             Sign in
           </Link>{" "}
-          to see your suggestions.
+          to see your Requests.
         </p>
       ) : entries.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">You have not suggested a lab.</p>
+        <p className="mt-8 text-sm text-muted-foreground">You have not made a lab Request.</p>
       ) : (
         <ul className="mt-8 overflow-hidden rounded-xl border border-border">
           {entries.map((entry) => (

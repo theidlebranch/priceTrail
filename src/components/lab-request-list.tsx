@@ -38,7 +38,7 @@ export function LabRequestList({
     <div>
       <RequestsPageHeader count={entries.length} />
       {entries.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">No lab suggestions are waiting.</p>
+        <p className="mt-8 text-sm text-muted-foreground">No lab Requests are waiting.</p>
       ) : (
         <ul className="mt-8 overflow-hidden rounded-xl border border-border">
           {entries.map((entry) => (
