@@ -126,6 +126,7 @@ The ordered checklist is [docs/build-plan.md](docs/build-plan.md). Do not copy t
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+- Session note: added `CODING_STANDARDS.md` with six project rules (no `any`/`!`, Zod for untrusted input, core import direction, secret-safe logging, explicit failure handling, glossary terms). `pnpm lint` coverage was checked, and lint-rule proposals were prepared without changing `eslint.config.mjs`.
 - Seed database tests still need a schema-only Neon branch. Put its connection string in `.env` as `TEST_DATABASE_URL`. Do not reuse `DATABASE_URL`.
 - The next build-plan piece is step 46: the software factory, then the Code Arena UI. That comes before Phase 9 polish. The factory adds a glossary and deepens the code that is already written. The UI pass copies the design already built in Code Arena. You will open that build when the pass starts. Source requests, wrong-price reports, and Wayback backfill stay step 50. Personal email and the on-site bubble stay step 51.
 
