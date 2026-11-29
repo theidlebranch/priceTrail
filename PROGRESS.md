@@ -108,6 +108,7 @@ The ordered checklist is [docs/build-plan.md](docs/build-plan.md). Do not copy t
 - The review cluster is in `GLOSSARY.md`. Code names are unchanged. Slack wording for an Absence ("Missing models") must change to match the glossary. That is the first rename pull request. `pnpm check` passed (843 tests, 237 skipped). One existing lint warning remains in `src/core/pricing/price-history.ts`.
 - The signals and evidence cluster is now in `GLOSSARY.md` with six terms: Witness, Missing, Not linked, Observation, Fetch outcome, and Unreadable amount. The terms keep the boundary between witness findings and official-page review items. Code names are unchanged.
 - The pricing data cluster is now in `GLOSSARY.md`. It defines Lab, Model, Alias, Offering, Price version, Price history, Open price version, Closed price version, Price component, Announced, Observed, and Retracted price version, with rejected synonyms under Avoid. The wording matches schema and model-page language, keeps review terms intact, and does not rename code.
+- The people and alerts cluster is now in `GLOSSARY.md`. It defines Account, Reviewer, Follow, Site alert, Follow alert, Alert line, and Request, with rejected synonyms under Avoid. Member was dropped as a glossary term; Account is the signed-in umbrella and Reviewer is the review role.
 
 <!-- coderabbit-ai-generated:v1 -->
 

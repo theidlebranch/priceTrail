@@ -4,6 +4,36 @@ PriceTrail is an open, source-backed history of AI model API prices. Every publi
 
 ## Language
 
+### People and alerts
+
+**Account**:
+A person who has signed in to PriceTrail.
+_Avoid_: User, member, person
+
+**Reviewer**:
+An **Account** that can decide **Review item** outcomes.
+_Avoid_: Admin, moderator, reviewer account
+
+**Follow**:
+One saved link from an **Account** to one **Model** or one **Lab**.
+_Avoid_: Following, watch, subscription, bookmark
+
+**Site alert**:
+The shared alert sent for site-wide events.
+_Avoid_: Global alert, reviewer alert, member alert
+
+**Follow alert**:
+A personal alert sent to an **Account** because that account has a matching **Follow**.
+_Avoid_: Personal alert, member alert, user alert
+
+**Alert line**:
+One sentence in an alert message.
+_Avoid_: Alert message, notice, sentence
+
+**Request**:
+Something an **Account** asks PriceTrail to consider, such as a lab suggestion.
+_Avoid_: Suggestion, proposal, contribution
+
 ### Review
 
 **Review item**:
