@@ -8,8 +8,8 @@ import { changeUnderReview } from "./pending-review";
  */
 describe("changeUnderReview", () => {
   it("is on when any status is flagged", () => {
-    expect(changeUnderReview(["flagged"])).toBe(true);
-    expect(changeUnderReview(["confirmed", "flagged"])).toBe(true);
+    expect(changeUnderReview(["needs_review"])).toBe(true);
+    expect(changeUnderReview(["confirmed", "needs_review"])).toBe(true);
   });
 
   it("stays off for a finished review, a passed cell check, or no items", () => {

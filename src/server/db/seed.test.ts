@@ -358,7 +358,7 @@ describe.skipIf(testDatabaseUrl.length === 0)("runSeed", () => {
         .from(observationItems)
         .where(inArray(observationItems.observationId, observationRows.map((observation) => observation.id)));
       const confirmedItems = itemRows.filter((item) => item.reviewStatus === "confirmed");
-      const flaggedItems = itemRows.filter((item) => item.reviewStatus === "flagged");
+      const flaggedItems = itemRows.filter((item) => item.reviewStatus === "needs_review");
       expect(confirmedItems).toHaveLength(6);
       expect(confirmedItems.every((item) => item.reviewedBy === "seed")).toBe(true);
       expect(

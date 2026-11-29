@@ -31,8 +31,8 @@ export async function suggestLabAction(
   try {
     await suggestLab(db, {
       labName: name,
-      suggestedBy: accountId,
-      suggestedAt: new Date(),
+      requestedBy: accountId,
+      requestedAt: new Date(),
     });
   } catch (error) {
     if (error instanceof LabRequestRefusal) {

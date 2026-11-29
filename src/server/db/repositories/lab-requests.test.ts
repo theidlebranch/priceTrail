@@ -37,8 +37,8 @@ describe("suggestLab input checks", () => {
     await expect(
       suggestLab(untouchedDb(), {
         labName: "   ",
-        suggestedBy: "google:123",
-        suggestedAt: WHEN,
+        requestedBy: "google:123",
+        requestedAt: WHEN,
       }),
     ).rejects.toThrow(/lab name is empty/);
   });
@@ -47,8 +47,8 @@ describe("suggestLab input checks", () => {
     await expect(
       suggestLab(untouchedDb(), {
         labName: "Mistral",
-        suggestedBy: "seed",
-        suggestedAt: WHEN,
+        requestedBy: "seed",
+        requestedAt: WHEN,
       }),
     ).rejects.toThrow(LabRequestRefusal);
   });
@@ -57,10 +57,10 @@ describe("suggestLab input checks", () => {
     await expect(
       suggestLab(untouchedDb(), {
         labName: "Mistral",
-        suggestedBy: "google:123",
-        suggestedAt: new Date("not-a-date"),
+        requestedBy: "google:123",
+        requestedAt: new Date("not-a-date"),
       }),
-    ).rejects.toThrow(/suggestedAt/);
+    ).rejects.toThrow(/requestedAt/);
   });
 });
 
@@ -124,22 +124,22 @@ describe.skipIf(databaseUrl.length === 0)("lab requests", () => {
       const before = await tx.select({ id: requests.id }).from(requests);
 
       await expect(
-        suggestLab(tx, { labName: " openai ", suggestedBy: "google:123", suggestedAt: WHEN }),
+        suggestLab(tx, { labName: " openai ", requestedBy: "google:123", requestedAt: WHEN }),
       ).rejects.toThrow(/already tracked/);
       expect(await tx.select({ id: requests.id }).from(requests)).toHaveLength(before.length);
 
       const inserted = await suggestLab(tx, {
         labName: "  Mistral AI ",
-        suggestedBy: "google:123",
-        suggestedAt: WHEN,
+        requestedBy: "google:123",
+        requestedAt: WHEN,
       });
       expect(inserted.id).toEqual(expect.any(Number));
 
       await expect(
         suggestLab(tx, {
           labName: "mistral ai",
-          suggestedBy: "github:9",
-          suggestedAt: LATER,
+          requestedBy: "github:9",
+          requestedAt: LATER,
         }),
       ).rejects.toThrow(/already suggested/);
 
@@ -147,7 +147,7 @@ describe.skipIf(databaseUrl.length === 0)("lab requests", () => {
       const row = pending.find((entry) => entry.id === inserted.id);
       expect(row).toMatchObject({
         labName: "Mistral AI",
-        suggestedBy: "google:123",
+        requestedBy: "google:123",
         status: "pending",
         reviewNote: null,
       });
@@ -158,8 +158,8 @@ describe.skipIf(databaseUrl.length === 0)("lab requests", () => {
     await withRollback(async (tx) => {
       const inserted = await suggestLab(tx, {
         labName: `Mistral ${uniqueSlug("name")}`,
-        suggestedBy: "google:123",
-        suggestedAt: WHEN,
+        requestedBy: "google:123",
+        requestedAt: WHEN,
       });
       const labsBefore = await tx.select({ id: labs.id }).from(labs);
       const sourcesBefore = await tx.select({ id: sources.id }).from(sources);
@@ -209,13 +209,13 @@ describe.skipIf(databaseUrl.length === 0)("lab requests", () => {
     await withRollback(async (tx) => {
       const mine = await suggestLab(tx, {
         labName: `Mine ${uniqueSlug("name")}`,
-        suggestedBy: "google:123",
-        suggestedAt: WHEN,
+        requestedBy: "google:123",
+        requestedAt: WHEN,
       });
       const theirs = await suggestLab(tx, {
         labName: `Theirs ${uniqueSlug("name")}`,
-        suggestedBy: "github:9",
-        suggestedAt: LATER,
+        requestedBy: "github:9",
+        requestedAt: LATER,
       });
 
       await decideLabRequest(tx, {

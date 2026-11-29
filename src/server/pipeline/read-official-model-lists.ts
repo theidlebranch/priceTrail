@@ -8,7 +8,7 @@ import {
   type OfficialModel,
 } from "@/core/models/official-list";
 import { redactSecrets } from "@/server/db/seed";
-import { candidateModels, labs, modelLimits, models, sources, witnessReads } from "@/server/db/schema";
+import { reviewItems, labs, modelLimits, models, sources, witnessReads } from "@/server/db/schema";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import type { FetchLike } from "@/server/sources/provider-source";
 import {
@@ -200,7 +200,7 @@ async function readOneLab(
         rawSlug: row.slug,
         sourceId: source.id,
         firstSeenAt: input.fetchedAt,
-        kind: "new_name" as const,
+        kind: "untracked_model" as const,
         hint: null,
       })),
       ...change.retirements.map((row) => ({
@@ -214,7 +214,7 @@ async function readOneLab(
       })),
     ];
     if (cards.length > 0) {
-      await tx.insert(candidateModels).values(cards);
+      await tx.insert(reviewItems).values(cards);
     }
 
     return {
@@ -322,9 +322,9 @@ function readSlugList(value: unknown, column: string): string[] {
 
 async function loadCandidateSlugs(tx: SignalDb, sourceId: number): Promise<Set<string>> {
   const rows = await tx
-    .select({ rawSlug: candidateModels.rawSlug })
-    .from(candidateModels)
-    .where(eq(candidateModels.sourceId, sourceId));
+    .select({ rawSlug: reviewItems.rawSlug })
+    .from(reviewItems)
+    .where(eq(reviewItems.sourceId, sourceId));
   return new Set(rows.map((row) => row.rawSlug));
 }
 

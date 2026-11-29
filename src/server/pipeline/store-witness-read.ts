@@ -12,7 +12,7 @@ import {
 } from "@/core/witness/compare-litellm";
 import * as schema from "@/server/db/schema";
 import {
-  candidateModels,
+  reviewItems,
   fetchTriggers,
   labs,
   modelAliases,
@@ -22,7 +22,7 @@ import {
   priceComponents,
   priceVersions,
   sources,
-  verificationFlags,
+  witnessDisagreements,
   witnessReads,
 } from "@/server/db/schema";
 import { officialSourceForLab } from "@/server/pipeline/scheduled-visit";
@@ -117,16 +117,16 @@ export async function readWitnessList(
     });
 
     await tx
-      .delete(verificationFlags)
-      .where(and(eq(verificationFlags.sourceId, source.id), isNull(verificationFlags.resolvedAt)));
+      .delete(witnessDisagreements)
+      .where(and(eq(witnessDisagreements.sourceId, source.id), isNull(witnessDisagreements.resolvedAt)));
     if (compared.disagreements.length > 0) {
-      await tx.insert(verificationFlags).values(
+      await tx.insert(witnessDisagreements).values(
         compared.disagreements.map((row) => ({
           offeringId: row.offeringId,
           sourceId: source.id,
           dimension: row.dimension,
           detectedAt: input.fetchedAt,
-          aggregatorValue: row.aggregatorValue,
+          witnessValue: row.witnessValue,
           ourValue: row.ourValue,
         })),
       );
@@ -151,7 +151,7 @@ export async function readWitnessList(
     }
 
     if (compared.newModels.length > 0) {
-      await tx.insert(candidateModels).values(
+      await tx.insert(reviewItems).values(
         compared.newModels.map((row) => {
           const labId = labIds.get(row.labSlug);
           if (labId === undefined) {
@@ -233,7 +233,7 @@ async function enqueueDisagreementTriggers(
       .insert(fetchTriggers)
       .values({
         sourceId: official.id,
-        reason: "aggregator_disagreement",
+        reason: "witness_disagreement",
         createdAt: input.createdAt,
       })
       .onConflictDoNothing({
@@ -266,7 +266,7 @@ async function recordFailure(
 }
 
 async function lockWitnessSource(tx: SignalDb, sourceUrl: string, label: string): Promise<{ id: number }> {
-  await tx.insert(sources).values({ url: sourceUrl, type: "aggregator" }).onConflictDoNothing();
+  await tx.insert(sources).values({ url: sourceUrl, type: "witness" }).onConflictDoNothing();
 
   const rows = await tx
     .select({ id: sources.id, type: sources.type })
@@ -277,7 +277,7 @@ async function lockWitnessSource(tx: SignalDb, sourceUrl: string, label: string)
   if (source === undefined) {
     throw new Error(`${label} source row was not stored`);
   }
-  if (source.type !== "aggregator") {
+  if (source.type !== "witness") {
     throw new Error(`${label} source type is ${source.type}`);
   }
   return { id: source.id };
@@ -318,9 +318,9 @@ async function latestSuccessfulRead(
 
 async function loadCandidateSlugs(tx: SignalDb, sourceId: number): Promise<string[]> {
   const rows = await tx
-    .select({ rawSlug: candidateModels.rawSlug })
-    .from(candidateModels)
-    .where(eq(candidateModels.sourceId, sourceId));
+    .select({ rawSlug: reviewItems.rawSlug })
+    .from(reviewItems)
+    .where(eq(reviewItems.sourceId, sourceId));
   return rows.map((row) => row.rawSlug);
 }
 
@@ -359,7 +359,7 @@ async function loadTrackedModels(tx: SignalDb): Promise<TrackedWitnessModel[]> {
   const aliasRows = await tx
     .select({ modelId: modelAliases.modelId, alias: modelAliases.alias })
     .from(modelAliases)
-    .where(and(inArray(modelAliases.modelId, modelIds), eq(modelAliases.kind, "aggregator_slug")));
+    .where(and(inArray(modelAliases.modelId, modelIds), eq(modelAliases.kind, "witness_slug")));
   const offeringRows = await tx
     .select({ id: offerings.id, modelId: offerings.modelId })
     .from(offerings)

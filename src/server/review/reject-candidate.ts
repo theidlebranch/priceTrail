@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { ReviewRefusal } from "@/core/review/confirm-price";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
-import { candidateModels } from "@/server/db/schema";
+import { reviewItems } from "@/server/db/schema";
 
 /**
  * Reject one new-name card.
@@ -30,25 +30,25 @@ export async function rejectCandidateModel(
 
   await db.transaction(async (tx) => {
     const rows = await tx
-      .select({ id: candidateModels.id, status: candidateModels.status })
-      .from(candidateModels)
-      .where(eq(candidateModels.id, input.candidateId))
+      .select({ id: reviewItems.id, status: reviewItems.status })
+      .from(reviewItems)
+      .where(eq(reviewItems.id, input.candidateId))
       .for("update");
     const card = rows[0];
     if (card === undefined) {
-      throw new ReviewRefusal("candidate model was not found");
+      throw new ReviewRefusal("review item was not found");
     }
     if (card.status !== "pending_review") {
-      throw new ReviewRefusal("candidate model is not waiting");
+      throw new ReviewRefusal("review item is not waiting");
     }
     await tx
-      .update(candidateModels)
+      .update(reviewItems)
       .set({
         status: "rejected",
         reviewedBy: input.reviewedBy,
         reviewedAt: input.reviewedAt,
         reviewNote: note,
       })
-      .where(and(eq(candidateModels.id, card.id), eq(candidateModels.status, "pending_review")));
+      .where(and(eq(reviewItems.id, card.id), eq(reviewItems.status, "pending_review")));
   });
 }

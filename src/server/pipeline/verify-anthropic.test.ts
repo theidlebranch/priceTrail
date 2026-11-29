@@ -23,7 +23,7 @@ import { createDb } from "@/server/db/client";
 import { createCatalogRepository, requireInsertedRow } from "@/server/db/repositories/catalog";
 import { recordSourceCheck, type EvidenceDb } from "@/server/db/repositories/evidence";
 import {
-  candidateModels,
+  reviewItems,
   fetchLog,
   labs,
   models,
@@ -130,7 +130,7 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
 
   it("throws before any download when the source is not an official page", async () => {
     await withEvidence(async (tx) => {
-      const planted = await plantSource(tx, { type: "aggregator" });
+      const planted = await plantSource(tx, { type: "witness" });
       const network = forbiddenFetch();
       await expect(verifyOfficialSource(tx, visit(planted, network.fetchImpl))).rejects.toThrow(
         /not an official page/,
@@ -255,10 +255,10 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
         { rawSlug: "claude-other", rawName: "Claude Other", status: "pending_review" },
       ]);
       const model = await tx
-        .select({ deprecatedAt: models.deprecatedAt })
+        .select({ retiredAt: models.retiredAt })
         .from(models)
         .where(eq(models.slug, planted.modelSlug));
-      expect(model[0]?.deprecatedAt).toBeNull();
+      expect(model[0]?.retiredAt).toBeNull();
     });
   });
 
@@ -281,20 +281,20 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
 
       expect(second).toEqual({
         kind: "unchanged",
-        cards: [{ kind: "gone", modelName: "Example Model", modelSlug: planted.modelSlug }],
+        cards: [{ kind: "absence", modelName: "Example Model", modelSlug: planted.modelSlug }],
       });
       const cards = await tx
         .select({
-          rawSlug: candidateModels.rawSlug,
-          kind: candidateModels.kind,
-          hint: candidateModels.hint,
+          rawSlug: reviewItems.rawSlug,
+          kind: reviewItems.kind,
+          hint: reviewItems.hint,
         })
-        .from(candidateModels)
-        .where(eq(candidateModels.rawSlug, planted.modelSlug));
+        .from(reviewItems)
+        .where(eq(reviewItems.rawSlug, planted.modelSlug));
       expect(cards).toEqual([
         {
           rawSlug: planted.modelSlug,
-          kind: "gone",
+          kind: "absence",
           hint: "Missing from two good pricing visits.",
         },
       ]);
@@ -328,9 +328,9 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
 
       expect(suspect.kind).toBe("parser_suspect");
       const cards = await tx
-        .select({ kind: candidateModels.kind })
-        .from(candidateModels)
-        .where(eq(candidateModels.rawSlug, planted.modelSlug));
+        .select({ kind: reviewItems.kind })
+        .from(reviewItems)
+        .where(eq(reviewItems.rawSlug, planted.modelSlug));
       expect(cards).toEqual([]);
     });
   });
@@ -352,15 +352,15 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
 
       const cards = await tx
         .select({
-          rawSlug: candidateModels.rawSlug,
-          kind: candidateModels.kind,
-          hint: candidateModels.hint,
+          rawSlug: reviewItems.rawSlug,
+          kind: reviewItems.kind,
+          hint: reviewItems.hint,
         })
-        .from(candidateModels)
-        .where(eq(candidateModels.sourceId, planted.sourceId))
-        .orderBy(asc(candidateModels.rawSlug));
+        .from(reviewItems)
+        .where(eq(reviewItems.sourceId, planted.sourceId))
+        .orderBy(asc(reviewItems.rawSlug));
       expect(cards).toEqual([
-        { rawSlug: "claude-kept", kind: "new_name", hint: null },
+        { rawSlug: "claude-kept", kind: "untracked_model", hint: null },
         { rawSlug: "claude-old", kind: "retirement", hint: "retired" },
       ]);
     });
@@ -404,7 +404,7 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
         rawSlug: modelSlug,
         rawName: "Added Model",
         status: "approved",
-        kind: "new_name",
+        kind: "untracked_model",
       });
       const network = pageFetch(planted.pageUrl, { body: fixture, wayback: "success" });
       const source = rowsSource(planted, [officialRow(modelSlug, "Added Model", "input", "retired")]);
@@ -417,16 +417,16 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
       expect(result.kind).toBe("changed");
       const cards = await tx
         .select({
-          rawSlug: candidateModels.rawSlug,
-          kind: candidateModels.kind,
-          status: candidateModels.status,
-          hint: candidateModels.hint,
+          rawSlug: reviewItems.rawSlug,
+          kind: reviewItems.kind,
+          status: reviewItems.status,
+          hint: reviewItems.hint,
         })
-        .from(candidateModels)
-        .where(eq(candidateModels.sourceId, planted.sourceId))
-        .orderBy(asc(candidateModels.kind));
+        .from(reviewItems)
+        .where(eq(reviewItems.sourceId, planted.sourceId))
+        .orderBy(asc(reviewItems.kind));
       expect(cards).toEqual([
-        { rawSlug: modelSlug, kind: "new_name", status: "approved", hint: null },
+        { rawSlug: modelSlug, kind: "untracked_model", status: "approved", hint: null },
         { rawSlug: modelSlug, kind: "retirement", status: "pending_review", hint: "retired" },
       ]);
     });
@@ -440,7 +440,7 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
         rawSlug: pendingSlug,
         rawName: "Soon Retired",
         status: "pending_review",
-        kind: "new_name",
+        kind: "untracked_model",
         firstSeenAt: FIRST_SEEN,
       });
       const network = pageFetch(planted.pageUrl, { body: fixture, wayback: "success" });
@@ -457,15 +457,15 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
 
       const cards = await tx
         .select({
-          rawSlug: candidateModels.rawSlug,
-          kind: candidateModels.kind,
-          status: candidateModels.status,
-          hint: candidateModels.hint,
-          firstSeenAt: candidateModels.firstSeenAt,
+          rawSlug: reviewItems.rawSlug,
+          kind: reviewItems.kind,
+          status: reviewItems.status,
+          hint: reviewItems.hint,
+          firstSeenAt: reviewItems.firstSeenAt,
         })
-        .from(candidateModels)
-        .where(eq(candidateModels.sourceId, planted.sourceId))
-        .orderBy(asc(candidateModels.rawSlug));
+        .from(reviewItems)
+        .where(eq(reviewItems.sourceId, planted.sourceId))
+        .orderBy(asc(reviewItems.rawSlug));
       expect(cards).toEqual([
         {
           rawSlug: pendingSlug,
@@ -620,7 +620,7 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
       expect(items).toEqual([
         expect.objectContaining({
           offeringId: planted.offeringId,
-          reviewStatus: "flagged",
+          reviewStatus: "needs_review",
           groundingResult: null,
         }),
       ]);
@@ -861,7 +861,7 @@ async function plantCandidate(
     rawSlug: string;
     rawName: string;
     status: "pending_review" | "approved" | "rejected";
-    kind: "new_name" | "retirement" | "gone";
+    kind: "untracked_model" | "retirement" | "absence";
     firstSeenAt?: Date;
   },
 ): Promise<void> {
@@ -876,7 +876,7 @@ async function plantCandidate(
   }
   requireInsertedRow(
     await tx
-      .insert(candidateModels)
+      .insert(reviewItems)
       .values({
         labId: lab.id,
         rawName: input.rawName,
@@ -886,7 +886,7 @@ async function plantCandidate(
         status: input.status,
         kind: input.kind,
       })
-      .returning({ id: candidateModels.id }),
+      .returning({ id: reviewItems.id }),
     "insert candidate",
   );
 }
@@ -917,7 +917,7 @@ async function insertObservation(
 
 async function plantSource(
   tx: EvidenceDb,
-  options: { active?: boolean; type?: "official" | "aggregator" } = {},
+  options: { active?: boolean; type?: "official" | "witness" } = {},
 ): Promise<PlantedSource> {
   const pageUrl = uniquePageUrl();
   const source = requireInsertedRow(
@@ -997,13 +997,13 @@ function rowsSource(planted: PlantedTracked, rows: NormalizedPrice[]): ProviderS
 async function candidateRows(tx: EvidenceDb, sourceId: number) {
   return tx
     .select({
-      rawSlug: candidateModels.rawSlug,
-      rawName: candidateModels.rawName,
-      status: candidateModels.status,
+      rawSlug: reviewItems.rawSlug,
+      rawName: reviewItems.rawName,
+      status: reviewItems.status,
     })
-    .from(candidateModels)
-    .where(eq(candidateModels.sourceId, sourceId))
-    .orderBy(asc(candidateModels.rawSlug));
+    .from(reviewItems)
+    .where(eq(reviewItems.sourceId, sourceId))
+    .orderBy(asc(reviewItems.rawSlug));
 }
 
 function visit(planted: PlantedSource, fetchImpl: FetchLike): Parameters<typeof verifyOfficialSource>[1] {

@@ -28,9 +28,9 @@ describe("accountsFollowingPublishedPrice", () => {
       [],
     );
     const visit = eventsFromVisit("anthropic", "parser_suspect", [
-      { kind: "new_name", modelName: "Claude Example", modelSlug: "claude-example" },
+      { kind: "untracked_model", modelName: "Claude Example", modelSlug: "claude-example" },
       { kind: "retirement", modelName: "Old", modelSlug: "old" },
-      { kind: "gone", modelName: "Missing", modelSlug: "missing" },
+      { kind: "absence", modelName: "Missing", modelSlug: "missing" },
     ]);
     expect(visit.some((event) => event.kind === "price_published")).toBe(false);
     expect(publishedPriceLine("anthropic", "claude-fable-5-1")).toBe(

@@ -71,10 +71,10 @@ export async function clearSamePriceFlags(db: EvidenceDb): Promise<SamePriceClea
         reviewedAt: item.fetchedAt,
         reviewNote: SAME_PRICE_NOTE,
       })
-      .where(and(eq(observationItems.id, item.id), eq(observationItems.reviewStatus, "flagged")))
+      .where(and(eq(observationItems.id, item.id), eq(observationItems.reviewStatus, "needs_review")))
       .returning({ id: observationItems.id });
     if (updated.length !== 1) {
-      throw new Error(`observation item ${item.id} was no longer flagged`);
+      throw new Error(`observation item ${item.id} was no longer needs_review`);
     }
   }
   return { clear: decided.clear.map(toFlag), keep: decided.keep };
@@ -147,7 +147,7 @@ async function listFlaggedOfficialItems(db: EvidenceDb): Promise<WaitingItem[]> 
     .innerJoin(offerings, eq(observationItems.offeringId, offerings.id))
     .innerJoin(models, eq(offerings.modelId, models.id))
     .innerJoin(labs, eq(models.labId, labs.id))
-    .where(and(eq(observationItems.reviewStatus, "flagged"), eq(sources.type, "official")))
+    .where(and(eq(observationItems.reviewStatus, "needs_review"), eq(sources.type, "official")))
     .orderBy(observationItems.id);
 }
 

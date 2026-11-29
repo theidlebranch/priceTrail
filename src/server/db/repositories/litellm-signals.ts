@@ -9,14 +9,14 @@ import {
 } from "@/server/sources/official-model-list";
 import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
 import {
-  candidateModels,
+  reviewItems,
   labs,
   modelAliases,
   modelSignals,
   models,
   offerings,
   sources,
-  verificationFlags,
+  witnessDisagreements,
   witnessReads,
 } from "@/server/db/schema";
 
@@ -45,7 +45,7 @@ export type LiteLLMSignalPage = {
     labName: string;
     dimension: string;
     ourValue: string;
-    aggregatorValue: string;
+    witnessValue: string;
     detectedAt: Date;
   }[];
   candidates: {
@@ -54,7 +54,7 @@ export type LiteLLMSignalPage = {
     rawSlug: string;
     rawName: string;
     firstSeenAt: Date;
-    kind: "new_name" | "retirement" | "gone";
+    kind: "untracked_model" | "retirement" | "absence";
     hint: string | null;
   }[];
   signals: {
@@ -135,32 +135,32 @@ async function findWitnessSignalPage(db: SignalDb, sourceUrl: string): Promise<L
     .select({
       modelName: models.name,
       labName: labs.name,
-      dimension: verificationFlags.dimension,
-      ourValue: verificationFlags.ourValue,
-      aggregatorValue: verificationFlags.aggregatorValue,
-      detectedAt: verificationFlags.detectedAt,
+      dimension: witnessDisagreements.dimension,
+      ourValue: witnessDisagreements.ourValue,
+      witnessValue: witnessDisagreements.witnessValue,
+      detectedAt: witnessDisagreements.detectedAt,
     })
-    .from(verificationFlags)
-    .innerJoin(offerings, eq(verificationFlags.offeringId, offerings.id))
+    .from(witnessDisagreements)
+    .innerJoin(offerings, eq(witnessDisagreements.offeringId, offerings.id))
     .innerJoin(models, eq(offerings.modelId, models.id))
     .innerJoin(labs, eq(models.labId, labs.id))
-    .where(and(eq(verificationFlags.sourceId, sourceId), isNull(verificationFlags.resolvedAt)))
-    .orderBy(asc(labs.name), asc(models.name), asc(verificationFlags.dimension));
+    .where(and(eq(witnessDisagreements.sourceId, sourceId), isNull(witnessDisagreements.resolvedAt)))
+    .orderBy(asc(labs.name), asc(models.name), asc(witnessDisagreements.dimension));
 
   const candidateRows = await db
     .select({
-      id: candidateModels.id,
+      id: reviewItems.id,
       labName: labs.name,
-      rawSlug: candidateModels.rawSlug,
-      rawName: candidateModels.rawName,
-      firstSeenAt: candidateModels.firstSeenAt,
-      kind: candidateModels.kind,
-      hint: candidateModels.hint,
+      rawSlug: reviewItems.rawSlug,
+      rawName: reviewItems.rawName,
+      firstSeenAt: reviewItems.firstSeenAt,
+      kind: reviewItems.kind,
+      hint: reviewItems.hint,
     })
-    .from(candidateModels)
-    .innerJoin(labs, eq(candidateModels.labId, labs.id))
-    .where(and(eq(candidateModels.sourceId, sourceId), eq(candidateModels.status, "pending_review")))
-    .orderBy(asc(labs.name), asc(candidateModels.rawSlug));
+    .from(reviewItems)
+    .innerJoin(labs, eq(reviewItems.labId, labs.id))
+    .where(and(eq(reviewItems.sourceId, sourceId), eq(reviewItems.status, "pending_review")))
+    .orderBy(asc(labs.name), asc(reviewItems.rawSlug));
 
   const signalRows = await db
     .select({
@@ -184,7 +184,7 @@ async function findWitnessSignalPage(db: SignalDb, sourceUrl: string): Promise<L
           .select({ modelId: modelAliases.modelId })
           .from(modelAliases)
           .where(
-            and(inArray(modelAliases.modelId, modelIds), eq(modelAliases.kind, "aggregator_slug")),
+            and(inArray(modelAliases.modelId, modelIds), eq(modelAliases.kind, "witness_slug")),
           );
   const withAlias = new Set(aliasRows.map((row) => row.modelId));
 
@@ -377,7 +377,7 @@ export async function findSignalSource(
 }
 
 function isListedSignal(row: { type: string; url: string }): boolean {
-  if (row.type === "aggregator") {
+  if (row.type === "witness") {
     return row.url === LITELLM_COST_MAP_URL || row.url === OPENROUTER_MODELS_URL;
   }
   if (row.type === "platform_api") {
@@ -503,13 +503,13 @@ async function hasOkRead(db: SignalDb, sourceId: number): Promise<boolean> {
 async function countDisagreements(db: SignalDb, sourceId: number): Promise<number> {
   const rows = await db
     .select({ count: sql<number>`count(*)::int` })
-    .from(verificationFlags)
-    .where(and(eq(verificationFlags.sourceId, sourceId), isNull(verificationFlags.resolvedAt)));
+    .from(witnessDisagreements)
+    .where(and(eq(witnessDisagreements.sourceId, sourceId), isNull(witnessDisagreements.resolvedAt)));
   return readCountCell(rows[0]?.count, "disagreement count");
 }
 
 async function countNewNames(db: SignalDb, sourceId: number): Promise<number> {
-  return countCards(db, sourceId, "new_name", "new name count");
+  return countCards(db, sourceId, "untracked_model", "new name count");
 }
 
 async function countRetirements(db: SignalDb, sourceId: number): Promise<number> {
@@ -519,17 +519,17 @@ async function countRetirements(db: SignalDb, sourceId: number): Promise<number>
 async function countCards(
   db: SignalDb,
   sourceId: number,
-  kind: "new_name" | "retirement",
+  kind: "untracked_model" | "retirement",
   label: string,
 ): Promise<number> {
   const rows = await db
     .select({ count: sql<number>`count(*)::int` })
-    .from(candidateModels)
+    .from(reviewItems)
     .where(
       and(
-        eq(candidateModels.sourceId, sourceId),
-        eq(candidateModels.status, "pending_review"),
-        eq(candidateModels.kind, kind),
+        eq(reviewItems.sourceId, sourceId),
+        eq(reviewItems.status, "pending_review"),
+        eq(reviewItems.kind, kind),
       ),
     );
   return readCountCell(rows[0]?.count, label);

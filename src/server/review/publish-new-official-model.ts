@@ -4,7 +4,7 @@ import { componentsForConfirm, ReviewRefusal } from "@/core/review/confirm-price
 import { publishPriceVersion, type PublishDb } from "@/server/db/publish-price-version";
 import { createCatalogRepository, requireInsertedRow } from "@/server/db/repositories/catalog";
 import {
-  candidateModels,
+  reviewItems,
   labs,
   observationItems,
   observations,
@@ -47,24 +47,24 @@ export async function publishNewOfficialModel(
 
   return db.transaction(async (tx) => {
     const locked = await tx
-      .select({ id: candidateModels.id })
-      .from(candidateModels)
-      .where(eq(candidateModels.id, candidateId))
+      .select({ id: reviewItems.id })
+      .from(reviewItems)
+      .where(eq(reviewItems.id, candidateId))
       .limit(1)
       .for("update");
     if (locked.length === 0) {
-      throw new ReviewRefusal("candidate model was not found");
+      throw new ReviewRefusal("review item was not found");
     }
 
     const card = await loadCard(tx, candidateId);
     if (card.status !== "pending_review") {
-      throw new ReviewRefusal(`candidate model ${card.id} is ${card.status}`);
+      throw new ReviewRefusal(`review item ${card.id} is ${card.status}`);
     }
     if (card.sourceType !== "official") {
       throw new ReviewRefusal(`source type ${card.sourceType} is not official`);
     }
-    if (card.kind !== "new_name") {
-      throw new ReviewRefusal("retirement and gone cards use accept");
+    if (card.kind !== "untracked_model") {
+      throw new ReviewRefusal("Retirement and Absence rows use accept");
     }
     assertPublicModelSlug(card.rawSlug);
 
@@ -105,7 +105,7 @@ export async function publishNewOfficialModel(
       firstSeenAt: snapshot.fetchedAt,
     });
     const updated = await tx
-      .update(candidateModels)
+      .update(reviewItems)
       .set({
         status: "approved",
         resolvedModelId: model.id,
@@ -113,10 +113,10 @@ export async function publishNewOfficialModel(
         reviewedAt,
         reviewNote: note,
       })
-      .where(and(eq(candidateModels.id, card.id), eq(candidateModels.status, "pending_review")))
-      .returning({ id: candidateModels.id });
+      .where(and(eq(reviewItems.id, card.id), eq(reviewItems.status, "pending_review")))
+      .returning({ id: reviewItems.id });
     if (updated.length !== 1) {
-      throw new ReviewRefusal(`candidate model ${card.id} was no longer pending`);
+      throw new ReviewRefusal(`review item ${card.id} was no longer pending`);
     }
     return {
       modelId: model.id,
@@ -130,24 +130,24 @@ export async function publishNewOfficialModel(
 async function loadCard(db: PublishDb, candidateId: number) {
   const rows = await db
     .select({
-      id: candidateModels.id,
-      status: candidateModels.status,
-      labId: candidateModels.labId,
-      rawName: candidateModels.rawName,
-      rawSlug: candidateModels.rawSlug,
-      kind: candidateModels.kind,
-      sourceId: candidateModels.sourceId,
+      id: reviewItems.id,
+      status: reviewItems.status,
+      labId: reviewItems.labId,
+      rawName: reviewItems.rawName,
+      rawSlug: reviewItems.rawSlug,
+      kind: reviewItems.kind,
+      sourceId: reviewItems.sourceId,
       sourceType: sources.type,
       labSlug: labs.slug,
     })
-    .from(candidateModels)
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .innerJoin(labs, eq(labs.id, candidateModels.labId))
-    .where(eq(candidateModels.id, candidateId))
+    .from(reviewItems)
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .innerJoin(labs, eq(labs.id, reviewItems.labId))
+    .where(eq(reviewItems.id, candidateId))
     .limit(1);
   const card = rows[0];
   if (card === undefined) {
-    throw new ReviewRefusal("candidate model was not found");
+    throw new ReviewRefusal("review item was not found");
   }
   return card;
 }

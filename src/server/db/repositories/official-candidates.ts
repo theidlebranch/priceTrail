@@ -1,6 +1,6 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { ReviewQueueDb } from "@/server/db/repositories/review-queue";
-import { candidateModels, labs, observations, sources } from "@/server/db/schema";
+import { reviewItems, labs, observations, sources } from "@/server/db/schema";
 
 /**
  * Read door for official new-model cards.
@@ -43,10 +43,10 @@ export type OfficialCandidateDetailRead = {
  */
 export async function hasOfficialCandidate(db: ReviewQueueDb, id: number): Promise<boolean> {
   const rows = await db
-    .select({ id: candidateModels.id })
-    .from(candidateModels)
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .where(and(eq(candidateModels.id, id), eq(sources.type, "official")))
+    .select({ id: reviewItems.id })
+    .from(reviewItems)
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .where(and(eq(reviewItems.id, id), eq(sources.type, "official")))
     .limit(1);
   return rows.length > 0;
 }
@@ -56,19 +56,19 @@ export async function listPendingOfficialCandidates(
 ): Promise<OfficialCandidateListRead[]> {
   return db
     .select({
-      id: candidateModels.id,
-      status: candidateModels.status,
-      kind: candidateModels.kind,
+      id: reviewItems.id,
+      status: reviewItems.status,
+      kind: reviewItems.kind,
       labName: labs.name,
-      modelName: candidateModels.rawName,
+      modelName: reviewItems.rawName,
       sourceUrl: sources.url,
-      firstSeenAt: candidateModels.firstSeenAt,
+      firstSeenAt: reviewItems.firstSeenAt,
     })
-    .from(candidateModels)
-    .innerJoin(labs, eq(labs.id, candidateModels.labId))
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .where(and(eq(candidateModels.status, "pending_review"), eq(sources.type, "official")))
-    .orderBy(asc(labs.name), asc(candidateModels.rawSlug));
+    .from(reviewItems)
+    .innerJoin(labs, eq(labs.id, reviewItems.labId))
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .where(and(eq(reviewItems.status, "pending_review"), eq(sources.type, "official")))
+    .orderBy(asc(labs.name), asc(reviewItems.rawSlug));
 }
 
 export async function findOfficialCandidate(
@@ -77,21 +77,21 @@ export async function findOfficialCandidate(
 ): Promise<OfficialCandidateDetailRead | null> {
   const rows = await db
     .select({
-      id: candidateModels.id,
-      status: candidateModels.status,
-      kind: candidateModels.kind,
-      hint: candidateModels.hint,
+      id: reviewItems.id,
+      status: reviewItems.status,
+      kind: reviewItems.kind,
+      hint: reviewItems.hint,
       labName: labs.name,
-      modelName: candidateModels.rawName,
-      modelSlug: candidateModels.rawSlug,
+      modelName: reviewItems.rawName,
+      modelSlug: reviewItems.rawSlug,
       sourceUrl: sources.url,
-      sourceId: candidateModels.sourceId,
-      firstSeenAt: candidateModels.firstSeenAt,
+      sourceId: reviewItems.sourceId,
+      firstSeenAt: reviewItems.firstSeenAt,
     })
-    .from(candidateModels)
-    .innerJoin(labs, eq(labs.id, candidateModels.labId))
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .where(and(eq(candidateModels.id, id), eq(sources.type, "official")))
+    .from(reviewItems)
+    .innerJoin(labs, eq(labs.id, reviewItems.labId))
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .where(and(eq(reviewItems.id, id), eq(sources.type, "official")))
     .limit(1);
   const card = rows[0];
   if (card === undefined) {

@@ -66,7 +66,7 @@ export function parseOfficialCandidateId(segment: string): number {
 
 export function toReviewListEntries(rows: readonly ReviewListRow[]): ReviewListEntry[] {
   const entries = rows.map((row) => {
-    if (row.reviewStatus !== "flagged") {
+    if (row.reviewStatus !== "needs_review") {
       throw new Error(`review status ${row.reviewStatus} is not waiting`);
     }
     const id = parseReviewItemId(String(row.id));

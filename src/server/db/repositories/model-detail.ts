@@ -88,7 +88,7 @@ export type ModelDetailTokenLimit = {
 export type ModelDetailRead = {
   labName: string;
   modelName: string;
-  deprecatedAt: Date | null;
+  retiredAt: Date | null;
   tokenLimit: ModelDetailTokenLimit | null;
   offerings: ModelDetailOffering[];
 };
@@ -125,7 +125,7 @@ export async function findModelDetail(
       modelId: models.id,
       labName: labs.name,
       modelName: models.name,
-      deprecatedAt: models.deprecatedAt,
+      retiredAt: models.retiredAt,
     })
     .from(models)
     .innerJoin(labs, eq(models.labId, labs.id))
@@ -148,7 +148,7 @@ export async function findModelDetail(
     return {
       labName: model.labName,
       modelName: model.modelName,
-      deprecatedAt: model.deprecatedAt,
+      retiredAt: model.retiredAt,
       tokenLimit,
       offerings: [],
     };
@@ -213,7 +213,7 @@ export async function findModelDetail(
   return {
     labName: model.labName,
     modelName: model.modelName,
-    deprecatedAt: model.deprecatedAt,
+    retiredAt: model.retiredAt,
     tokenLimit,
     offerings: offeringRows.map((offering) =>
       offeringDetail(offering.id, versionRows, componentRows, evidenceRows, sourceRows),

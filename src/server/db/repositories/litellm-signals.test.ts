@@ -27,13 +27,13 @@ import {
 } from "@/server/db/repositories/litellm-signals";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import {
-  candidateModels,
+  reviewItems,
   labs,
   modelSignals,
   models,
   offerings,
   sources,
-  verificationFlags,
+  witnessDisagreements,
   witnessReads,
 } from "@/server/db/schema";
 import { parseDatabaseEnv } from "@/server/env";
@@ -182,7 +182,7 @@ describe.skipIf(databaseUrl.length === 0)("signal job reads", () => {
       const other = requireInsertedRow(
         await tx
           .insert(sources)
-          .values({ url: `https://example.test/signals/${suffix}/other`, type: "aggregator" })
+          .values({ url: `https://example.test/signals/${suffix}/other`, type: "witness" })
           .returning({ id: sources.id }),
         "other aggregator",
       );
@@ -231,7 +231,7 @@ class RolledBack extends Error {
 
 async function plantWitness(tx: SignalDb, url: string): Promise<number> {
   const source = requireInsertedRow(
-    await tx.insert(sources).values({ url, type: "aggregator" }).returning({ id: sources.id }),
+    await tx.insert(sources).values({ url, type: "witness" }).returning({ id: sources.id }),
     "witness source",
   );
   return source.id;
@@ -256,13 +256,13 @@ async function plantCounts(tx: SignalDb, sourceId: number): Promise<void> {
       .returning({ id: offerings.id }),
     "offering",
   );
-  await tx.insert(verificationFlags).values([
+  await tx.insert(witnessDisagreements).values([
     {
       offeringId: offering.id,
       sourceId,
       dimension: "input",
       detectedAt: OLDER,
-      aggregatorValue: "0.20",
+      witnessValue: "0.20",
       ourValue: "0.10",
     },
     {
@@ -270,13 +270,13 @@ async function plantCounts(tx: SignalDb, sourceId: number): Promise<void> {
       sourceId,
       dimension: "output",
       detectedAt: OLDER,
-      aggregatorValue: "0.40",
+      witnessValue: "0.40",
       ourValue: "0.30",
       resolvedAt: OLDER,
       resolution: "human_rejected",
     },
   ]);
-  await tx.insert(candidateModels).values([
+  await tx.insert(reviewItems).values([
     {
       labId: lab.id,
       rawName: "New model",
@@ -366,13 +366,13 @@ async function signalSourceId(tx: SignalDb, url: string): Promise<number> {
   const row = existing[0];
   if (row === undefined) {
     const inserted = requireInsertedRow(
-      await tx.insert(sources).values({ url, type: "aggregator" }).returning({ id: sources.id }),
+      await tx.insert(sources).values({ url, type: "witness" }).returning({ id: sources.id }),
       "signal source",
     );
     return inserted.id;
   }
-  if (row.type !== "aggregator") {
-    await tx.update(sources).set({ type: "aggregator" }).where(eq(sources.url, url));
+  if (row.type !== "witness") {
+    await tx.update(sources).set({ type: "witness" }).where(eq(sources.url, url));
   }
   return row.id;
 }

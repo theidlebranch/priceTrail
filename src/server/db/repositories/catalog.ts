@@ -46,14 +46,14 @@ type ModelAliasKind = InferInsertModel<typeof modelAliases>["kind"];
 
 /**
  * One tracked model plus the lab that released it.
- * deprecatedAt stays null until the model is retired.
+ * retiredAt stays null until the model is retired.
  */
 export type ListedModel = {
   labName: string;
   labSlug: string;
   name: string;
   slug: string;
-  deprecatedAt: Date | null;
+  retiredAt: Date | null;
 };
 
 export type CatalogRepository = {
@@ -162,7 +162,7 @@ export function createCatalogRepository(db: CatalogDb): CatalogRepository {
           labSlug: labs.slug,
           name: models.name,
           slug: models.slug,
-          deprecatedAt: models.deprecatedAt,
+          retiredAt: models.retiredAt,
         })
         .from(models)
         .innerJoin(labs, eq(models.labId, labs.id))

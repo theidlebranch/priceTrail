@@ -4,7 +4,7 @@ import { parseReviewItemId, toReviewListEntries, type ReviewListRow } from "./re
 function row(overrides: Partial<ReviewListRow> = {}): ReviewListRow {
   return {
     id: 4,
-    reviewStatus: "flagged",
+    reviewStatus: "needs_review",
     labName: "Anthropic",
     modelName: "Claude Mythos 5.1",
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing.md",

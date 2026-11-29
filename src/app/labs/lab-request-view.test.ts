@@ -5,8 +5,8 @@ function row(overrides: Partial<LabRequestRow> = {}): LabRequestRow {
   return {
     id: 1,
     labName: "Mistral",
-    suggestedBy: "google:123",
-    suggestedAt: new Date("2026-11-22T15:04:00.000Z"),
+    requestedBy: "google:123",
+    requestedAt: new Date("2026-11-22T15:04:00.000Z"),
     status: "pending",
     reviewNote: null,
     ...overrides,
@@ -19,8 +19,8 @@ describe("toLabRequestEntries", () => {
       {
         id: 1,
         labName: "Mistral",
-        suggestedBy: "google:123",
-        suggestedAtText: "Nov 22 · 15:04 UTC",
+        requestedBy: "google:123",
+        requestedAtText: "Nov 22 · 15:04 UTC",
         statusLabel: "Waiting for a reviewer.",
         reviewNote: null,
       },
@@ -37,7 +37,7 @@ describe("toLabRequestEntries", () => {
   it("throws when the name, id, or time cannot be shown", () => {
     expect(() => toLabRequestEntries([row({ labName: "  " })])).toThrow(/lab name is empty/);
     expect(() => toLabRequestEntries([row({ id: 0 })])).toThrow(/request id/);
-    expect(() => toLabRequestEntries([row({ suggestedAt: new Date("nope") })])).toThrow(/time/);
+    expect(() => toLabRequestEntries([row({ requestedAt: new Date("nope") })])).toThrow(/time/);
   });
 
   it("labels the waiting count", () => {

@@ -9,7 +9,7 @@ import {
 } from "@/core/pricing/official-candidates";
 import { normalizedPriceSchema } from "@/core/pricing/shape";
 import type { EvidenceDb } from "@/server/db/repositories/evidence";
-import { candidateModels, fetchLog, labs, models, observations } from "@/server/db/schema";
+import { reviewItems, fetchLog, labs, models, observations } from "@/server/db/schema";
 
 /**
  * Open cards from the latest stored pricing snapshot.
@@ -60,7 +60,7 @@ export async function syncOfficialCandidates(
   const conversions: OfficialCandidatePlan["conversions"] = [];
   for (const conversion of plan.conversions) {
     const updated = await db
-      .update(candidateModels)
+      .update(reviewItems)
       .set({
         kind: "retirement",
         hint: conversion.hint,
@@ -69,13 +69,13 @@ export async function syncOfficialCandidates(
       })
       .where(
         and(
-          eq(candidateModels.id, conversion.id),
-          eq(candidateModels.sourceId, input.sourceId),
-          eq(candidateModels.kind, "new_name"),
-          eq(candidateModels.status, "pending_review"),
+          eq(reviewItems.id, conversion.id),
+          eq(reviewItems.sourceId, input.sourceId),
+          eq(reviewItems.kind, "untracked_model"),
+          eq(reviewItems.status, "pending_review"),
         ),
       )
-      .returning({ id: candidateModels.id });
+      .returning({ id: reviewItems.id });
     if (updated.length > 0) {
       conversions.push(conversion);
     }
@@ -85,13 +85,13 @@ export async function syncOfficialCandidates(
     return openedCards(openedPlan);
   }
 
-  await db.insert(candidateModels).values(
+  await db.insert(reviewItems).values(
     plan.inserts.map((card) => ({
       labId: lab.id,
       rawName: card.rawName,
       rawSlug: card.rawSlug,
       sourceId: input.sourceId,
-      firstSeenAt: card.kind === "gone" ? openedAt : snapshot.fetchedAt,
+      firstSeenAt: card.kind === "absence" ? openedAt : snapshot.fetchedAt,
       kind: card.kind,
       hint: card.hint,
     })),
@@ -247,12 +247,12 @@ async function pricingVisits(db: EvidenceDb, sourceId: number): Promise<PricingV
 async function storedCards(db: EvidenceDb, sourceId: number): Promise<StoredOfficialCard[]> {
   const rows = await db
     .select({
-      id: candidateModels.id,
-      rawSlug: candidateModels.rawSlug,
-      kind: candidateModels.kind,
-      status: candidateModels.status,
+      id: reviewItems.id,
+      rawSlug: reviewItems.rawSlug,
+      kind: reviewItems.kind,
+      status: reviewItems.status,
     })
-    .from(candidateModels)
-    .where(eq(candidateModels.sourceId, sourceId));
+    .from(reviewItems)
+    .where(eq(reviewItems.sourceId, sourceId));
   return rows;
 }

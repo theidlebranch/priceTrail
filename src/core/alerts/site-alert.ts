@@ -16,12 +16,12 @@ const LAB_LABELS: Record<string, string> = {
 export type SiteAlertEvent =
   | { kind: "new_model"; lab: string; model: string }
   | { kind: "retirement"; lab: string; model: string }
-  | { kind: "gone"; lab: string; model: string }
+  | { kind: "absence"; lab: string; model: string }
   | { kind: "parser_suspect"; lab: string }
   | { kind: "price_published"; lab: string; model: string };
 
 export type VisitAlertCard = {
-  kind: "new_name" | "retirement" | "gone";
+  kind: "untracked_model" | "retirement" | "absence";
   modelName: string;
   modelSlug: string;
 };
@@ -54,12 +54,12 @@ export function eventsFromVisit(
     if (model === null) {
       continue;
     }
-    if (card.kind === "new_name") {
+    if (card.kind === "untracked_model") {
       events.push({ kind: "new_model", lab, model });
     } else if (card.kind === "retirement") {
       events.push({ kind: "retirement", lab, model });
     } else {
-      events.push({ kind: "gone", lab, model });
+      events.push({ kind: "absence", lab, model });
     }
   }
   return events;
@@ -87,7 +87,7 @@ function siteAlertLine(event: SiteAlertEvent): string {
       return `${lab}: ${modelLabel(event.model)} is an untracked model waiting for review.`;
     case "retirement":
       return `${lab}: ${modelLabel(event.model)} may be retired and is waiting for review.`;
-    case "gone":
+    case "absence":
       return `Absence: ${modelLabel(event.model)} is no longer on the ${lab} pricing page.`;
     case "parser_suspect":
       return `${lab}: the pricing page could not be read.`;

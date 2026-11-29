@@ -48,7 +48,7 @@ const GROUP_PREVIEW = 20;
 const SOURCE_TYPES = new Set([
   "official",
   "wayback",
-  "aggregator",
+  "witness",
   "announcement",
   "changelog_feed",
   "platform_api",
@@ -299,7 +299,7 @@ export function toSourceBoardView(
     }
     // Paused sources stay on the board, and so do witness rows. Neither is
     // part of the pricing-page percent. A witness strip is its own read.
-    if (row.active !== true || row.type === "aggregator") {
+    if (row.active !== true || row.type === "witness") {
       continue;
     }
     const matchedHere = checks.filter((check) => check.outcome === "unchanged").length;
@@ -760,7 +760,7 @@ function scheduleNote(
   row: { active: boolean; type: string },
   wired: ReadonlySet<string>,
 ): string | null {
-  if (row.type === "aggregator") {
+  if (row.type === "witness") {
     return null;
   }
   if (!wired.has(url)) {

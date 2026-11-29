@@ -702,7 +702,7 @@ async function insertSnapshot(
         .values({
           observationId: observation.id,
           offeringId: item.offeringId,
-          reviewStatus: unchanged ? "confirmed" : "flagged",
+          reviewStatus: unchanged ? "confirmed" : "needs_review",
           reviewedBy: unchanged ? SAME_PRICE_REVIEWER : null,
           reviewedAt: unchanged ? input.fetchedAt : null,
           reviewNote: unchanged ? SAME_PRICE_NOTE : null,

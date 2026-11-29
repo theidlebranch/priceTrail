@@ -12,7 +12,7 @@ function row(overrides: Partial<ModelListRow> = {}): ModelListRow {
     labSlug: "anthropic",
     name: "Claude Fable 5.1",
     slug: "claude-fable-5.1",
-    deprecatedAt: null,
+    retiredAt: null,
     ...overrides,
   };
 }
@@ -29,9 +29,9 @@ describe("toModelListEntries", () => {
     ]);
   });
 
-  it("marks a model retired when deprecatedAt is set", () => {
+  it("marks a model retired when retiredAt is set", () => {
     const entries = toModelListEntries([
-      row({ deprecatedAt: new Date("2026-10-18T00:00:00.000Z") }),
+      row({ retiredAt: new Date("2026-10-18T00:00:00.000Z") }),
     ]);
 
     expect(entries).toEqual([

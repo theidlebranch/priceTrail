@@ -279,7 +279,7 @@ export async function readSourceHealthStats(
   if (sourceType === null) {
     throw new Error("source disappeared before the page could read it");
   }
-  if (sourceType === "aggregator") {
+  if (sourceType === "witness") {
     return readWitnessHealthStats(db, sourceId);
   }
   const rows = await db
@@ -310,7 +310,7 @@ export async function listRecentSourceChecks(
   db: SourceHealthDb,
   sourceId: number,
 ): Promise<SourceCheckRow[]> {
-  if ((await readSourceType(db, sourceId)) === "aggregator") {
+  if ((await readSourceType(db, sourceId)) === "witness") {
     return selectWitnessChecks(db, sourceId, null, HEALTH_CONFIG.STRIP_LENGTH);
   }
   return selectSourceChecks(db, sourceId, null, HEALTH_CONFIG.STRIP_LENGTH);
@@ -326,7 +326,7 @@ export async function listSourceCheckPage(
   sourceId: number,
   cursor: SourceCheckCursor | null,
 ): Promise<SourceCheckRow[]> {
-  if ((await readSourceType(db, sourceId)) === "aggregator") {
+  if ((await readSourceType(db, sourceId)) === "witness") {
     return selectWitnessChecks(db, sourceId, cursor, SOURCE_CHECK_PAGE_SIZE);
   }
   return selectSourceChecks(db, sourceId, cursor, SOURCE_CHECK_PAGE_SIZE);
@@ -419,7 +419,7 @@ async function attachWitnessChecks(
   db: SourceHealthDb,
   rows: SourceHealthRow[],
 ): Promise<SourceHealthRow[]> {
-  const aggregatorIds = rows.filter((row) => row.type === "aggregator").map((row) => row.id);
+  const aggregatorIds = rows.filter((row) => row.type === "witness").map((row) => row.id);
   if (aggregatorIds.length === 0) {
     return rows;
   }
@@ -446,7 +446,7 @@ async function attachWitnessChecks(
   }
 
   return rows.map((row) => {
-    if (row.type !== "aggregator") {
+    if (row.type !== "witness") {
       return row;
     }
     const checks = bySource.get(row.id) ?? [];

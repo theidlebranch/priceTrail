@@ -100,9 +100,9 @@ export async function decideReviewItem(
     }
 
     const item = await loadItem(tx, observationItemId);
-    if (item.reviewStatus !== "flagged") {
+    if (item.reviewStatus !== "needs_review") {
       throw new ReviewRefusal(
-        `observation item ${item.id} has review_status ${item.reviewStatus}; only flagged can be decided`,
+        `observation item ${item.id} has review_status ${item.reviewStatus}; only needs_review can be decided`,
       );
     }
     if (item.sourceType !== "official") {
@@ -210,13 +210,13 @@ async function assertNoEarlierFlaggedItem(db: PublishDb, item: LockedItem): Prom
     .where(
       and(
         eq(observationItems.offeringId, item.offeringId),
-        eq(observationItems.reviewStatus, "flagged"),
+        eq(observationItems.reviewStatus, "needs_review"),
         lt(observations.fetchedAt, item.fetchedAt),
       ),
     )
     .limit(1);
   if (earlier.length > 0) {
-    throw new ReviewRefusal("an earlier flagged item for this offering is still waiting");
+    throw new ReviewRefusal("an earlier needs_review item for this offering is still waiting");
   }
 }
 
@@ -360,12 +360,12 @@ async function stamp(
     .where(
       and(
         eq(observationItems.id, observationItemId),
-        eq(observationItems.reviewStatus, "flagged"),
+        eq(observationItems.reviewStatus, "needs_review"),
       ),
     )
     .returning({ id: observationItems.id });
   if (updated.length !== 1) {
-    throw new ReviewRefusal(`observation item ${observationItemId} was no longer flagged`);
+    throw new ReviewRefusal(`observation item ${observationItemId} was no longer needs_review`);
   }
 }
 

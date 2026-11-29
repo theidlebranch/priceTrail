@@ -71,7 +71,7 @@ describe("compareLiteLLMWitness", () => {
         modelId: 1,
         dimension: "input",
         ourValue: "0.10",
-        aggregatorValue: "0.2",
+        witnessValue: "0.2",
       },
     ]);
   });

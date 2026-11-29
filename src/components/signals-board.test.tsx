@@ -43,7 +43,7 @@ describe("SignalsBoard", () => {
           modelName: "Claude Fable 5.1",
           dimension: "input",
           ourValue: "0.10",
-          aggregatorValue: "0.20",
+          witnessValue: "0.20",
           detectedAt: READ,
         },
       ],

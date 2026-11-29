@@ -505,7 +505,7 @@ describe.skipIf(databaseUrl.length === 0)("source health reads", () => {
     await withHealth(async (tx) => {
       const url = `https://example.test/health/${randomUUID()}/litellm.json`;
       const source = requireInsertedRow(
-        await tx.insert(sources).values({ url, type: "aggregator" }).returning(),
+        await tx.insert(sources).values({ url, type: "witness" }).returning(),
         "insert source",
       );
       await tx.insert(witnessReads).values([

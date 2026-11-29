@@ -14,7 +14,7 @@ function read(overrides: Partial<ModelDetailRead> = {}): ModelDetailRead {
   return {
     labName: "Anthropic",
     modelName: "Claude Fable 5.1",
-    deprecatedAt: null,
+    retiredAt: null,
     tokenLimit: null,
     offerings: [offering()],
     ...overrides,
@@ -319,7 +319,7 @@ describe("toModelDetailView", () => {
 
   it("marks a retired model and still shows its current price", () => {
     const view = toModelDetailView(
-      read({ deprecatedAt: new Date("2026-10-18T00:00:00.000Z") }),
+      read({ retiredAt: new Date("2026-10-18T00:00:00.000Z") }),
       AS_OF,
     );
 
@@ -930,7 +930,7 @@ describe("toModelDetailView", () => {
   it("keeps the published amounts when a change is flagged", () => {
     const view = toModelDetailView(
       read({
-        offerings: [offering({ reviewStatuses: ["confirmed", "flagged"] })],
+        offerings: [offering({ reviewStatuses: ["confirmed", "needs_review"] })],
       }),
       AS_OF,
     );

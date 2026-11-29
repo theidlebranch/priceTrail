@@ -11,9 +11,9 @@ export function OfficialCandidateList({
 }: {
   entries: readonly OfficialCandidateListEntry[];
 }) {
-  const fresh = entries.filter((entry) => entry.kind === "new_name");
+  const fresh = entries.filter((entry) => entry.kind === "untracked_model");
   const retiring = entries.filter((entry) => entry.kind === "retirement");
-  const missing = entries.filter((entry) => entry.kind === "gone");
+  const missing = entries.filter((entry) => entry.kind === "absence");
   const count = fresh.length === 1 ? "1 untracked model" : `${fresh.length} untracked models`;
 
   return (

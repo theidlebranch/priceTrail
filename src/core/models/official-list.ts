@@ -100,7 +100,7 @@ export function parseAnthropicModelList(payload: unknown): OfficialModel[] {
     const slug = readSlug(record.id, `Anthropic model list row ${index + 1}`);
     const where = `Anthropic model ${slug}`;
     const lifecycle = readLifecycle(record.lifecycle, where);
-    const deprecatedAt = readOptionalString(record.deprecated_at, `${where} deprecated_at`);
+    const retiredAt = readOptionalString(record.retired_at, `${where} retired_at`);
     const retiresAt = readOptionalString(record.retires_at, `${where} retires_at`);
     const retiring = lifecycle === "deprecated" || lifecycle === "retired";
     return {
@@ -110,7 +110,7 @@ export function parseAnthropicModelList(payload: unknown): OfficialModel[] {
       maxOutputTokens: readTokenCount(record.max_tokens, `${where} max_tokens`),
       supportedGenerationMethods: null,
       retiring,
-      hint: retiring ? anthropicHint(lifecycle, deprecatedAt, retiresAt) : null,
+      hint: retiring ? anthropicHint(lifecycle, retiredAt, retiresAt) : null,
     };
   });
 }
@@ -286,12 +286,12 @@ export function tokenLimitSentence(input: {
 
 function anthropicHint(
   lifecycle: "active" | "deprecated" | "retired" | null,
-  deprecatedAt: string | null,
+  retiredAt: string | null,
   retiresAt: string | null,
 ): string {
   const parts = [`Lifecycle ${lifecycle ?? "unknown"}.`];
-  if (deprecatedAt !== null) {
-    parts.push(`Deprecated at ${deprecatedAt}.`);
+  if (retiredAt !== null) {
+    parts.push(`Deprecated at ${retiredAt}.`);
   }
   if (retiresAt !== null) {
     parts.push(`Retires at ${retiresAt}.`);

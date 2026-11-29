@@ -17,7 +17,7 @@ function price(overrides: Partial<NormalizedPrice> = {}): NormalizedPrice {
 function item(overrides: Partial<ReviewItemInput> = {}): ReviewItemInput {
   return {
     id: 4,
-    reviewStatus: "flagged",
+    reviewStatus: "needs_review",
     labName: "Anthropic",
     modelName: "Claude Mythos 5.1",
     modelSlug: "claude-mythos-5.1",

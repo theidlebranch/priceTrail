@@ -117,7 +117,7 @@ export function toReviewDetailView(item: ReviewItemInput): ReviewDetailView {
     prices,
     scheduleConfirmText: scheduleConfirmText(prices),
     itemId,
-    canDecide: item.reviewStatus === "flagged",
+    canDecide: item.reviewStatus === "needs_review",
     actionsText: decisionText(item.reviewStatus),
   };
 }
@@ -133,14 +133,14 @@ function scheduleConfirmText(prices: ReviewDetailPrices): string | null {
 }
 
 function decisionText(status: string): string {
-  if (status === "flagged") {
+  if (status === "needs_review") {
     return "Confirm publishes this price. Reject publishes nothing.";
   }
   return "This decision is already recorded.";
 }
 
 function statusText(status: string): string {
-  if (status === "flagged") {
+  if (status === "needs_review") {
     return "Waiting for review.";
   }
   if (status === "ok") {

@@ -11,8 +11,8 @@ import { formatUtcCompact } from "@/core/source-health";
 export type LabRequestRow = {
   id: number;
   labName: string;
-  suggestedBy: string;
-  suggestedAt: Date;
+  requestedBy: string;
+  requestedAt: Date;
   status: "pending" | "accepted" | "declined";
   reviewNote: string | null;
 };
@@ -20,8 +20,8 @@ export type LabRequestRow = {
 export type LabRequestEntry = {
   id: number;
   labName: string;
-  suggestedBy: string;
-  suggestedAtText: string;
+  requestedBy: string;
+  requestedAtText: string;
   statusLabel: string;
   reviewNote: string | null;
 };
@@ -35,15 +35,15 @@ export function toLabRequestEntries(rows: readonly LabRequestRow[]): LabRequestE
     if (!Number.isInteger(row.id) || row.id <= 0) {
       throw new Error("request id must be a whole number");
     }
-    if (row.suggestedBy.trim().length === 0) {
+    if (row.requestedBy.trim().length === 0) {
       throw new Error("account id is missing");
     }
-    const stamp = formatUtcCompact(row.suggestedAt);
+    const stamp = formatUtcCompact(row.requestedAt);
     return {
       id: row.id,
       labName,
-      suggestedBy: row.suggestedBy,
-      suggestedAtText: `${stamp.short} UTC`,
+      requestedBy: row.requestedBy,
+      requestedAtText: `${stamp.short} UTC`,
       statusLabel: statusLabel(row.status),
       reviewNote: row.reviewNote,
     };

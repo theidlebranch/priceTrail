@@ -112,7 +112,7 @@ describe("official model list parsers", () => {
           max_input_tokens: 200_000,
           max_tokens: 8_192,
           lifecycle: "deprecated",
-          deprecated_at: "2026-11-01T00:00:00Z",
+          retired_at: "2026-11-01T00:00:00Z",
           retires_at: "2027-01-01T00:00:00Z",
         },
       ],

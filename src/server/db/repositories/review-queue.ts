@@ -86,7 +86,7 @@ export async function countFlaggedReviewItems(db: ReviewQueueDb): Promise<number
     .from(observationItems)
     .innerJoin(observations, eq(observationItems.observationId, observations.id))
     .innerJoin(sources, eq(observations.sourceId, sources.id))
-    .where(and(eq(observationItems.reviewStatus, "flagged"), eq(sources.type, "official")));
+    .where(and(eq(observationItems.reviewStatus, "needs_review"), eq(sources.type, "official")));
 
   return wholeCount(rows[0]?.waiting);
 }
@@ -116,7 +116,7 @@ export async function listFlaggedReviewItems(db: ReviewQueueDb): Promise<Flagged
     .innerJoin(offerings, eq(observationItems.offeringId, offerings.id))
     .innerJoin(models, eq(offerings.modelId, models.id))
     .innerJoin(labs, eq(models.labId, labs.id))
-    .where(and(eq(observationItems.reviewStatus, "flagged"), eq(sources.type, "official")))
+    .where(and(eq(observationItems.reviewStatus, "needs_review"), eq(sources.type, "official")))
     .orderBy(desc(observations.fetchedAt), desc(observationItems.id));
 }
 

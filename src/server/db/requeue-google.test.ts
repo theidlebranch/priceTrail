@@ -74,7 +74,7 @@ describe.skipIf(databaseUrl.length === 0)("requeueGoogleOfferingsWithoutPrice", 
         .where(
           and(
             eq(observationItems.observationId, result.observationId),
-            eq(observationItems.reviewStatus, "flagged"),
+            eq(observationItems.reviewStatus, "needs_review"),
           ),
         );
       expect(flagged.map((row) => row.offeringId).sort()).toEqual([...planted.offeringIds].sort());

@@ -24,11 +24,11 @@ erDiagram
   observations ||--o{ observation_items : "observation_id"
   offerings ||--o{ observation_items : "offering_id"
   sources ||--o{ witness_reads : "source_id"
-  sources ||--o{ verification_flags : "source_id"
-  offerings ||--o{ verification_flags : "offering_id"
-  sources ||--o{ candidate_models : "source_id"
-  labs ||--o{ candidate_models : "lab_id"
-  models ||--o{ candidate_models : "resolved_model_id"
+  sources ||--o{ witness_disagreements : "source_id"
+  offerings ||--o{ witness_disagreements : "offering_id"
+  sources ||--o{ review_items : "source_id"
+  labs ||--o{ review_items : "lab_id"
+  models ||--o{ review_items : "resolved_model_id"
   sources ||--o{ model_signals : "source_id"
   models ||--o{ model_signals : "model_id"
   models ||--o| model_limits : "model_id"
@@ -49,8 +49,8 @@ erDiagram
     text kind
     text lab_name
     text lab_name_key
-    text suggested_by
-    timestamptz suggested_at
+    text requested_by
+    timestamptz requested_at
     text status
     text reviewed_by
     timestamptz reviewed_at
@@ -73,7 +73,7 @@ erDiagram
 
 One lab has many models. One model has many aliases and many offerings. One offering has many price versions. One version has many components. The self-link is only a fix row pointing at a retracted row. A normal price change has no link.
 
-One source is one page. It has many `fetch_log` rows, one per check. It has an `observations` row only when the parsed page changed. One observation has many items, one per tracked offering on that page. A `fetch_log` row points at an observation only when the outcome is `changed`, and only one log row may point at a given observation. A price version points at the observation item that opened it through `price_version_evidence`. The Wayback permalink stays on the observation. A version with no evidence row has no snapshot link yet. A witness source also has `witness_reads`, `verification_flags`, `candidate_models`, and `model_signals`. A disagreement also adds a `fetch_triggers` row that points at the official page, not at the witness. An official model list is a `platform_api` source. It can store `model_limits`, one current token-limit row per model. Those rows do not publish a price. A `requests` row is a lab suggestion. It does not point at `labs`. Accepting it does not insert a lab. An `accounts` row is one Google or GitHub sign-in. It does not point at the other tables. `suggested_by` stores the same `account_id` string, and it is not a foreign key. A `follows` row is one account following one model or one lab. `account_id` is that same string, and it is not a foreign key. `kind` `model` points at `models`. `kind` `lab` points at `labs`. The other id stays empty. A follow does not publish a price. An `alert_webhooks` row stores that same account's sealed Slack value and sealed Discord value. It does not point at `accounts` or `follows`. A filled cell starts with `v1.`. A blank cell means that channel is not saved. Both cells blank is not a row.
+One source is one page. It has many `fetch_log` rows, one per check. It has an `observations` row only when the parsed page changed. One observation has many items, one per tracked offering on that page. A `fetch_log` row points at an observation only when the outcome is `changed`, and only one log row may point at a given observation. A price version points at the observation item that opened it through `price_version_evidence`. The Wayback permalink stays on the observation. A version with no evidence row has no snapshot link yet. A witness source also has `witness_reads`, `witness_disagreements`, `review_items`, and `model_signals`. A disagreement also adds a `fetch_triggers` row that points at the official page, not at the witness. An official model list is a `platform_api` source. It can store `model_limits`, one current token-limit row per model. Those rows do not publish a price. A `requests` row is a lab suggestion. It does not point at `labs`. Accepting it does not insert a lab. An `accounts` row is one Google or GitHub sign-in. It does not point at the other tables. `requested_by` stores the same `account_id` string, and it is not a foreign key. A `follows` row is one account following one model or one lab. `account_id` is that same string, and it is not a foreign key. `kind` `model` points at `models`. `kind` `lab` points at `labs`. The other id stays empty. A follow does not publish a price. An `alert_webhooks` row stores that same account's sealed Slack value and sealed Discord value. It does not point at `accounts` or `follows`. A filled cell starts with `v1.`. A blank cell means that channel is not saved. Both cells blank is not a row.
 
 How a visit moves through every table, including tables that are not created yet, is in [docs/architecture.md](architecture.md#how-a-check-is-filed).
 
@@ -95,19 +95,19 @@ One row is one company that released the model. A host such as Azure can sell th
 
 ### models
 
-| id | lab_id | name | slug | deprecated_at |
+| id | lab_id | name | slug | retired_at |
 | --- | --- | --- | --- | --- |
 | 1 | 1 | Claude Haiku 4.5 | claude-haiku-4.5 |  |
 
-`lab_id` 1 is Anthropic. `deprecated_at` is blank because this model is still current. The slug keeps the dot from the page label. It is not the API id.
+`lab_id` 1 is Anthropic. `retired_at` is blank because this model is still current. The slug keeps the dot from the page label. It is not the API id.
 
 ### model_aliases
 
 | id | model_id | alias | kind |
 | --- | --- | --- | --- |
-| 1 | 1 | claude-haiku-4-5 | aggregator_slug |
+| 1 | 1 | claude-haiku-4-5 | witness_slug |
 
-`model_id` 1 is Claude Haiku 4.5. `claude-haiku-4-5` is the API id used by witnesses such as LiteLLM. `aggregator_slug` means "another site's name for this same model." A lookup by that alias still finds one model.
+`model_id` 1 is Claude Haiku 4.5. `claude-haiku-4-5` is the API id used by witnesses such as LiteLLM. `witness_slug` means "another site's name for this same model." A lookup by that alias still finds one model.
 
 ### offerings
 
@@ -153,7 +153,7 @@ This row exists because the parsed page changed on 2 June. The 20 May check does
 
 One item is offering 1 on observation 1. The Haiku input price lives once, in observation 1's `parsed_data`. `grounding_result` is blank because this step does not define that JSON yet.
 
-`review_status` is `ok` so you can see a row a later publish function would be allowed to accept. The database default is `flagged` when a writer forgets to set a status. This example sets `ok` on purpose. `reviewed_by`, `reviewed_at`, and `review_note` are blank because no person reviewed it.
+`review_status` is `ok` so you can see a row a later publish function would be allowed to accept. The database default is `needs_review` when a writer forgets to set a status. This example sets `ok` on purpose. `reviewed_by`, `reviewed_at`, and `review_note` are blank because no person reviewed it.
 
 An `ok` item still does not insert a price. Only `publishPriceVersion()` can do that. This picture does not call it.
 
@@ -304,7 +304,7 @@ Both rows are `input` on version 3. The unique key is version + dimension + cond
 
 ## A witness read is not a price
 
-LiteLLM's cost map is one `sources` row. OpenRouter's model list is a second aggregator row. A read of either URL is a `witness_reads` row for that source. It does not publish a price. The rows below are a reading aid. They are not inserted.
+LiteLLM's cost map is one `sources` row. OpenRouter's model list is a second witness row. A read of either URL is a `witness_reads` row for that source. It does not publish a price. The rows below are a reading aid. They are not inserted.
 
 The source id 2 is the LiteLLM file. Source id 3 is the OpenRouter list. The child rows below belong to LiteLLM. An OpenRouter disagreement, new name, or missing model uses the same columns with `source_id` 3. Offering 1 is still Claude Haiku 4.5. The witness says input is `1.20` and the open price says `1`, so one flag is open. `claude-new` is a name we do not track yet. Model 1 was linked on the previous read and is missing from this one. OpenRouter can store a display name in `raw_name` that differs from `raw_slug`. LiteLLM's file has no separate name, so those two columns match.
 
@@ -312,13 +312,13 @@ The source id 2 is the LiteLLM file. Source id 3 is the OpenRouter list. The chi
 
 | id | url | type | active | last_checked_at |
 | --- | --- | --- | --- | --- |
-| 2 | https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json | aggregator | true | 2026-11-13T16:30:00Z |
-| 3 | https://openrouter.ai/api/v1/models | aggregator | true | 2026-11-15T16:40:00Z |
+| 2 | https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json | witness | true | 2026-11-13T16:30:00Z |
+| 3 | https://openrouter.ai/api/v1/models | witness | true | 2026-11-15T16:40:00Z |
 | 4 | https://api.openai.com/v1/models | platform_api | true |  |
 | 5 | https://api.anthropic.com/v1/models | platform_api | true |  |
 | 6 | https://generativelanguage.googleapis.com/v1beta/models | platform_api | true |  |
 
-`type` `aggregator` means this page is a witness, not the official pricing page. `type` `platform_api` is the lab's own model list. It is not the pricing page. `last_checked_at` on this row can stay blank. The read has its own `fetched_at`.
+`type` `witness` means this page is a Witness, not the official pricing page. `type` `platform_api` is the lab's own model list. It is not the pricing page. `last_checked_at` on this row can stay blank. The read has its own `fetched_at`.
 
 ### witness_reads
 
@@ -327,26 +327,26 @@ The source id 2 is the LiteLLM file. Source id 3 is the OpenRouter list. The chi
 | 1 | 2 | 2026-11-13T16:30:00Z | ok |  | ["claude-haiku-4-5", "claude-new"] | [] | true | 0 | 0 |
 | 2 | 5 | 2026-11-26T12:00:00Z | ok |  | ["claude-haiku-4.5", "claude-old"] | ["claude-old"] | false | 0 | 0 |
 
-`outcome` `ok` means the file parsed. `note` is empty on success. `seen_slugs` is the model ids in that file. `retiring_slugs` is empty for an aggregator. On an official model list it is the filtered chat ids that were already retiring, so the next read can tell a new retirement from an old one. `is_baseline` is true only for the first success. `agreed_count` is how many linked models matched. A model list does not compare prices, so both counts are 0. They are empty when the read failed.
+`outcome` `ok` means the file parsed. `note` is empty on success. `seen_slugs` is the model ids in that file. `retiring_slugs` is empty for a witness. On an official model list it is the filtered chat ids that were already retiring, so the next read can tell a new retirement from an old one. `is_baseline` is true only for the first success. `agreed_count` is how many linked models matched. A model list does not compare prices, so both counts are 0. They are empty when the read failed.
 
-### verification_flags
+### witness_disagreements
 
-| id | offering_id | source_id | dimension | detected_at | aggregator_value | our_value | resolved_at | resolution |
+| id | offering_id | source_id | dimension | detected_at | witness_value | our_value | resolved_at | resolution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 1 | 2 | input | 2026-11-13T16:30:00Z | 1.20 | 1 |  |  |
 
-`aggregator_value` is the witness amount. `our_value` is the open price. Both stay decimal strings. `resolved_at` is blank because nobody has cleared this disagreement. `resolution` is blank for the same reason.
+`witness_value` is the witness amount. `our_value` is the open price. Both stay decimal strings. `resolved_at` is blank because nobody has cleared this disagreement. `resolution` is blank for the same reason.
 
-### candidate_models
+### review_items
 
 | id | lab_id | raw_name | raw_slug | source_id | first_seen_at | status | kind | hint | resolved_model_id | reviewed_by | reviewed_at | review_note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1 | claude-new | claude-new | 2 | 2026-11-13T16:30:00Z | pending_review | new_name |  |  |  |  |  |
-| 2 | 1 | Claude Sonnet 4.6 | claude-sonnet-4.6 | 1 | 2026-11-15T12:00:00Z | pending_review | new_name |  |  |  |  |  |
-| 3 | 1 | Claude Old | claude-old | 5 | 2026-11-26T12:00:00Z | pending_review | retirement | Lifecycle deprecated. |  |  |  |  |
-| 4 | 1 | Claude Fable 5.1 | claude-fable-5.1 | 1 | 2026-11-20T12:00:00Z | pending_review | gone | Missing from two good pricing visits. |  |  |  |  |
+| 1 | 1 | claude-new | claude-new | 2 | 2026-11-13T16:30:00Z | pending_review | untracked_model |  |  |  |  |  |
+| 2 | 1 | Claude Sonnet 4.6 | claude-sonnet-4.6 | 1 | 2026-11-15T12:00:00Z | pending_review | untracked_model |  |  |  |  |  |
+| 3 | 1 | Claude Old | claude-old | 5 | 2026-11-26T12:00:00Z | pending_review | retirement | Lifecycle says ending. |  |  |  |  |
+| 4 | 1 | Claude Fable 5.1 | claude-fable-5.1 | 1 | 2026-11-20T12:00:00Z | pending_review | absence | Missing from two good pricing visits. |  |  |  |  |
 
-One row per source, slug, and kind. An approved new-name card stays when a later retirement or gone card is opened for that same source and slug. A rejected card of that kind does not come back. `raw_name` and `raw_slug` are the same on row 1, because the cost map has no separate display name. Row 2 is an official pricing page: source id 1 is the Anthropic page from the first story, and `raw_name` is the parsed display name. `status` `pending_review` means a reviewer has not decided. `kind` `new_name` is a model we do not track. `kind` `retirement` is a shutdown date, a deprecated or retired lifecycle, or a pricing-page note that says retired or deprecated. `kind` `gone` is a tracked model missing from two good pricing visits. `hint` is the sentence the review page shows. A new-name card leaves `hint` empty. Row 4's hint is that sentence, and `resolved_model_id` stays empty until Accept. Reject fills `reviewed_by`, `reviewed_at`, and `review_note`, and that card does not come back. Add and publish on an official pricing-page new-name card sets `status` to `approved`, fills `resolved_model_id`, and publishes the price through `publishPriceVersion()`. Approve on a new-name card from a witness or a model list sets `status` to `approved`, fills `resolved_model_id`, and adds the model with no price. Accept on a retirement card does the same for an untracked model, then sets `models.deprecated_at`. Accept on a gone card only sets `deprecated_at` on the model we already track. None of those calls `publishPriceVersion()` except Add and publish.
+One row per source, slug, and kind. An approved Untracked model stays when a later Retirement or Absence is opened for that same source and slug. A rejected row of that kind does not come back. `raw_name` and `raw_slug` are the same on row 1, because the cost map has no separate display name. Row 2 is an official pricing page: source id 1 is the Anthropic page from the first story, and `raw_name` is the parsed display name. `status` `pending_review` means a reviewer has not decided. `kind` `untracked_model` is a model we do not track. `kind` `retirement` is a shutdown date, a retired lifecycle, or a pricing-page note that the model is ending. `kind` `absence` is a tracked model missing from two good pricing visits. `hint` is the sentence the review page shows. An Untracked model leaves `hint` empty. Row 4's hint is that sentence, and `resolved_model_id` stays empty until Accept. Reject fills `reviewed_by`, `reviewed_at`, and `review_note`, and that row does not come back. Add and publish on an official pricing-page Untracked model sets `status` to `approved`, fills `resolved_model_id`, and publishes the price through `publishPriceVersion()`. Approve on an Untracked model from a witness or a model list sets `status` to `approved`, fills `resolved_model_id`, and adds the model with no price. Accept on a Retirement does the same for an untracked model, then sets `models.retired_at`. Accept on an Absence only sets `retired_at` on the model we already track. None of those calls `publishPriceVersion()` except Add and publish.
 
 ### model_limits
 
@@ -362,15 +362,15 @@ One row per model. `source_id` 5 is the Anthropic model list, not the pricing pa
 | --- | --- | --- | --- | --- |
 | 1 | 1 | 2 | missing | 2026-11-13T16:30:00Z |
 
-`kind` `missing` means this tracked model was in the previous file and is not in this one. `not_linked` means we have no witness name for it. Neither kind sets `deprecated_at`.
+`kind` `missing` means this tracked model was in the previous file and is not in this one. `not_linked` means we have no witness name for it. Neither kind sets `retired_at`.
 
 ### fetch_triggers
 
 | id | source_id | reason | created_at | processed_at |
 | --- | --- | --- | --- | --- |
-| 1 | 1 | aggregator_disagreement | 2026-11-13T16:30:00Z |  |
+| 1 | 1 | witness_disagreement | 2026-11-13T16:30:00Z |  |
 
-`source_id` 1 is the Anthropic pricing page from the first story, not the LiteLLM row. `reason` `aggregator_disagreement` means a witness amount differed from the open price. `created_at` is the witness read that stored the flag. `processed_at` is blank until that official visit is filed. A second pending row for source 1 is rejected.
+`source_id` 1 is the Anthropic pricing page from the first story, not the LiteLLM row. `reason` `witness_disagreement` means a witness amount differed from the open price. `created_at` is the witness read that stored the flag. `processed_at` is blank until that official visit is filed. A second pending row for source 1 is rejected.
 
 ## A lab suggestion is not a lab
 
@@ -378,12 +378,12 @@ A signed-in visitor can ask us to track a lab we do not have yet. That is one `r
 
 ### requests
 
-| id | kind | lab_name | lab_name_key | suggested_by | suggested_at | status | reviewed_by | reviewed_at | review_note |
+| id | kind | lab_name | lab_name_key | requested_by | requested_at | status | reviewed_by | reviewed_at | review_note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | lab | Mistral | mistral | google:123 | 2026-11-22T15:00:00Z | pending |  |  |  |
 | 2 | lab | Cohere | cohere | github:42 | 2026-11-22T15:10:00Z | accepted | google:9 | 2026-11-22T16:00:00Z | Worth a parser later. |
 
-`kind` `lab` is a lab name. `lab_name` is what the visitor typed. `lab_name_key` is that name trimmed and lowercased, so a second pending " mistral " is the same suggestion. `suggested_by` is `google:<account id>` or `github:<numeric id>`. `status` `pending` has no reviewer stamp. `accepted` and `declined` store `reviewed_by`, `reviewed_at`, and `review_note`. Row 2 is accepted and still has no `labs` row.
+`kind` `lab` is a lab name. `lab_name` is what the visitor typed. `lab_name_key` is that name trimmed and lowercased, so a second pending " mistral " is the same suggestion. `requested_by` is `google:<account id>` or `github:<numeric id>`. `status` `pending` has no reviewer stamp. `accepted` and `declined` store `reviewed_by`, `reviewed_at`, and `review_note`. Row 2 is accepted and still has no `labs` row.
 
 ### accounts
 

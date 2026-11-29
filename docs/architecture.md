@@ -28,7 +28,7 @@ scheduled poll (every ~6h)    ────────────────�
                                                        ├─ Tier 3: archive (async)
                                                        ├─ extract + sanity check + grounding
                                                        └─ publishPriceVersion() for ok items
-                                                          (flagged items → review queue)
+                                                          (needs_review items → review queue)
 ```
 
 ## How a check is filed
@@ -59,14 +59,14 @@ flowchart TD
   saved[Snapshot already saved] --> eachModel[For each tracked offering on it]
   eachModel --> cell[Code looks for that number in the matching row and column]
   cell -->|found| autoOk[review_status ok]
-  cell -->|not found| waitHuman[review_status flagged]
+  cell -->|not found| waitHuman[review_status needs_review]
   autoOk --> publishOk[publishPriceVersion may write the price]
   waitHuman --> person[Review page]
   person -->|confirm| publishHuman[review_status confirmed then publish]
   person -->|reject| stopPrice[review_status rejected and publish nothing]
 ```
 
-Tables in the database today are `labs`, `models`, `model_aliases`, `offerings`, `price_versions`, `price_components`, `price_version_evidence`, `sources`, `fetch_log`, `observations`, `observation_items`, `witness_reads`, `verification_flags`, `candidate_models`, `model_signals`, `fetch_triggers`, and `requests`. The row picture of the tables that exist is [price-tables.md](price-tables.md).
+Tables in the database today are `labs`, `models`, `model_aliases`, `offerings`, `price_versions`, `price_components`, `price_version_evidence`, `sources`, `fetch_log`, `observations`, `observation_items`, `witness_reads`, `witness_disagreements`, `review_items`, `model_signals`, `fetch_triggers`, and `requests`. The row picture of the tables that exist is [price-tables.md](price-tables.md).
 
 ```mermaid
 flowchart TD
@@ -86,14 +86,14 @@ flowchart TD
   publishPriceVersion --> price_version_evidence
 
   witnesses[LiteLLM OpenRouter] --> fetch_triggers
-  witnesses --> candidate_models
-  witnesses --> verification_flags
+  witnesses --> review_items
+  witnesses --> witness_disagreements
   fetch_triggers --> sources
-  candidate_models -->|"person approves"| models
-  verification_flags --> offerings
+  review_items -->|"person approves"| models
+  witness_disagreements --> offerings
 ```
 
-When something looks wrong, start at the table for that step. A failed download or `parser_suspect` is only a `fetch_log` row, and the page text was not kept. A waiting model is an `observation_items` row with `review_status` `flagged`. A wrong published number starts at `price_versions`, then the item that was allowed to publish, then the snapshot's `raw_content`.
+When something looks wrong, start at the table for that step. A failed download or `parser_suspect` is only a `fetch_log` row, and the page text was not kept. A waiting model is an `observation_items` row with `review_status` `needs_review`. A wrong published number starts at `price_versions`, then the item that was allowed to publish, then the snapshot's `raw_content`.
 
 ### Tier 1 — Triggers (detection only, never writes a price)
 
@@ -108,8 +108,8 @@ Signal sources:
 
 Diff logic:
 
-- Unrecognized model slug (after alias resolution) → insert into `candidate_models` (status `pending_review`).
-- Known model, but an aggregator price disagrees with our current price → insert/update `verification_flags` **and** enqueue a trigger for the official source.
+- Unrecognized model slug (after alias resolution) → insert into `review_items` (status `pending_review`).
+- Known model, but an aggregator price disagrees with our current price → insert/update `witness_disagreements` **and** enqueue a trigger for the official source.
 - Changelog / commit-feed hit → enqueue a trigger for the relevant source.
 
 Triggers are idempotent: a duplicate trigger just causes one extra harmless fetch.
@@ -128,7 +128,7 @@ For each active source:
 4. **Hash** `parsed_data` (`content_hash`) and compare it to the latest observation for this source.
    - **Same hash:** write a `fetch_log` row and bump `sources.last_checked_at`. The open price version stays open, so `last_seen_at` stays blank. No new observation, no raw copy stored, no Wayback call.
    - **Different hash:** create an `observations` row (page-level), store `raw_content` and `raw_content_hash`, create one `observation_items` row per tracked offering, and trigger Tier 3. A model with no offering stays inside `parsed_data` only.
-5. **Per item:** run grounding (below). Items that pass get `review_status = ok`; items that fail get `flagged`. Then call `publishPriceVersion()` for `ok` items (it opens/closes versions and records the evidence link).
+5. **Per item:** run grounding (below). Items that pass get `review_status = ok`; items that fail get `needs_review`. Then call `publishPriceVersion()` for `ok` items (it opens/closes versions and records the evidence link).
 
 **Grounding check (column-aware):** it is not enough that a number appears near a model name; a $3 cache price would pass as an input price. For every extracted value, the check must locate it in the raw text (or parsed table) _in the same row as the model name and under the header matching the dimension being claimed_. The result (matched snippet, location, or the reason for failure) is stored on the item in `grounding_result`. Structured-table parses get the same check as a cheap assertion.
 
@@ -164,10 +164,10 @@ labs (id, name, slug)
   -- The company that released the model. A later host such as Azure is
   -- offerings.platform, not a row in this table.
 
-models (id, lab_id, name, slug, deprecated_at)   -- unique(lab_id, slug)
+models (id, lab_id, name, slug, retired_at)   -- unique(lab_id, slug)
 
 model_aliases (id, model_id, alias, kind)
-  -- kind: 'latest_pointer' | 'dated_snapshot' | 'former_name' | 'aggregator_slug'
+  -- kind: 'latest_pointer' | 'dated_snapshot' | 'former_name' | 'witness_slug'
   -- Resolves lab aliases and renames to ONE model so a rename never
   -- splits a price history in two. Tier 1 resolves slugs through this table
   -- before deciding something is a new candidate. unique(alias).
@@ -178,7 +178,7 @@ offerings (id, model_id, platform, region)
   -- unique(model_id, platform, region).
 
 sources (id, url, type, active, last_checked_at)
-  -- type: 'official' | 'wayback' | 'aggregator'
+  -- type: 'official' | 'wayback' | 'witness'
   --       | 'announcement' | 'changelog_feed' | 'platform_api'
   -- Which parser runs for a url is a map in the fetcher, not a column.
   -- last_checked_at is the latest check, including one where nothing changed.
@@ -194,7 +194,7 @@ fetch_log (id, source_id, fetched_at, http_status,
 -- Tier 1 -> Tier 2 work queue.
 fetch_triggers (id, source_id, reason, created_at, processed_at)
   -- source_id is the official page to visit.
-  -- reason: 'aggregator_disagreement'
+  -- reason: 'witness_disagreement'
   -- One row with a blank processed_at per source_id.
   -- Later steps may add schedule, litellm_commit, changelog_entry, and manual.
 
@@ -215,7 +215,7 @@ observations (id, source_id, fetched_at, content_hash, raw_content,
 -- and the review stamp.
 observation_items (id, observation_id, offering_id, grounding_result,
                    review_status, reviewed_by, reviewed_at, review_note)
-  -- review_status: 'ok' | 'flagged' | 'confirmed' | 'rejected'
+  -- review_status: 'ok' | 'needs_review' | 'confirmed' | 'rejected'
   -- only 'ok' and 'confirmed' items may be passed to publishPriceVersion()
 
 -- One version = the full set of price components valid for a period.
@@ -251,7 +251,7 @@ price_version_evidence (price_version_id, observation_item_id)
 
 -- Tier 1 output: brand-new model slugs seen in an aggregator or official
 -- /models endpoint that we don't track yet (after alias resolution).
-candidate_models (id, lab_id, raw_name, raw_slug, source_id,
+review_items (id, lab_id, raw_name, raw_slug, source_id,
                   first_seen_at, status, resolved_model_id,
                   reviewed_by, reviewed_at, review_note)
   -- status: 'pending_review' | 'approved' | 'rejected'
@@ -259,8 +259,8 @@ candidate_models (id, lab_id, raw_name, raw_slug, source_id,
 -- Tier 1 output: a tracked offering where an aggregator's price disagrees
 -- with our current price. Tier 2 tries to resolve these first; only what
 -- it can't resolve automatically surfaces in the review UI.
-verification_flags (id, offering_id, source_id, detected_at,
-                    aggregator_value, our_value, resolved_at, resolution)
+witness_disagreements (id, offering_id, source_id, detected_at,
+                    witness_value, our_value, resolved_at, resolution)
   -- resolution: 'reverified_same' | 'price_updated'
   --             | 'human_confirmed' | 'human_rejected'
 ```
@@ -335,7 +335,7 @@ For what to do next, follow [docs/build-plan.md](build-plan.md). This section is
 0. **Source spike (an evening, before any code).** Fetch the OpenAI, Anthropic, and Google pricing pages by hand and see what you actually get: static HTML table, JS-rendered, bot-protected, or an underlying JSON endpoint? The "structured docs table" assumption may only hold for one provider. Note each source's URL, format, and the plan for it (parser, JSON endpoint, LLM + grounding, or Playwright). Also confirm the LiteLLM commits feed and one provider changelog feed work.
 1. **Schema + seed.** Drizzle migrations for the v3 model. Hand-seed ~10 models with today's real prices, **through `publishPriceVersion()`** (so the seed exercises the invariant). Build `/models/[slug]` against seed data before touching any fetching.
 2. **Tier 2 + Tier 3, wired together.** OpenAI + Anthropic parsers as plain functions returning Zod-validated normalized JSON; sanity checks; column-aware grounding; hash compare; `fetch_log`; observation + items on change; Wayback submit-on-change storing the permalink. Run the visit first, then put it on a schedule.
-3. **Tier 1 + review UI.** LiteLLM/OpenRouter polling and the commit/changelog feeds writing to `fetch_triggers`, `candidate_models`, `verification_flags`; model alias resolution. Build the authenticated review page and wire approve/reject/confirm to the schema, with reviewer and note recorded.
+3. **Tier 1 + review UI.** LiteLLM/OpenRouter polling and the commit/changelog feeds writing to `fetch_triggers`, `review_items`, `witness_disagreements`; model alias resolution. Build the authenticated review page and wire approve/reject/confirm to the schema, with reviewer and note recorded.
 4. **Polish.** Recharts step chart with "changed on or before" labels, evidence expander and sources list, pending-change banner, parser-suspect alerting, deploy.
 
 After this, adding more models/providers is mostly repeating step 2, not new architecture.

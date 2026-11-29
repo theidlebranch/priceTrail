@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/server/db/client";
 import { createCatalogRepository, requireInsertedRow } from "@/server/db/repositories/catalog";
 import {
-  candidateModels,
+  reviewItems,
   modelAliases,
   models,
   observationItems,
@@ -118,7 +118,7 @@ describe.skipIf(databaseUrl.length === 0)("approveWitnessModel", () => {
         .from(modelAliases)
         .where(eq(modelAliases.modelId, result.modelId));
       expect(alias).toEqual([
-        expect.objectContaining({ alias: slug, kind: "aggregator_slug" }),
+        expect.objectContaining({ alias: slug, kind: "witness_slug" }),
       ]);
       const offeringId = offering[0]?.id ?? 0;
       expect(
@@ -132,8 +132,8 @@ describe.skipIf(databaseUrl.length === 0)("approveWitnessModel", () => {
       ).toEqual([]);
       const card = await tx
         .select()
-        .from(candidateModels)
-        .where(eq(candidateModels.id, planted.candidateId));
+        .from(reviewItems)
+        .where(eq(reviewItems.id, planted.candidateId));
       expect(card[0]).toMatchObject({
         status: "approved",
         resolvedModelId: result.modelId,
@@ -179,7 +179,7 @@ describe.skipIf(databaseUrl.length === 0)("approveWitnessModel", () => {
       const planted = await plantCard(tx, {
         rawSlug: slug,
         sourceUrl: `https://example.test/aggregator/${randomUUID()}`,
-        sourceType: "aggregator",
+        sourceType: "witness",
       });
 
       await expect(approveWitnessModel(tx, decision(planted.candidateId))).rejects.toThrow(
@@ -229,7 +229,7 @@ describe.skipIf(databaseUrl.length === 0)("approveWitnessModel", () => {
       await catalog.insertModelAlias({
         modelId: other.id,
         alias: slug,
-        kind: "aggregator_slug",
+        kind: "witness_slug",
       });
 
       await expect(approveWitnessModel(tx, decision(planted.candidateId))).rejects.toThrow(
@@ -322,10 +322,10 @@ async function plantCard(
   const lab =
     (await catalog.findLabBySlug(labSlug)) ??
     (await catalog.insertLab({ name: labName(labSlug), slug: labSlug }));
-  const source = await sourceFor(tx, input.sourceUrl, input.sourceType ?? "aggregator");
+  const source = await sourceFor(tx, input.sourceUrl, input.sourceType ?? "witness");
   const card = requireInsertedRow(
     await tx
-      .insert(candidateModels)
+      .insert(reviewItems)
       .values({
         labId: lab.id,
         rawName: "Witness Model",
@@ -333,7 +333,7 @@ async function plantCard(
         sourceId: source.id,
         firstSeenAt: SEEN_AT,
       })
-      .returning({ id: candidateModels.id }),
+      .returning({ id: reviewItems.id }),
     "insert candidate",
   );
   return { labId: lab.id, candidateId: card.id };
@@ -380,9 +380,9 @@ async function modelsWithSlug(tx: SignalDb, labId: number, slug: string) {
 
 async function cardStatus(tx: SignalDb, candidateId: number) {
   const rows = await tx
-    .select({ status: candidateModels.status })
-    .from(candidateModels)
-    .where(eq(candidateModels.id, candidateId));
+    .select({ status: reviewItems.status })
+    .from(reviewItems)
+    .where(eq(reviewItems.id, candidateId));
   return rows[0]?.status;
 }
 

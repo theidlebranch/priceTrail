@@ -38,8 +38,8 @@ export type ListedLab = {
 export type StoredLabRequest = {
   id: number;
   labName: string;
-  suggestedBy: string;
-  suggestedAt: Date;
+  requestedBy: string;
+  requestedAt: Date;
   status: "pending" | "accepted" | "declined";
   reviewedBy: string | null;
   reviewedAt: Date | null;
@@ -49,8 +49,8 @@ export type StoredLabRequest = {
 const requestColumns = {
   id: requests.id,
   labName: requests.labName,
-  suggestedBy: requests.suggestedBy,
-  suggestedAt: requests.suggestedAt,
+  requestedBy: requests.requestedBy,
+  requestedAt: requests.requestedAt,
   status: requests.status,
   reviewedBy: requests.reviewedBy,
   reviewedAt: requests.reviewedAt,
@@ -78,11 +78,11 @@ export async function listLabs(db: LabRequestDb): Promise<ListedLab[]> {
 
 export async function suggestLab(
   db: LabRequestDb,
-  input: { labName: string; suggestedBy: string; suggestedAt: Date },
+  input: { labName: string; requestedBy: string; requestedAt: Date },
 ): Promise<{ id: number }> {
   const labName = checkedLabName(input.labName);
-  const suggestedBy = checkedAccountId(input.suggestedBy);
-  assertRealDate(input.suggestedAt, "suggestedAt");
+  const requestedBy = checkedAccountId(input.requestedBy);
+  assertRealDate(input.requestedAt, "requestedAt");
   const key = labNameKey(labName);
 
   try {
@@ -109,8 +109,8 @@ export async function suggestLab(
           kind: "lab",
           labName,
           labNameKey: key,
-          suggestedBy,
-          suggestedAt: input.suggestedAt,
+          requestedBy,
+          requestedAt: input.requestedAt,
         })
         .returning({ id: requests.id });
       return requireInsertedRow(rows, "suggestLab");
@@ -128,19 +128,19 @@ export async function listPendingLabRequests(db: LabRequestDb): Promise<StoredLa
     .select(requestColumns)
     .from(requests)
     .where(and(eq(requests.kind, "lab"), eq(requests.status, "pending")))
-    .orderBy(asc(requests.suggestedAt), asc(requests.id));
+    .orderBy(asc(requests.requestedAt), asc(requests.id));
 }
 
 export async function listLabRequestsForAccount(
   db: LabRequestDb,
-  suggestedBy: string,
+  requestedBy: string,
 ): Promise<StoredLabRequest[]> {
-  const accountId = checkedAccountId(suggestedBy);
+  const accountId = checkedAccountId(requestedBy);
   return db
     .select(requestColumns)
     .from(requests)
-    .where(and(eq(requests.kind, "lab"), eq(requests.suggestedBy, accountId)))
-    .orderBy(desc(requests.suggestedAt), desc(requests.id));
+    .where(and(eq(requests.kind, "lab"), eq(requests.requestedBy, accountId)))
+    .orderBy(desc(requests.requestedAt), desc(requests.id));
 }
 
 export async function decideLabRequest(

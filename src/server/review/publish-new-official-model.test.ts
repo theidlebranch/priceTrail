@@ -15,7 +15,7 @@ import { createDb } from "@/server/db/client";
 import { type PublishDb } from "@/server/db/publish-price-version";
 import { createCatalogRepository, requireInsertedRow } from "@/server/db/repositories/catalog";
 import {
-  candidateModels,
+  reviewItems,
   models,
   observationItems,
   observations,
@@ -70,9 +70,9 @@ describe.skipIf(databaseUrl.length === 0)("publishNewOfficialModel", () => {
         /use accept/,
       );
       const card = await tx
-        .select({ status: candidateModels.status })
-        .from(candidateModels)
-        .where(eq(candidateModels.id, planted.candidateId));
+        .select({ status: reviewItems.status })
+        .from(reviewItems)
+        .where(eq(reviewItems.id, planted.candidateId));
       expect(card[0]?.status).toBe("pending_review");
       expect(await tx.select({ id: models.id }).from(models).where(eq(models.labId, planted.labId))).toEqual(
         [],
@@ -137,8 +137,8 @@ describe.skipIf(databaseUrl.length === 0)("publishNewOfficialModel", () => {
       expect(amounts).toEqual([{ amount: "1", dimension: "input" }]);
       const card = await tx
         .select()
-        .from(candidateModels)
-        .where(eq(candidateModels.id, planted.candidateId));
+        .from(reviewItems)
+        .where(eq(reviewItems.id, planted.candidateId));
       expect(card[0]).toMatchObject({
         status: "approved",
         resolvedModelId: result.modelId,
@@ -183,7 +183,7 @@ describe.skipIf(databaseUrl.length === 0)("publishNewOfficialModel", () => {
   it("refuses a card whose source is not an official page", async () => {
     await withPublish(async (tx) => {
       const planted = await plantCandidate(tx, {
-        sourceType: "aggregator",
+        sourceType: "witness",
         rows: [priceRow("claude-haiku-4.5", "Claude Haiku 4.5", "1")],
       });
 
@@ -255,8 +255,8 @@ async function plantCandidate(
   tx: PublishDb,
   input: {
     rows: ReturnType<typeof priceRow>[];
-    sourceType?: "official" | "aggregator";
-    kind?: "new_name" | "retirement" | "gone";
+    sourceType?: "official" | "witness";
+    kind?: "untracked_model" | "retirement" | "absence";
   },
 ) {
   const catalog = createCatalogRepository(tx);
@@ -287,17 +287,17 @@ async function plantCandidate(
   );
   const card = requireInsertedRow(
     await tx
-      .insert(candidateModels)
+      .insert(reviewItems)
       .values({
         labId: lab.id,
         rawName: "Claude Haiku 4.5",
         rawSlug: "claude-haiku-4.5",
         sourceId: source.id,
         firstSeenAt: FETCHED_AT,
-        kind: input.kind ?? "new_name",
-        hint: input.kind === "new_name" || input.kind === undefined ? null : "retired",
+        kind: input.kind ?? "untracked_model",
+        hint: input.kind === "untracked_model" || input.kind === undefined ? null : "retired",
       })
-      .returning({ id: candidateModels.id }),
+      .returning({ id: reviewItems.id }),
     "insert candidate",
   );
   return { labId: lab.id, candidateId: card.id, observationId: observation.id };
@@ -309,9 +309,9 @@ async function modelsFor(tx: PublishDb, labId: number) {
 
 async function cardStatus(tx: PublishDb, candidateId: number) {
   const rows = await tx
-    .select({ status: candidateModels.status })
-    .from(candidateModels)
-    .where(eq(candidateModels.id, candidateId));
+    .select({ status: reviewItems.status })
+    .from(reviewItems)
+    .where(eq(reviewItems.id, candidateId));
   return rows[0]?.status;
 }
 

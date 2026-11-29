@@ -82,7 +82,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "3",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       const result = await decideReviewItem(tx, decision(item.id, "confirm"));
@@ -124,7 +124,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         parsedData: { example: "pending-review", usdPer1M: "999" },
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       const result = await decideReviewItem(tx, decision(item.id, "reject", "Not a price list."));
@@ -148,14 +148,14 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         parsedData: { example: "pending-review", usdPer1M: "999" },
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await expect(decideReviewItem(tx, decision(item.id, "confirm"))).rejects.toThrow(
         /not a parsed price list/,
       );
       expect(await versionsFor(tx, planted.offeringId)).toHaveLength(0);
-      expect((await stampFor(tx, item.id)).reviewStatus).toBe("flagged");
+      expect((await stampFor(tx, item.id)).reviewStatus).toBe("needs_review");
     });
   });
 
@@ -183,7 +183,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "12",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       const result = await decideReviewItem(tx, decision(next.id, "confirm"));
@@ -232,7 +232,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "12",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await decideReviewItem(tx, decision(next.id, "confirm"));
@@ -266,7 +266,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "10.0",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       const result = await decideReviewItem(tx, decision(next.id, "confirm"));
@@ -302,7 +302,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "12",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await expect(decideReviewItem(tx, decision(next.id, "confirm"))).rejects.toThrow(
@@ -311,7 +311,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
       const versions = await versionsFor(tx, planted.offeringId);
       expect(versions).toHaveLength(1);
       expect(versions[0]?.lastSeenAt).toBeNull();
-      expect((await stampFor(tx, next.id)).reviewStatus).toBe("flagged");
+      expect((await stampFor(tx, next.id)).reviewStatus).toBe("needs_review");
     });
   });
 
@@ -326,14 +326,14 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         fetchedAt: T4,
         amount: "2",
         validFrom: "2026-12-01",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await expect(decideReviewItem(tx, decision(item.id, "confirm"))).rejects.toThrow(
         /applies on 2026-11-06/,
       );
       expect(await versionsFor(tx, planted.offeringId)).toHaveLength(0);
-      expect((await stampFor(tx, item.id)).reviewStatus).toBe("flagged");
+      expect((await stampFor(tx, item.id)).reviewStatus).toBe("needs_review");
     });
   });
 
@@ -369,7 +369,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
           ],
           warnings: [],
         },
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       const result = await decideReviewItem(tx, {
@@ -387,7 +387,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
     });
   });
 
-  it("throws when an earlier flagged item for this offering is still waiting", async () => {
+  it("throws when an earlier needs_review item for this offering is still waiting", async () => {
     await withDecision(async (tx) => {
       const planted = await plantCatalog(tx);
       const sourceId = await plantSource(tx, "official");
@@ -397,7 +397,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T0,
         amount: "10",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
       const later = await plantItem(tx, {
         sourceId,
@@ -405,14 +405,14 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "12",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await expect(decideReviewItem(tx, decision(later.id, "confirm"))).rejects.toThrow(
-        /earlier flagged item/,
+        /earlier needs_review item/,
       );
       expect(await versionsFor(tx, planted.offeringId)).toHaveLength(0);
-      expect((await stampFor(tx, later.id)).reviewStatus).toBe("flagged");
+      expect((await stampFor(tx, later.id)).reviewStatus).toBe("needs_review");
     });
   });
 
@@ -426,7 +426,7 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T0,
         amount: "10",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
       const later = await plantItem(tx, {
         sourceId,
@@ -434,13 +434,13 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "12",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await decideReviewItem(tx, decision(later.id, "reject"));
 
       expect((await stampFor(tx, later.id)).reviewStatus).toBe("rejected");
-      expect((await stampFor(tx, earlier.id)).reviewStatus).toBe("flagged");
+      expect((await stampFor(tx, earlier.id)).reviewStatus).toBe("needs_review");
       expect(await versionsFor(tx, planted.offeringId)).toHaveLength(0);
     });
   });
@@ -455,12 +455,12 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "3",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await decideReviewItem(tx, decision(item.id, "confirm"));
       await expect(decideReviewItem(tx, decision(item.id, "confirm", "Again."))).rejects.toThrow(
-        /only flagged/,
+        /only needs_review/,
       );
       expect(await versionsFor(tx, planted.offeringId)).toHaveLength(1);
     });
@@ -469,18 +469,18 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
   it("throws when the source is not official", async () => {
     await withDecision(async (tx) => {
       const planted = await plantCatalog(tx);
-      const sourceId = await plantSource(tx, "aggregator");
+      const sourceId = await plantSource(tx, "witness");
       const item = await plantItem(tx, {
         sourceId,
         offeringId: planted.offeringId,
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "3",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       });
 
       await expect(decideReviewItem(tx, decision(item.id, "confirm"))).rejects.toThrow(/official/);
-      expect((await stampFor(tx, item.id)).reviewStatus).toBe("flagged");
+      expect((await stampFor(tx, item.id)).reviewStatus).toBe("needs_review");
       expect(await versionsFor(tx, planted.offeringId)).toHaveLength(0);
     });
   });
@@ -495,14 +495,14 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
         modelSlug: planted.modelSlug,
         fetchedAt: T4,
         amount: "3",
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
         groundingResult: { matched: true },
       });
 
       await expect(decideReviewItem(tx, decision(item.id, "confirm"))).rejects.toThrow(
         /grounding_result/,
       );
-      expect((await stampFor(tx, item.id)).reviewStatus).toBe("flagged");
+      expect((await stampFor(tx, item.id)).reviewStatus).toBe("needs_review");
     });
   });
 
@@ -569,7 +569,7 @@ async function plantCatalog(tx: PublishDb) {
   return { labSlug: lab.slug, modelSlug: model.slug, offeringId: offering.id };
 }
 
-async function plantSource(tx: PublishDb, type: "official" | "aggregator"): Promise<number> {
+async function plantSource(tx: PublishDb, type: "official" | "witness"): Promise<number> {
   const source = requireInsertedRow(
     await tx
       .insert(sources)
@@ -587,7 +587,7 @@ async function plantItem(
     offeringId: number;
     modelSlug: string;
     fetchedAt: Date;
-    reviewStatus: "flagged" | "confirmed" | "rejected";
+    reviewStatus: "needs_review" | "confirmed" | "rejected";
     amount?: string;
     validFrom?: string;
     parsedData?: unknown;

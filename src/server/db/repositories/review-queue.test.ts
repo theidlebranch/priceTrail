@@ -50,12 +50,12 @@ describe.skipIf(databaseUrl.length === 0)("review queue reads", () => {
       const rawMarker = `SECRET-RAW-${randomUUID()}`;
       const parsedMarker = `SECRET-PARSED-${randomUUID()}`;
       const planted = await plantModel(tx);
-      const newer = await plantItem(tx, planted.offeringId, `${prefix}/newer`, "official", "flagged", {
+      const newer = await plantItem(tx, planted.offeringId, `${prefix}/newer`, "official", "needs_review", {
         fetchedAt: NEWER,
         rawMarker,
         parsedData: { rows: [], warnings: [parsedMarker] },
       });
-      const older = await plantItem(tx, planted.offeringId, `${prefix}/older`, "official", "flagged", {
+      const older = await plantItem(tx, planted.offeringId, `${prefix}/older`, "official", "needs_review", {
         fetchedAt: OLDER,
         rawMarker,
         parsedData: { marker: parsedMarker, usdPer1M: "999" },
@@ -73,8 +73,8 @@ describe.skipIf(databaseUrl.length === 0)("review queue reads", () => {
         tx,
         planted.offeringId,
         `${prefix}/aggregator`,
-        "aggregator",
-        "flagged",
+        "witness",
+        "needs_review",
         { fetchedAt: NEWER, rawMarker, parsedData: { marker: parsedMarker } },
       );
 
@@ -86,7 +86,7 @@ describe.skipIf(databaseUrl.length === 0)("review queue reads", () => {
       expect(listed.map((row) => row.id)).not.toContain(confirmed.id);
       expect(listed.map((row) => row.id)).not.toContain(aggregator.id);
       expect(listed[0]).toMatchObject({
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
         labName: "Anthropic",
         modelName: "Claude Mythos 5.1",
         sourceUrl: `${prefix}/newer`,
@@ -107,12 +107,12 @@ describe.skipIf(databaseUrl.length === 0)("review queue reads", () => {
       const planted = await plantModel(tx);
       const prefix = `https://example.test/review/${randomUUID()}`;
       const rawMarker = `SECRET-RAW-${randomUUID()}`;
-      await plantItem(tx, planted.offeringId, `${prefix}/one`, "official", "flagged", {
+      await plantItem(tx, planted.offeringId, `${prefix}/one`, "official", "needs_review", {
         fetchedAt: NEWER,
         rawMarker,
         parsedData: { rows: [], warnings: [] },
       });
-      await plantItem(tx, planted.offeringId, `${prefix}/two`, "official", "flagged", {
+      await plantItem(tx, planted.offeringId, `${prefix}/two`, "official", "needs_review", {
         fetchedAt: OLDER,
         rawMarker,
         parsedData: { rows: [], warnings: [] },
@@ -122,7 +122,7 @@ describe.skipIf(databaseUrl.length === 0)("review queue reads", () => {
         rawMarker,
         parsedData: { rows: [], warnings: [] },
       });
-      await plantItem(tx, planted.offeringId, `${prefix}/aggregator`, "aggregator", "flagged", {
+      await plantItem(tx, planted.offeringId, `${prefix}/aggregator`, "witness", "needs_review", {
         fetchedAt: NEWER,
         rawMarker,
         parsedData: { rows: [], warnings: [] },
@@ -219,8 +219,8 @@ async function plantItem(
   tx: PublishDb,
   offeringId: number,
   url: string,
-  type: "official" | "aggregator",
-  reviewStatus: "flagged" | "confirmed" | "rejected",
+  type: "official" | "witness",
+  reviewStatus: "needs_review" | "confirmed" | "rejected",
   input: {
     fetchedAt: Date;
     rawMarker: string;

@@ -18,7 +18,7 @@ import { requireInsertedRow } from "@/server/db/repositories/catalog";
 import { readLiteLLMSignal, type SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { rejectCandidateModel } from "@/server/review/reject-candidate";
 import {
-  candidateModels,
+  reviewItems,
   fetchTriggers,
   labs,
   modelAliases,
@@ -28,7 +28,7 @@ import {
   priceComponents,
   priceVersions,
   sources,
-  verificationFlags,
+  witnessDisagreements,
   witnessReads,
 } from "@/server/db/schema";
 import { anthropicSource } from "@/server/sources/anthropic-source";
@@ -67,18 +67,18 @@ describe.skipIf(databaseUrl.length === 0)("readLiteLLMSignal", () => {
 
       expect(result).toMatchObject({ kind: "ok", isBaseline: true, newModelCount: 0 });
       const flags = await flagsFor(tx, planted.offeringId);
-      expect(flags).toEqual([{ ourValue: "10", aggregatorValue: "20", dimension: "input" }]);
+      expect(flags).toEqual([{ ourValue: "10", witnessValue: "20", dimension: "input" }]);
       expect(await triggersAt(tx, FIRST)).toEqual([
         {
           url: anthropicSource.url,
-          reason: "aggregator_disagreement",
+          reason: "witness_disagreement",
           processedAt: null,
         },
       ]);
       const cards = await tx
-        .select({ rawSlug: candidateModels.rawSlug })
-        .from(candidateModels)
-        .where(eq(candidateModels.rawSlug, "claude-extra"));
+        .select({ rawSlug: reviewItems.rawSlug })
+        .from(reviewItems)
+        .where(eq(reviewItems.rawSlug, "claude-extra"));
       expect(cards).toEqual([]);
     });
   });
@@ -98,9 +98,9 @@ describe.skipIf(databaseUrl.length === 0)("readLiteLLMSignal", () => {
 
       expect(result).toMatchObject({ kind: "ok", isBaseline: false, newModelCount: 1 });
       const cards = await tx
-        .select({ rawSlug: candidateModels.rawSlug, status: candidateModels.status })
-        .from(candidateModels)
-        .where(eq(candidateModels.rawSlug, "claude-new-name"));
+        .select({ rawSlug: reviewItems.rawSlug, status: reviewItems.status })
+        .from(reviewItems)
+        .where(eq(reviewItems.rawSlug, "claude-new-name"));
       expect(cards).toEqual([{ rawSlug: "claude-new-name", status: "pending_review" }]);
       expect(await triggersAt(tx, FIRST)).toEqual([]);
       expect(await triggersAt(tx, SECOND)).toEqual([]);
@@ -121,9 +121,9 @@ describe.skipIf(databaseUrl.length === 0)("readLiteLLMSignal", () => {
       });
       const card = requireInsertedRow(
         await tx
-          .select({ id: candidateModels.id })
-          .from(candidateModels)
-          .where(eq(candidateModels.rawSlug, "claude-new-name")),
+          .select({ id: reviewItems.id })
+          .from(reviewItems)
+          .where(eq(reviewItems.rawSlug, "claude-new-name")),
         "candidate",
       );
 
@@ -147,9 +147,9 @@ describe.skipIf(databaseUrl.length === 0)("readLiteLLMSignal", () => {
       });
 
       const cards = await tx
-        .select({ status: candidateModels.status })
-        .from(candidateModels)
-        .where(eq(candidateModels.rawSlug, "claude-new-name"));
+        .select({ status: reviewItems.status })
+        .from(reviewItems)
+        .where(eq(reviewItems.rawSlug, "claude-new-name"));
       expect(cards).toEqual([{ status: "rejected" }]);
     });
   }, 20_000);
@@ -219,12 +219,12 @@ describe.skipIf(databaseUrl.length === 0)("readLiteLLMSignal", () => {
         [
           {
             url: anthropicSource.url,
-            reason: "aggregator_disagreement",
+            reason: "witness_disagreement",
             processedAt: null,
           },
           {
             url: openaiSource.url,
-            reason: "aggregator_disagreement",
+            reason: "witness_disagreement",
             processedAt: null,
           },
         ].sort((left, right) => left.url.localeCompare(right.url)),
@@ -335,9 +335,9 @@ async function clearWitness(tx: SignalDb): Promise<void> {
   if (sourceId === undefined) {
     return;
   }
-  await tx.delete(verificationFlags).where(eq(verificationFlags.sourceId, sourceId));
+  await tx.delete(witnessDisagreements).where(eq(witnessDisagreements.sourceId, sourceId));
   await tx.delete(modelSignals).where(eq(modelSignals.sourceId, sourceId));
-  await tx.delete(candidateModels).where(eq(candidateModels.sourceId, sourceId));
+  await tx.delete(reviewItems).where(eq(reviewItems.sourceId, sourceId));
   await tx.delete(witnessReads).where(eq(witnessReads.sourceId, sourceId));
 }
 
@@ -390,7 +390,7 @@ async function plantModel(
     await tx.insert(modelAliases).values({
       modelId: model.id,
       alias,
-      kind: "aggregator_slug",
+      kind: "witness_slug",
     });
   }
   const offering = requireInsertedRow(
@@ -423,15 +423,15 @@ async function plantOpenPrice(tx: SignalDb, offeringId: number, amount: string):
 async function flagsFor(
   tx: SignalDb,
   offeringId: number,
-): Promise<{ ourValue: string; aggregatorValue: string; dimension: string }[]> {
+): Promise<{ ourValue: string; witnessValue: string; dimension: string }[]> {
   return tx
     .select({
-      ourValue: verificationFlags.ourValue,
-      aggregatorValue: verificationFlags.aggregatorValue,
-      dimension: verificationFlags.dimension,
+      ourValue: witnessDisagreements.ourValue,
+      witnessValue: witnessDisagreements.witnessValue,
+      dimension: witnessDisagreements.dimension,
     })
-    .from(verificationFlags)
-    .where(and(eq(verificationFlags.offeringId, offeringId), eq(verificationFlags.dimension, "input")));
+    .from(witnessDisagreements)
+    .where(and(eq(witnessDisagreements.offeringId, offeringId), eq(witnessDisagreements.dimension, "input")));
 }
 
 function costMap(

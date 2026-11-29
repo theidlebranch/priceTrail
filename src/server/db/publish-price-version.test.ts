@@ -530,7 +530,7 @@ describe.skipIf(databaseUrl.length === 0)("publishPriceVersion", () => {
   it("throws when review_status is flagged", async () => {
     await withPublish(async (tx) => {
       const offering = await seedOffering(tx);
-      const item = await seedItem(tx, offering.id, "flagged");
+      const item = await seedItem(tx, offering.id, "needs_review");
       await expect(
         publishPriceVersion(tx, priceInput({ observationItemId: item.id })),
       ).rejects.toThrow(/only ok and confirmed/);
@@ -551,7 +551,7 @@ describe.skipIf(databaseUrl.length === 0)("publishPriceVersion", () => {
     await withPublish(async (tx) => {
       const offering = await seedOffering(tx);
       const item = await seedItem(tx, offering.id);
-      expect(item.reviewStatus).toBe("flagged");
+      expect(item.reviewStatus).toBe("needs_review");
       await expect(
         publishPriceVersion(tx, priceInput({ observationItemId: item.id })),
       ).rejects.toThrow(/only ok and confirmed/);
@@ -1035,7 +1035,7 @@ async function seedOffering(tx: PublishDb) {
 async function seedItem(
   tx: PublishDb,
   offeringId: number,
-  reviewStatus?: "ok" | "flagged" | "confirmed" | "rejected",
+  reviewStatus?: "ok" | "needs_review" | "confirmed" | "rejected",
 ) {
   const sourceRows = await tx.insert(sources).values({
     url: `https://example.test/pricing/${randomUUID()}`,

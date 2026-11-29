@@ -131,7 +131,7 @@ describe("toSourceBoardView", () => {
         row({
           id: 8,
           url: witness,
-          type: "aggregator",
+          type: "witness",
           checks: [check({ id: 8, outcome: "witness_ok", httpStatus: null, note: null })],
         }),
       ],
@@ -160,7 +160,7 @@ describe("toSourceBoardView", () => {
         row({
           id: 8,
           url: witness,
-          type: "aggregator",
+          type: "witness",
           checks: [
             check({
               id: 8,
@@ -261,7 +261,7 @@ describe("toSourceBoardView", () => {
     const view = toSourceBoardView(
       [
         row({ url: OPENAI, active: false }),
-        row({ id: 8, url: extra, type: "aggregator" }),
+        row({ id: 8, url: extra, type: "witness" }),
         row({ id: 9, url: quiet }),
       ],
       [ANTHROPIC, OPENAI, extra],

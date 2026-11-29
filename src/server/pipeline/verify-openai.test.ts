@@ -105,7 +105,7 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource for OpenAI", () 
       expect(items.map((item) => item.offeringId).sort((a, b) => a - b)).toEqual(
         [...planted.offeringIds].sort((a, b) => a - b),
       );
-      expect(items.every((item) => item.reviewStatus === "flagged" && item.groundingResult === null)).toBe(
+      expect(items.every((item) => item.reviewStatus === "needs_review" && item.groundingResult === null)).toBe(
         true,
       );
     });

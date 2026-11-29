@@ -11,7 +11,7 @@ describe("siteAlertLines", () => {
     const lines = siteAlertLines([
       { kind: "new_model", lab: "anthropic", model: "Claude Example" },
       { kind: "retirement", lab: "openai", model: "gpt-6-sol" },
-      { kind: "gone", lab: "google", model: "Gemini Example" },
+      { kind: "absence", lab: "google", model: "Gemini Example" },
       { kind: "parser_suspect", lab: "anthropic" },
       { kind: "price_published", lab: "OpenAI", model: "gpt-6-sol" },
     ]);
@@ -45,15 +45,15 @@ describe("eventsFromVisit", () => {
   it("turns a suspect visit and the cards that visit opened into alert events", () => {
     expect(
       eventsFromVisit("anthropic", "parser_suspect", [
-        { kind: "new_name", modelName: "Claude Example", modelSlug: "claude-example" },
+        { kind: "untracked_model", modelName: "Claude Example", modelSlug: "claude-example" },
         { kind: "retirement", modelName: "", modelSlug: "old-model" },
-        { kind: "gone", modelName: "Gone Model", modelSlug: "gone-model" },
+        { kind: "absence", modelName: "Gone Model", modelSlug: "gone-model" },
       ]),
     ).toEqual([
       { kind: "parser_suspect", lab: "anthropic" },
       { kind: "new_model", lab: "anthropic", model: "Claude Example" },
       { kind: "retirement", lab: "anthropic", model: "old-model" },
-      { kind: "gone", lab: "anthropic", model: "Gone Model" },
+      { kind: "absence", lab: "anthropic", model: "Gone Model" },
     ] satisfies SiteAlertEvent[]);
   });
 
@@ -65,7 +65,7 @@ describe("eventsFromVisit", () => {
   it("skips a card that has no name and no slug", () => {
     expect(
       eventsFromVisit("google", "changed", [
-        { kind: "new_name", modelName: "  ", modelSlug: " " },
+        { kind: "untracked_model", modelName: "  ", modelSlug: " " },
       ]),
     ).toEqual([]);
   });

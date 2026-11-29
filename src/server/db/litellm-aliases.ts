@@ -42,7 +42,7 @@ export async function plantLiteLLMAliases(db: SignalDb): Promise<{ inserted: num
         .limit(1);
       const alias = aliasRows[0];
       if (alias !== undefined) {
-        if (alias.modelId !== model.id || alias.kind !== "aggregator_slug") {
+        if (alias.modelId !== model.id || alias.kind !== "witness_slug") {
           throw new Error(`alias ${entry.alias} is already used`);
         }
         continue;
@@ -50,7 +50,7 @@ export async function plantLiteLLMAliases(db: SignalDb): Promise<{ inserted: num
       await tx.insert(modelAliases).values({
         modelId: model.id,
         alias: entry.alias,
-        kind: "aggregator_slug",
+        kind: "witness_slug",
       });
       inserted += 1;
     }

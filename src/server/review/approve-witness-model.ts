@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { reviewerId } from "@/core/auth/review-access";
 import { ReviewRefusal } from "@/core/review/confirm-price";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
-import { candidateModels, labs, sources } from "@/server/db/schema";
+import { reviewItems, labs, sources } from "@/server/db/schema";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { LITELLM_COST_MAP_URL } from "@/server/sources/litellm-signal";
 import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
@@ -11,7 +11,7 @@ import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
  * Add one model from a LiteLLM or OpenRouter new-name card.
  *
  * The card, the model, the global official offering, and the
- * aggregator_slug alias share one transaction. A refusal rolls all of
+ * witness_slug alias share one transaction. A refusal rolls all of
  * them back, and the card stays pending. There is no price and no
  * observation item. publishPriceVersion() is not called.
  *
@@ -45,20 +45,20 @@ export async function approveWitnessModel(
 
   return db.transaction(async (tx) => {
     const locked = await tx
-      .select({ id: candidateModels.id })
-      .from(candidateModels)
-      .where(eq(candidateModels.id, candidateId))
+      .select({ id: reviewItems.id })
+      .from(reviewItems)
+      .where(eq(reviewItems.id, candidateId))
       .limit(1)
       .for("update");
     if (locked.length === 0) {
-      throw new ReviewRefusal("candidate model was not found");
+      throw new ReviewRefusal("review item was not found");
     }
 
     const card = await loadCard(tx, candidateId);
     if (card.status !== "pending_review") {
-      throw new ReviewRefusal(`candidate model ${card.id} is not pending`);
+      throw new ReviewRefusal(`review item ${card.id} is not pending`);
     }
-    if (card.sourceType !== "aggregator") {
+    if (card.sourceType !== "witness") {
       throw new ReviewRefusal(`source type ${card.sourceType} is not a witness`);
     }
     if (!WITNESS_URLS.has(card.sourceUrl)) {
@@ -91,10 +91,10 @@ export async function approveWitnessModel(
     await catalog.insertModelAlias({
       modelId: model.id,
       alias: card.rawSlug,
-      kind: "aggregator_slug",
+      kind: "witness_slug",
     });
     const updated = await tx
-      .update(candidateModels)
+      .update(reviewItems)
       .set({
         status: "approved",
         resolvedModelId: model.id,
@@ -102,10 +102,10 @@ export async function approveWitnessModel(
         reviewedAt,
         reviewNote: note,
       })
-      .where(and(eq(candidateModels.id, card.id), eq(candidateModels.status, "pending_review")))
-      .returning({ id: candidateModels.id });
+      .where(and(eq(reviewItems.id, card.id), eq(reviewItems.status, "pending_review")))
+      .returning({ id: reviewItems.id });
     if (updated.length !== 1) {
-      throw new ReviewRefusal(`candidate model ${card.id} is not pending`);
+      throw new ReviewRefusal(`review item ${card.id} is not pending`);
     }
     return { modelId: model.id };
   });
@@ -114,23 +114,23 @@ export async function approveWitnessModel(
 async function loadCard(db: SignalDb, candidateId: number) {
   const rows = await db
     .select({
-      id: candidateModels.id,
-      status: candidateModels.status,
-      labId: candidateModels.labId,
+      id: reviewItems.id,
+      status: reviewItems.status,
+      labId: reviewItems.labId,
       labSlug: labs.slug,
-      rawName: candidateModels.rawName,
-      rawSlug: candidateModels.rawSlug,
+      rawName: reviewItems.rawName,
+      rawSlug: reviewItems.rawSlug,
       sourceType: sources.type,
       sourceUrl: sources.url,
     })
-    .from(candidateModels)
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .innerJoin(labs, eq(labs.id, candidateModels.labId))
-    .where(eq(candidateModels.id, candidateId))
+    .from(reviewItems)
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .innerJoin(labs, eq(labs.id, reviewItems.labId))
+    .where(eq(reviewItems.id, candidateId))
     .limit(1);
   const card = rows[0];
   if (card === undefined) {
-    throw new ReviewRefusal("candidate model was not found");
+    throw new ReviewRefusal("review item was not found");
   }
   return card;
 }

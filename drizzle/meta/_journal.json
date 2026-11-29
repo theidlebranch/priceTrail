@@ -127,6 +127,13 @@
       "when": 1795801065144,
       "tag": "0017_hesitant_marvex",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796000000000,
+      "tag": "0018_glossary_renames",
+      "breakpoints": true
     }
   ]
 }

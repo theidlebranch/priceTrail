@@ -82,7 +82,7 @@ describe.skipIf(databaseUrl.length === 0)("findModelDetail", () => {
       expect(detail).toEqual({
         labName: "Anthropic",
         modelName: "Claude Fable 5.1",
-        deprecatedAt: null,
+        retiredAt: null,
         tokenLimit: null,
         offerings: [
           {
@@ -294,7 +294,7 @@ describe.skipIf(databaseUrl.length === 0)("findModelDetail", () => {
     await withDetail(async (tx) => {
       const planted = await plantModel(tx);
       const published = await plantPublished(tx, planted.offeringId, "10");
-      await plantItemOnSource(tx, planted.offeringId, published.sourceUrl, "flagged", {
+      await plantItemOnSource(tx, planted.offeringId, published.sourceUrl, "needs_review", {
         usdPer1M: "999",
         marker: PARSED_MARKER,
       });
@@ -305,7 +305,7 @@ describe.skipIf(databaseUrl.length === 0)("findModelDetail", () => {
       );
 
       expect(amounts).toEqual(["10"]);
-      expect(detail?.offerings[0]?.reviewStatuses).toEqual(["confirmed", "flagged"]);
+      expect(detail?.offerings[0]?.reviewStatuses).toEqual(["confirmed", "needs_review"]);
       expect(detail?.offerings[0]?.officialSourceUrls).toEqual([published.sourceUrl]);
       const packed = JSON.stringify(detail);
       expect(packed).not.toContain("999");
@@ -341,8 +341,8 @@ describe.skipIf(databaseUrl.length === 0)("findModelDetail", () => {
         tx,
         planted.offeringId,
         `https://example.test/witness/${randomUUID()}`,
-        "aggregator",
-        "flagged",
+        "witness",
+        "needs_review",
         { usdPer1M: "999" },
       );
 
@@ -458,15 +458,15 @@ async function plantPublished(tx: PublishDb, offeringId: number, amount: string)
 
 /** An aggregator row on the same offering. It must not become the evidence link. */
 async function plantWitness(tx: PublishDb, offeringId: number): Promise<void> {
-  await plantItem(tx, offeringId, `https://example.test/witness/${randomUUID()}`, "aggregator");
+  await plantItem(tx, offeringId, `https://example.test/witness/${randomUUID()}`, "witness");
 }
 
 async function plantItem(
   tx: PublishDb,
   offeringId: number,
   url: string,
-  type: "official" | "aggregator",
-  reviewStatus: "ok" | "flagged" | "confirmed" | "rejected" = "confirmed",
+  type: "official" | "witness",
+  reviewStatus: "ok" | "needs_review" | "confirmed" | "rejected" = "confirmed",
   parsedData: unknown = { marker: PARSED_MARKER },
 ): Promise<number> {
   const source = requireInsertedRow(
@@ -530,7 +530,7 @@ async function plantItemOnSource(
   tx: PublishDb,
   offeringId: number,
   sourceUrl: string,
-  reviewStatus: "ok" | "flagged" | "confirmed" | "rejected",
+  reviewStatus: "ok" | "needs_review" | "confirmed" | "rejected",
   parsedData: unknown,
 ): Promise<void> {
   const sourceRows = await tx

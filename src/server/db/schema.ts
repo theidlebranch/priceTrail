@@ -50,7 +50,7 @@ export const models = pgTable(
     // same slug.
     slug: text("slug").notNull(),
     // Empty until the model is retired. timestamptz keeps the clock offset.
-    deprecatedAt: timestamp("deprecated_at", { withTimezone: true }),
+    retiredAt: timestamp("retired_at", { withTimezone: true }),
   },
   (table) => [unique("models_lab_id_slug").on(table.labId, table.slug)],
 );
@@ -66,7 +66,7 @@ export const modelAliasKind = pgEnum("model_alias_kind", [
   "latest_pointer",
   "dated_snapshot",
   "former_name",
-  "aggregator_slug",
+  "witness_slug",
 ]);
 
 export const modelAliases = pgTable("model_aliases", {
@@ -193,7 +193,7 @@ export const priceComponents = pgTable(
 export const sourceType = pgEnum("source_type", [
   "official",
   "wayback",
-  "aggregator",
+  "witness",
   "announcement",
   "changelog_feed",
   "platform_api",
@@ -240,11 +240,11 @@ export const observations = pgTable("observations", {
  * offering cannot appear twice on the same snapshot. A model with no
  * offering is not a row here.
  *
- * review_status defaults to flagged. A forgotten status must not look
+ * review_status defaults to needs_review. A forgotten status must not look
  * ready to publish. Only ok and confirmed may be passed to
  * publishPriceVersion(). This table does not write a price.
  */
-export const reviewStatus = pgEnum("review_status", ["ok", "flagged", "confirmed", "rejected"]);
+export const reviewStatus = pgEnum("review_status", ["ok", "needs_review", "confirmed", "rejected"]);
 
 export const observationItems = pgTable(
   "observation_items",
@@ -257,7 +257,7 @@ export const observationItems = pgTable(
       .notNull()
       .references(() => offerings.id, { onDelete: "restrict" }),
     groundingResult: jsonb("grounding_result"),
-    reviewStatus: reviewStatus("review_status").notNull().default("flagged"),
+    reviewStatus: reviewStatus("review_status").notNull().default("needs_review"),
     reviewedBy: text("reviewed_by"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewNote: text("review_note"),
@@ -385,14 +385,14 @@ export const witnessReads = pgTable(
  * A successful read replaces this source's unresolved rows. A row that
  * already has resolved_at stays. This table does not publish a price.
  */
-export const verificationFlagResolution = pgEnum("verification_flag_resolution", [
+export const witnessDisagreementResolution = pgEnum("witness_disagreement_resolution", [
   "reverified_same",
   "price_updated",
   "human_confirmed",
   "human_rejected",
 ]);
 
-export const verificationFlags = pgTable("verification_flags", {
+export const witnessDisagreements = pgTable("witness_disagreements", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   offeringId: bigint("offering_id", { mode: "number" })
     .notNull()
@@ -402,42 +402,48 @@ export const verificationFlags = pgTable("verification_flags", {
     .references(() => sources.id, { onDelete: "restrict" }),
   dimension: priceDimension("dimension").notNull(),
   detectedAt: timestamp("detected_at", { withTimezone: true }).notNull(),
-  aggregatorValue: text("aggregator_value").notNull(),
+  witnessValue: text("witness_value").notNull(),
   ourValue: text("our_value").notNull(),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-  resolution: verificationFlagResolution("resolution"),
+  resolution: witnessDisagreementResolution("resolution"),
 });
 
 /**
- * A model name a witness saw that we do not track yet, a retirement
- * hint, or a tracked model missing from the pricing page.
- * One row per source, slug, and kind. An approved new-name card can
- * sit beside a later retirement or gone card. A rejected card of that
- * kind does not come back. A rejected new-name card also blocks a
- * retirement card, so Accept cannot create a model the reviewer already
- * refused. A pending new-name card becomes the retirement card when the
- * page note says retired or deprecated. An official pricing-page
- * new-name card can be added and published. Approve on a witness or
- * model-list new name
- * adds the model and does not publish a price. Accept on a retirement
- * or gone card sets deprecated_at and does not publish a price.
+ * A Review item for an Untracked model, a Retirement, or an Absence.
+ * One row per source, slug, and kind. An approved Untracked model can
+ * sit beside a later Retirement or Absence. A rejected row of that
+ * kind does not come back. A rejected Untracked model also blocks a
+ * Retirement, so Accept cannot create a model the reviewer already
+ * refused. A pending Untracked model becomes the Retirement when the
+ * page note says the model is ending. An official pricing-page
+ * Untracked model can be added and published. Approve on a witness or
+ * model-list Untracked model adds the model and does not publish a
+ * price. Accept on a Retirement or Absence sets retired_at and does
+ * not publish a price.
  *
- * kind new_name is a model we do not track. kind retirement is a
- * shutdown date, a deprecated or retired lifecycle, or a pricing-page
- * note that says retired or deprecated. kind gone is a tracked model
- * missing from two good pricing visits. hint is the sentence the
- * review page shows. A new-name card leaves hint empty.
+ * kind untracked_model is a model we do not track. kind retirement is a
+ * shutdown date, a retired lifecycle, or a pricing-page note that the
+ * model is ending. kind absence is a tracked model missing from two
+ * good pricing visits. hint is the sentence the review page shows. An
+ * Untracked model leaves hint empty.
+ *
+ * Price change and Unreadable amount Review items stay on
+ * observation_items, not here.
  */
-export const candidateStatus = pgEnum("candidate_status", [
+export const reviewItemStatus = pgEnum("review_item_status", [
   "pending_review",
   "approved",
   "rejected",
 ]);
 
-export const candidateKind = pgEnum("candidate_kind", ["new_name", "retirement", "gone"]);
+export const reviewItemKind = pgEnum("review_item_kind", [
+  "untracked_model",
+  "retirement",
+  "absence",
+]);
 
-export const candidateModels = pgTable(
-  "candidate_models",
+export const reviewItems = pgTable(
+  "review_items",
   {
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
     labId: bigint("lab_id", { mode: "number" })
@@ -449,8 +455,8 @@ export const candidateModels = pgTable(
       .notNull()
       .references(() => sources.id, { onDelete: "restrict" }),
     firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull(),
-    status: candidateStatus("status").notNull().default("pending_review"),
-    kind: candidateKind("kind").notNull().default("new_name"),
+    status: reviewItemStatus("status").notNull().default("pending_review"),
+    kind: reviewItemKind("kind").notNull().default("untracked_model"),
     hint: text("hint"),
     resolvedModelId: bigint("resolved_model_id", { mode: "number" }).references(() => models.id, {
       onDelete: "restrict",
@@ -460,11 +466,7 @@ export const candidateModels = pgTable(
     reviewNote: text("review_note"),
   },
   (table) => [
-    unique("candidate_models_source_id_raw_slug_kind").on(
-      table.sourceId,
-      table.rawSlug,
-      table.kind,
-    ),
+    unique("review_items_source_id_raw_slug_kind").on(table.sourceId, table.rawSlug, table.kind),
   ],
 );
 
@@ -472,7 +474,7 @@ export const candidateModels = pgTable(
  * The current not-linked and missing list for one witness.
  * A successful read replaces this source's rows. not_linked means we
  * have no match. missing means the previous read matched and this one
- * does not. Neither kind sets deprecated_at.
+ * does not. Neither kind sets retired_at.
  */
 export const modelSignalKind = pgEnum("model_signal_kind", ["not_linked", "missing"]);
 
@@ -497,13 +499,13 @@ export const modelSignals = pgTable(
  *
  * source_id is that official page, not the witness that noticed the
  * disagreement. reason names why the visit was asked for. This step only
- * writes aggregator_disagreement. created_at is when the witness read
+ * writes witness_disagreement. created_at is when the witness read
  * stored the disagreement. processed_at stays blank until that visit is
  * filed. One blank processed_at per source, so two witnesses cannot queue
  * the same page twice before the visit runs. This table does not publish
  * a price.
  */
-export const fetchTriggerReason = pgEnum("fetch_trigger_reason", ["aggregator_disagreement"]);
+export const fetchTriggerReason = pgEnum("fetch_trigger_reason", ["witness_disagreement"]);
 
 export const fetchTriggers = pgTable(
   "fetch_triggers",
@@ -524,12 +526,13 @@ export const fetchTriggers = pgTable(
 );
 
 /**
- * A suggestion from a signed-in visitor.
+/**
+ * A Request from a signed-in Account.
  *
  * kind is lab for this step. A later step can add a page URL as another
  * kind on this same table. lab_name is the name they typed. lab_name_key
  * is that name trimmed and lowercased, so "OpenAI" and " openai " are
- * one pending suggestion. Accepting a row does not insert a lab, a
+ * one pending Request. Accepting a row does not insert a lab, a
  * source, or a schedule. status pending has no reviewer stamp. accepted
  * and declined store the reviewer, the time, and a note. This table
  * does not publish a price.
@@ -545,8 +548,8 @@ export const requests = pgTable(
     kind: requestKind("kind").notNull(),
     labName: text("lab_name").notNull(),
     labNameKey: text("lab_name_key").notNull(),
-    suggestedBy: text("suggested_by").notNull(),
-    suggestedAt: timestamp("suggested_at", { withTimezone: true }).notNull(),
+    requestedBy: text("requested_by").notNull(),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
     status: requestStatus("status").notNull().default("pending"),
     reviewedBy: text("reviewed_by"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
@@ -558,7 +561,7 @@ export const requests = pgTable(
       .where(sql`${table.status} = 'pending'`),
     check(
       "requests_lab_name_key_matches_name",
-      sql`${table.kind} = 'lab' AND length(btrim(${table.labName})) > 0 AND ${table.labNameKey} = lower(btrim(${table.labName})) AND length(btrim(${table.suggestedBy})) > 0`,
+      sql`${table.kind} = 'lab' AND length(btrim(${table.labName})) > 0 AND ${table.labNameKey} = lower(btrim(${table.labName})) AND length(btrim(${table.requestedBy})) > 0`,
     ),
     check(
       "requests_decision_matches_status",

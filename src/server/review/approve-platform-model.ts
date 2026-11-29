@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { reviewerId } from "@/core/auth/review-access";
 import { ReviewRefusal } from "@/core/review/confirm-price";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
-import { candidateModels, labs, sources } from "@/server/db/schema";
+import { reviewItems, labs, sources } from "@/server/db/schema";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { approveWitnessModel, type ApproveWitnessModelResult } from "@/server/review/approve-witness-model";
 import { LITELLM_COST_MAP_URL } from "@/server/sources/litellm-signal";
@@ -15,7 +15,7 @@ import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
  * LiteLLM and OpenRouter still go through approveWitnessModel(), which
  * keeps its own URL check. The three platform_api lists add the model
  * and one global official-api offering, and they do not add an
- * aggregator_slug alias. A retirement card is not approved here.
+ * witness_slug alias. A retirement card is not approved here.
  * A blank note writes nothing. This file does not call
  * publishPriceVersion() and does not call new Date().
  */
@@ -36,7 +36,7 @@ export async function approveNewName(
 ): Promise<ApproveWitnessModelResult> {
   readDecision(input);
   const card = await peekCard(db, input.candidateId);
-  if (card.sourceType === "aggregator" && WITNESS_URLS.has(card.sourceUrl)) {
+  if (card.sourceType === "witness" && WITNESS_URLS.has(card.sourceUrl)) {
     return approveWitnessModel(db, input);
   }
   if (card.sourceType === "platform_api" && isOfficialModelListUrl(card.sourceUrl)) {
@@ -58,9 +58,9 @@ export async function approvePlatformModel(
     await lockCard(tx, candidateId);
     const card = await loadCard(tx, candidateId);
     if (card.status !== "pending_review") {
-      throw new ReviewRefusal(`candidate model ${card.id} is not pending`);
+      throw new ReviewRefusal(`review item ${card.id} is not pending`);
     }
-    if (card.kind !== "new_name") {
+    if (card.kind !== "untracked_model") {
       throw new ReviewRefusal("retirement cards use accept");
     }
     if (card.sourceType !== "platform_api" || !isOfficialModelListUrl(card.sourceUrl)) {
@@ -101,50 +101,50 @@ async function peekCard(db: SignalDb, candidateId: number) {
       sourceType: sources.type,
       sourceUrl: sources.url,
     })
-    .from(candidateModels)
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .where(eq(candidateModels.id, candidateId))
+    .from(reviewItems)
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .where(eq(reviewItems.id, candidateId))
     .limit(1);
   const card = rows[0];
   if (card === undefined) {
-    throw new ReviewRefusal("candidate model was not found");
+    throw new ReviewRefusal("review item was not found");
   }
   return card;
 }
 
 async function lockCard(tx: SignalDb, candidateId: number): Promise<void> {
   const locked = await tx
-    .select({ id: candidateModels.id })
-    .from(candidateModels)
-    .where(eq(candidateModels.id, candidateId))
+    .select({ id: reviewItems.id })
+    .from(reviewItems)
+    .where(eq(reviewItems.id, candidateId))
     .limit(1)
     .for("update");
   if (locked.length === 0) {
-    throw new ReviewRefusal("candidate model was not found");
+    throw new ReviewRefusal("review item was not found");
   }
 }
 
 async function loadCard(db: SignalDb, candidateId: number) {
   const rows = await db
     .select({
-      id: candidateModels.id,
-      status: candidateModels.status,
-      kind: candidateModels.kind,
-      labId: candidateModels.labId,
+      id: reviewItems.id,
+      status: reviewItems.status,
+      kind: reviewItems.kind,
+      labId: reviewItems.labId,
       labSlug: labs.slug,
-      rawName: candidateModels.rawName,
-      rawSlug: candidateModels.rawSlug,
+      rawName: reviewItems.rawName,
+      rawSlug: reviewItems.rawSlug,
       sourceType: sources.type,
       sourceUrl: sources.url,
     })
-    .from(candidateModels)
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .innerJoin(labs, eq(labs.id, candidateModels.labId))
-    .where(eq(candidateModels.id, candidateId))
+    .from(reviewItems)
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .innerJoin(labs, eq(labs.id, reviewItems.labId))
+    .where(eq(reviewItems.id, candidateId))
     .limit(1);
   const card = rows[0];
   if (card === undefined) {
-    throw new ReviewRefusal("candidate model was not found");
+    throw new ReviewRefusal("review item was not found");
   }
   return card;
 }
@@ -158,7 +158,7 @@ async function markApproved(
   note: string,
 ): Promise<void> {
   const updated = await tx
-    .update(candidateModels)
+    .update(reviewItems)
     .set({
       status: "approved",
       resolvedModelId: modelId,
@@ -166,10 +166,10 @@ async function markApproved(
       reviewedAt,
       reviewNote: note,
     })
-    .where(and(eq(candidateModels.id, candidateId), eq(candidateModels.status, "pending_review")))
-    .returning({ id: candidateModels.id });
+    .where(and(eq(reviewItems.id, candidateId), eq(reviewItems.status, "pending_review")))
+    .returning({ id: reviewItems.id });
   if (updated.length !== 1) {
-    throw new ReviewRefusal(`candidate model ${candidateId} is not pending`);
+    throw new ReviewRefusal(`review item ${candidateId} is not pending`);
   }
 }
 

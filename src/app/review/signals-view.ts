@@ -155,12 +155,12 @@ export function toSignalsView(page: LiteLLMSignalPage, copy: WitnessCopy = LITEL
       model: `${row.labName} ${row.modelName}`,
       dimension: dimensionLabel(row.dimension),
       ours: `$${row.ourValue}`,
-      witness: `$${row.aggregatorValue}`,
+      witness: `$${row.witnessValue}`,
       time: stamp(row.detectedAt),
     })),
     emptyDisagreements: emptyFindings(successful, "No prices disagree."),
     candidates: checkedCandidates(page.candidates)
-      .filter((row) => row.kind === "new_name")
+      .filter((row) => row.kind === "untracked_model")
       .map((row) => ({
         id: row.id,
         label: row.rawName === row.rawSlug ? `${row.labName} ${row.rawSlug}` : `${row.rawName} (${row.rawSlug})`,
@@ -247,7 +247,7 @@ function stamp(value: Date): string {
 
 function checkedCandidates(rows: LiteLLMSignalPage["candidates"]): LiteLLMSignalPage["candidates"] {
   for (const row of rows) {
-    if (row.kind !== "new_name" && row.kind !== "retirement") {
+    if (row.kind !== "untracked_model" && row.kind !== "retirement") {
       throw new Error(`candidate kind ${row.kind} is unknown`);
     }
   }

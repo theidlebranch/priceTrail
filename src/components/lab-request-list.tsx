@@ -44,8 +44,8 @@ export function LabRequestList({
           {entries.map((entry) => (
             <li key={entry.id} className="border-b border-border px-4 py-4 last:border-b-0">
               <p className="font-medium text-foreground">{entry.labName}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{entry.suggestedBy}</p>
-              <p className="mt-1 font-mono text-meta text-tertiary-foreground">{entry.suggestedAtText}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{entry.requestedBy}</p>
+              <p className="mt-1 font-mono text-meta text-tertiary-foreground">{entry.requestedAtText}</p>
               <DecideLabRequestForm requestId={entry.id} labName={entry.labName} action={action} />
             </li>
           ))}

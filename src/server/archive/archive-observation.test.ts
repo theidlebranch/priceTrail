@@ -536,7 +536,7 @@ async function expectUnchangedPage(
     .select({ reviewStatus: observationItems.reviewStatus })
     .from(observationItems)
     .where(eq(observationItems.observationId, planted.observationId));
-  expect(items).toEqual([{ reviewStatus: "flagged" }]);
+  expect(items).toEqual([{ reviewStatus: "needs_review" }]);
 }
 
 async function priceCount(tx: EvidenceDb, offeringId: number): Promise<number> {

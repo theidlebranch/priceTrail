@@ -297,7 +297,7 @@ export async function plantSeedPendingExample(
     .select({ id: observationItems.id })
     .from(observationItems)
     .where(
-      and(eq(observationItems.offeringId, offering.id), eq(observationItems.reviewStatus, "flagged")),
+      and(eq(observationItems.offeringId, offering.id), eq(observationItems.reviewStatus, "needs_review")),
     )
     .limit(1);
   if (flagged.length > 0) {
@@ -331,7 +331,7 @@ export async function plantSeedPendingExample(
       .values({
         observationId: observation.id,
         offeringId: offering.id,
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
         reviewNote: "Example pending change for the public banner. Not a published price.",
       })
       .returning(),

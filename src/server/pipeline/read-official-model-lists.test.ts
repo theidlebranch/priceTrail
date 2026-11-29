@@ -19,7 +19,7 @@ import { readOfficialModelLists, type OfficialModelListKeys } from "@/server/pip
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { rejectCandidateModel } from "@/server/review/reject-candidate";
 import {
-  candidateModels,
+  reviewItems,
   modelLimits,
   offerings,
   priceVersions,
@@ -223,7 +223,7 @@ describe.skipIf(databaseUrl.length === 0)("readOfficialModelLists", { timeout: 2
         limitCount: 0,
       });
       expect(await cardBodies(tx)).toEqual([
-        { rawSlug: fresh, kind: "new_name", hint: null, status: "pending_review" },
+        { rawSlug: fresh, kind: "untracked_model", hint: null, status: "pending_review" },
         {
           rawSlug: openai.slug,
           kind: "retirement",
@@ -232,7 +232,7 @@ describe.skipIf(databaseUrl.length === 0)("readOfficialModelLists", { timeout: 2
         },
       ]);
       const detail = await findModelDetail(tx, "openai", mythos.slug);
-      expect(detail?.deprecatedAt).toBeNull();
+      expect(detail?.retiredAt).toBeNull();
       expect(detail?.tokenLimit).toBeNull();
       expect(await priceCount(tx, openai.id)).toBe(0);
     });
@@ -320,7 +320,7 @@ describe.skipIf(databaseUrl.length === 0)("readOfficialModelLists", { timeout: 2
       });
 
       expect(await cardBodies(tx)).toEqual([
-        { rawSlug: slug, kind: "new_name", hint: null, status: "rejected" },
+        { rawSlug: slug, kind: "untracked_model", hint: null, status: "rejected" },
       ]);
     });
   });
@@ -354,7 +354,7 @@ async function clearLists(tx: SignalDb): Promise<void> {
     if (sourceId === undefined) {
       continue;
     }
-    await tx.delete(candidateModels).where(eq(candidateModels.sourceId, sourceId));
+    await tx.delete(reviewItems).where(eq(reviewItems.sourceId, sourceId));
     await tx.delete(witnessReads).where(eq(witnessReads.sourceId, sourceId));
   }
 }
@@ -387,14 +387,14 @@ async function limitsFor(
 async function cards(tx: SignalDb) {
   const rows = await tx
     .select({
-      id: candidateModels.id,
-      rawSlug: candidateModels.rawSlug,
-      kind: candidateModels.kind,
-      hint: candidateModels.hint,
-      status: candidateModels.status,
+      id: reviewItems.id,
+      rawSlug: reviewItems.rawSlug,
+      kind: reviewItems.kind,
+      hint: reviewItems.hint,
+      status: reviewItems.status,
     })
-    .from(candidateModels)
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
+    .from(reviewItems)
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
     .where(inArray(sources.url, [...OFFICIAL_MODEL_LIST_URLS]));
   return rows.sort((left, right) => left.rawSlug.localeCompare(right.rawSlug));
 }

@@ -84,7 +84,7 @@ describe.skipIf(databaseUrl.length === 0)("catalog repository", () => {
         slug,
       });
 
-      expect(inserted.deprecatedAt).toBeNull();
+      expect(inserted.retiredAt).toBeNull();
       expect(await catalog.findModelByLabAndSlug(lab.id, slug)).toEqual(inserted);
     });
   });
@@ -127,7 +127,7 @@ describe.skipIf(databaseUrl.length === 0)("catalog repository", () => {
       const inserted = await catalog.insertModelAlias({
         modelId: model.id,
         alias,
-        kind: "aggregator_slug",
+        kind: "witness_slug",
       });
 
       expect(await catalog.findModelAlias(alias)).toEqual(inserted);
@@ -143,7 +143,7 @@ describe.skipIf(databaseUrl.length === 0)("catalog repository", () => {
         slug: uniqueSlug("model"),
       });
       const alias = uniqueSlug("alias");
-      await catalog.insertModelAlias({ modelId: model.id, alias, kind: "aggregator_slug" });
+      await catalog.insertModelAlias({ modelId: model.id, alias, kind: "witness_slug" });
       await expectSqlState(
         () =>
           catalog.insertModelAlias({
@@ -236,14 +236,14 @@ describe.skipIf(databaseUrl.length === 0)("catalog repository", () => {
           labSlug: earlierLab.slug,
           name: "Alpha Model",
           slug: earlierModel.slug,
-          deprecatedAt: null,
+          retiredAt: null,
         },
         {
           labName: "Zulu List Lab",
           labSlug: laterLab.slug,
           name: "Zulu Model",
           slug: laterModel.slug,
-          deprecatedAt: null,
+          retiredAt: null,
         },
       ]);
     });

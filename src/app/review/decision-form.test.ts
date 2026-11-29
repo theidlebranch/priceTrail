@@ -52,12 +52,12 @@ describe("refusedReview", () => {
   it("returns the typed note with the refusal", () => {
     expect(
       refusedReview(
-        "an earlier flagged item is still waiting",
+        "an earlier needs_review item is still waiting",
         form({ decision: "confirm", itemId: "4", note: "Checked the table." }),
       ),
     ).toEqual({
       ok: false,
-      message: "an earlier flagged item is still waiting",
+      message: "an earlier needs_review item is still waiting",
       note: "Checked the table.",
     });
   });

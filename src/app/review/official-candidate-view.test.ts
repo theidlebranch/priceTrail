@@ -13,7 +13,7 @@ function detail(overrides: Partial<OfficialCandidateDetailRow> = {}): OfficialCa
   return {
     id: 4,
     status: "pending_review",
-    kind: "new_name",
+    kind: "untracked_model",
     hint: null,
     labName: "Anthropic",
     modelName: "Claude Haiku 4.5",
@@ -45,7 +45,7 @@ describe("toOfficialCandidateEntries", () => {
         {
           id: 4,
           status: "pending_review",
-          kind: "new_name",
+          kind: "untracked_model",
           labName: "Anthropic",
           modelName: "Claude Haiku 4.5",
           sourceUrl: "https://example.test/pricing",
@@ -55,7 +55,7 @@ describe("toOfficialCandidateEntries", () => {
     ).toEqual([
       {
         href: "/review/candidates/4",
-        kind: "new_name",
+        kind: "untracked_model",
         labName: "Anthropic",
         modelName: "Claude Haiku 4.5",
         sourceUrl: "https://example.test/pricing",
@@ -70,7 +70,7 @@ describe("toOfficialCandidateEntries", () => {
         {
           id: 4,
           status: "approved",
-          kind: "new_name",
+          kind: "untracked_model",
           labName: "Anthropic",
           modelName: "Claude Haiku 4.5",
           sourceUrl: "https://example.test/pricing",
@@ -114,7 +114,7 @@ describe("toOfficialCandidateDetail", () => {
     const later = new Date("2026-11-20T00:00:00.000Z");
     const view = toOfficialCandidateDetail(
       detail({
-        kind: "gone",
+        kind: "absence",
         hint: "Missing from two good pricing visits.",
         fetchedAt: later,
       }),

@@ -120,7 +120,7 @@ export async function listFollows(db: FollowDb, accountId: string): Promise<List
       followedAt: follows.followedAt,
       modelName: models.name,
       modelSlug: models.slug,
-      deprecatedAt: models.deprecatedAt,
+      retiredAt: models.retiredAt,
       modelLabName: modelLab.name,
       modelLabSlug: modelLab.slug,
       labName: labs.name,
@@ -151,7 +151,7 @@ export async function listFollows(db: FollowDb, accountId: string): Promise<List
         modelSlug: row.modelSlug,
         labName: row.modelLabName,
         labSlug: row.modelLabSlug,
-        retired: row.deprecatedAt !== null,
+        retired: row.retiredAt !== null,
       };
     }
     if (row.labName === null || row.labSlug === null) {

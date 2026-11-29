@@ -45,7 +45,7 @@ export type WitnessDisagreement = {
   modelId: number;
   dimension: PriceDimension;
   ourValue: string;
-  aggregatorValue: string;
+  witnessValue: string;
 };
 
 export type WitnessNewModel = {
@@ -192,7 +192,7 @@ function compareOpenPrice(
         modelId: model.modelId,
         dimension,
         ourValue,
-        aggregatorValue: witnessAmount,
+        witnessValue: witnessAmount,
       });
     }
   }

@@ -117,7 +117,7 @@ export async function requeueGoogleOfferingsWithoutPrice(
         .values({
           observationId: observation.id,
           offeringId,
-          reviewStatus: "flagged",
+          reviewStatus: "needs_review",
         })
         .returning({ id: observationItems.id }),
       "insert requeued observation item",
@@ -149,7 +149,7 @@ async function hasFlaggedItem(db: PublishDb, offeringId: number): Promise<boolea
     .where(
       and(
         eq(observationItems.offeringId, offeringId),
-        eq(observationItems.reviewStatus, "flagged"),
+        eq(observationItems.reviewStatus, "needs_review"),
       ),
     )
     .limit(1);

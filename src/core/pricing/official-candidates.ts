@@ -43,14 +43,14 @@ const GONE_HINT = "Missing from two good pricing visits.";
 export type StoredOfficialCard = {
   id: number;
   rawSlug: string;
-  kind: "new_name" | "retirement" | "gone";
+  kind: "untracked_model" | "retirement" | "absence";
   status: "pending_review" | "approved" | "rejected";
 };
 
 export type PlannedCandidateInsert = {
   rawName: string;
   rawSlug: string;
-  kind: "new_name" | "retirement" | "gone";
+  kind: "untracked_model" | "retirement" | "absence";
   hint: string | null;
 };
 
@@ -98,7 +98,7 @@ export function pricingRetirementCards(input: {
  * visit that includes the model ends the streak. Two misses in a row,
  * with bad visits allowed between them, open one card.
  */
-export function goneModelCards(input: {
+export function absenceModelCards(input: {
   visits: readonly PricingVisit[];
   tracked: readonly { slug: string; name: string }[];
   existingCandidateSlugs: readonly string[];
@@ -146,7 +146,7 @@ export function planOfficialCandidateChanges(input: {
   const conversions = pendingRetirementConversions(input.stored, retirements);
   const converting = new Set(conversions.map((card) => card.rawSlug));
   const gone = input.goodVisit
-    ? goneModelCards({
+    ? absenceModelCards({
         visits: input.visits,
         tracked: input.tracked,
         existingCandidateSlugs: goneBlockedSlugs(input.stored),
@@ -158,7 +158,7 @@ export function planOfficialCandidateChanges(input: {
       ...newNames.map((card) => ({
         rawName: card.modelName,
         rawSlug: card.modelSlug,
-        kind: "new_name" as const,
+        kind: "untracked_model" as const,
         hint: null,
       })),
       ...retirements
@@ -172,7 +172,7 @@ export function planOfficialCandidateChanges(input: {
       ...gone.map((card) => ({
         rawName: card.modelName,
         rawSlug: card.modelSlug,
-        kind: "gone" as const,
+        kind: "absence" as const,
         hint: card.hint,
       })),
     ],
@@ -185,7 +185,7 @@ function retirementBlockedSlugs(stored: readonly StoredOfficialCard[]): string[]
     stored
       .filter(
         (card) =>
-          card.kind === "retirement" || (card.kind === "new_name" && card.status === "rejected"),
+          card.kind === "retirement" || (card.kind === "untracked_model" && card.status === "rejected"),
       )
       .map((card) => card.rawSlug),
   );
@@ -193,7 +193,7 @@ function retirementBlockedSlugs(stored: readonly StoredOfficialCard[]): string[]
 
 function goneBlockedSlugs(stored: readonly StoredOfficialCard[]): string[] {
   return uniqueSlugs(
-    stored.filter((card) => card.kind === "gone").map((card) => card.rawSlug),
+    stored.filter((card) => card.kind === "absence").map((card) => card.rawSlug),
   );
 }
 
@@ -203,7 +203,7 @@ function pendingRetirementConversions(
 ): PlannedRetirementConversion[] {
   const pendingBySlug = new Map<string, StoredOfficialCard>();
   for (const card of stored) {
-    if (card.kind === "new_name" && card.status === "pending_review") {
+    if (card.kind === "untracked_model" && card.status === "pending_review") {
       pendingBySlug.set(card.rawSlug, card);
     }
   }

@@ -18,7 +18,7 @@ const SLACK_TEXT_LIMIT = 40_000;
 const SUMMARY_LABELS: Record<SiteAlertEvent["kind"], string> = {
   new_model: "Untracked models",
   retirement: "Possible retirements",
-  gone: "Absences",
+  absence: "Absences",
   parser_suspect: "Unreadable pricing pages",
   price_published: "Published prices",
 };

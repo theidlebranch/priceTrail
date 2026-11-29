@@ -103,7 +103,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
       expect(items).toHaveLength(1);
       expect(items[0]).toMatchObject({
         offeringId: planted.offeringId,
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
         groundingResult: null,
         reviewedBy: null,
         reviewedAt: null,
@@ -211,7 +211,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         .select({ reviewStatus: observationItems.reviewStatus })
         .from(observationItems)
         .where(eq(observationItems.observationId, filed.observationId ?? 0));
-      expect(items).toEqual([{ reviewStatus: "flagged" }]);
+      expect(items).toEqual([{ reviewStatus: "needs_review" }]);
       expect(await priceCount(tx, planted.offeringId)).toBe(0);
     });
   });
@@ -294,7 +294,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         })
         .from(observationItems)
         .where(eq(observationItems.observationId, filed.observationId ?? 0));
-      expect(items).toEqual([{ reviewStatus: "flagged", reviewedBy: null }]);
+      expect(items).toEqual([{ reviewStatus: "needs_review", reviewedBy: null }]);
       expect(await priceCount(tx, planted.offeringId)).toBe(1);
     });
   });
@@ -385,7 +385,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         })
         .from(observationItems)
         .where(eq(observationItems.observationId, second.observationId ?? 0));
-      expect(items).toEqual([{ reviewStatus: "flagged", reviewedBy: null }]);
+      expect(items).toEqual([{ reviewStatus: "needs_review", reviewedBy: null }]);
       expect(await priceCount(tx, planted.offeringId)).toBe(1);
     });
   });

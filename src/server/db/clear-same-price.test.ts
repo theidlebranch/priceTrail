@@ -62,8 +62,8 @@ describe.skipIf(databaseUrl.length === 0)("clearSamePriceFlags", () => {
         modelSlug: planted.changedSlug,
         observationId: planted.laterObservationId,
       });
-      expect(await statusFor(tx, planted.sameItemId)).toBe("flagged");
-      expect(await statusFor(tx, planted.changedItemId)).toBe("flagged");
+      expect(await statusFor(tx, planted.sameItemId)).toBe("needs_review");
+      expect(await statusFor(tx, planted.changedItemId)).toBe("needs_review");
 
       const after = await clearSamePriceFlags(tx);
 
@@ -75,7 +75,7 @@ describe.skipIf(databaseUrl.length === 0)("clearSamePriceFlags", () => {
         reviewedAt: LATER,
         reviewNote: SAME_PRICE_NOTE,
       });
-      expect(await statusFor(tx, planted.changedItemId)).toBe("flagged");
+      expect(await statusFor(tx, planted.changedItemId)).toBe("needs_review");
       expect(await priceCount(tx, planted.sameOfferingId)).toBe(1);
       expect(await priceCount(tx, planted.changedOfferingId)).toBe(1);
     });
@@ -93,13 +93,13 @@ describe.skipIf(databaseUrl.length === 0)("clearSamePriceFlags", () => {
         modelSlug: planted.modelSlug,
         observationId: planted.observationId,
       });
-      expect(await statusFor(tx, planted.itemId)).toBe("flagged");
+      expect(await statusFor(tx, planted.itemId)).toBe("needs_review");
 
       const after = await clearSamePriceFlags(tx);
 
       expect(after.clear.map((item) => item.id)).not.toContain(planted.itemId);
       expect(after.keep.map((item) => item.id)).toContain(planted.itemId);
-      expect(await statusFor(tx, planted.itemId)).toBe("flagged");
+      expect(await statusFor(tx, planted.itemId)).toBe("needs_review");
       expect(await priceCount(tx, planted.offeringId)).toBe(1);
     });
   });
@@ -222,7 +222,7 @@ async function insertItem(tx: EvidenceDb, observationId: number, offeringId: num
       .values({
         observationId,
         offeringId,
-        reviewStatus: "flagged",
+        reviewStatus: "needs_review",
       })
       .returning({ id: observationItems.id }),
     "insert observation item",

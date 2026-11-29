@@ -278,7 +278,7 @@ describe("respondToSchedule", () => {
         kind: "parser_suspect" as const,
         note: "0 matching tables",
         cards: [
-          { kind: "new_name" as const, modelName: "Claude Example", modelSlug: "claude-example" },
+          { kind: "untracked_model" as const, modelName: "Claude Example", modelSlug: "claude-example" },
           { kind: "retirement" as const, modelName: "Old Model", modelSlug: "old-model" },
         ],
       }),
@@ -309,7 +309,7 @@ describe("respondToSchedule", () => {
         kind: "parser_suspect" as const,
         note: "0 matching tables",
         cards: [
-          { kind: "new_name" as const, modelName: "Claude Example", modelSlug: "claude-example" },
+          { kind: "untracked_model" as const, modelName: "Claude Example", modelSlug: "claude-example" },
           { kind: "retirement" as const, modelName: "Old Model", modelSlug: "old-model" },
         ],
       }),
@@ -340,7 +340,7 @@ describe("respondToSchedule", () => {
       },
       runVisit: async () => ({
         kind: "unchanged" as const,
-        cards: [{ kind: "gone" as const, modelName: "Missing Model", modelSlug: "missing-model" }],
+        cards: [{ kind: "absence" as const, modelName: "Missing Model", modelSlug: "missing-model" }],
       }),
     });
 

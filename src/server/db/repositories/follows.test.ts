@@ -122,7 +122,7 @@ describe.skipIf(databaseUrl.length === 0)("follows", () => {
   it("keeps a retired model on the list and hides another account", async () => {
     await withRollback(async (tx) => {
       const planted = await plantCatalog(tx);
-      await tx.update(models).set({ deprecatedAt: WHEN }).where(eq(models.id, planted.modelId));
+      await tx.update(models).set({ retiredAt: WHEN }).where(eq(models.id, planted.modelId));
       await followTarget(tx, {
         accountId: ACCOUNT,
         kind: "model",

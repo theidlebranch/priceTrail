@@ -16,7 +16,7 @@ export type ModelListRow = {
   labSlug: string;
   name: string;
   slug: string;
-  deprecatedAt: Date | null;
+  retiredAt: Date | null;
 };
 
 export type ModelListEntry = {
@@ -31,7 +31,7 @@ export function toModelListEntries(rows: readonly ModelListRow[]): ModelListEntr
     labName: row.labName,
     modelName: row.name,
     href: modelHref(row.labSlug, row.slug),
-    retired: row.deprecatedAt !== null,
+    retired: row.retiredAt !== null,
   }));
 
   const seen = new Set<string>();

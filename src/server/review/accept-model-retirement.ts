@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { reviewerId } from "@/core/auth/review-access";
 import { ReviewRefusal } from "@/core/review/confirm-price";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
-import { candidateModels, labs, models, sources } from "@/server/db/schema";
+import { reviewItems, labs, models, sources } from "@/server/db/schema";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { isOfficialModelListUrl } from "@/server/sources/official-model-list";
 
@@ -10,7 +10,7 @@ import { isOfficialModelListUrl } from "@/server/sources/official-model-list";
  * Accept a retirement hint or a gone card.
  *
  * The card, and the model when a retirement is not tracked yet, share
- * one transaction. Accept sets deprecated_at to the review time passed
+ * one transaction. Accept sets retired_at to the review time passed
  * in. A retirement from a model list or a pricing page creates one
  * global official-api offering when the model is new. A gone card only
  * stamps a model we already track. Reject is a separate function and
@@ -39,26 +39,26 @@ export async function acceptModelRetirement(
 
   return db.transaction(async (tx) => {
     const locked = await tx
-      .select({ id: candidateModels.id })
-      .from(candidateModels)
-      .where(eq(candidateModels.id, candidateId))
+      .select({ id: reviewItems.id })
+      .from(reviewItems)
+      .where(eq(reviewItems.id, candidateId))
       .limit(1)
       .for("update");
     if (locked.length === 0) {
-      throw new ReviewRefusal("candidate model was not found");
+      throw new ReviewRefusal("review item was not found");
     }
 
     const card = await loadCard(tx, candidateId);
     if (card.status !== "pending_review") {
-      throw new ReviewRefusal(`candidate model ${card.id} is not pending`);
+      throw new ReviewRefusal(`review item ${card.id} is not pending`);
     }
-    if (card.kind !== "retirement" && card.kind !== "gone") {
-      throw new ReviewRefusal("new-name cards are not accepted here");
+    if (card.kind !== "retirement" && card.kind !== "absence") {
+      throw new ReviewRefusal("Untracked model rows are not accepted here");
     }
     const pricingPage = card.sourceType === "official";
     const modelList = card.sourceType === "platform_api" && isOfficialModelListUrl(card.sourceUrl);
-    if (card.kind === "gone" && !pricingPage) {
-      throw new ReviewRefusal("gone cards come from an official pricing page");
+    if (card.kind === "absence" && !pricingPage) {
+      throw new ReviewRefusal("Absence rows come from an official pricing page");
     }
     if (card.kind === "retirement" && !pricingPage && !modelList) {
       throw new ReviewRefusal("source url is not an official model list or pricing page");
@@ -70,16 +70,16 @@ export async function acceptModelRetirement(
 
     const catalog = createCatalogRepository(tx);
     const existing = await catalog.findModelByLabAndSlug(card.labId, card.rawSlug);
-    if (card.kind === "gone" && existing === null) {
-      throw new ReviewRefusal("gone model is not tracked");
+    if (card.kind === "absence" && existing === null) {
+      throw new ReviewRefusal("Absence model is not tracked");
     }
     const modelId = existing?.id ?? (await createRetiredModel(tx, card, reviewedAt)).id;
     if (existing !== null) {
-      await tx.update(models).set({ deprecatedAt: reviewedAt }).where(eq(models.id, existing.id));
+      await tx.update(models).set({ retiredAt: reviewedAt }).where(eq(models.id, existing.id));
     }
 
     const updated = await tx
-      .update(candidateModels)
+      .update(reviewItems)
       .set({
         status: "approved",
         resolvedModelId: modelId,
@@ -87,10 +87,10 @@ export async function acceptModelRetirement(
         reviewedAt,
         reviewNote: note,
       })
-      .where(and(eq(candidateModels.id, card.id), eq(candidateModels.status, "pending_review")))
-      .returning({ id: candidateModels.id });
+      .where(and(eq(reviewItems.id, card.id), eq(reviewItems.status, "pending_review")))
+      .returning({ id: reviewItems.id });
     if (updated.length !== 1) {
-      throw new ReviewRefusal(`candidate model ${card.id} is not pending`);
+      throw new ReviewRefusal(`review item ${card.id} is not pending`);
     }
     return { modelId };
   });
@@ -115,31 +115,31 @@ async function createRetiredModel(
     modelId: model.id,
     platform: "official-api",
   });
-  await tx.update(models).set({ deprecatedAt: reviewedAt }).where(eq(models.id, model.id));
+  await tx.update(models).set({ retiredAt: reviewedAt }).where(eq(models.id, model.id));
   return model;
 }
 
 async function loadCard(db: SignalDb, candidateId: number) {
   const rows = await db
     .select({
-      id: candidateModels.id,
-      status: candidateModels.status,
-      kind: candidateModels.kind,
-      labId: candidateModels.labId,
+      id: reviewItems.id,
+      status: reviewItems.status,
+      kind: reviewItems.kind,
+      labId: reviewItems.labId,
       labSlug: labs.slug,
-      rawName: candidateModels.rawName,
-      rawSlug: candidateModels.rawSlug,
+      rawName: reviewItems.rawName,
+      rawSlug: reviewItems.rawSlug,
       sourceType: sources.type,
       sourceUrl: sources.url,
     })
-    .from(candidateModels)
-    .innerJoin(sources, eq(sources.id, candidateModels.sourceId))
-    .innerJoin(labs, eq(labs.id, candidateModels.labId))
-    .where(eq(candidateModels.id, candidateId))
+    .from(reviewItems)
+    .innerJoin(sources, eq(sources.id, reviewItems.sourceId))
+    .innerJoin(labs, eq(labs.id, reviewItems.labId))
+    .where(eq(reviewItems.id, candidateId))
     .limit(1);
   const card = rows[0];
   if (card === undefined) {
-    throw new ReviewRefusal("candidate model was not found");
+    throw new ReviewRefusal("review item was not found");
   }
   return card;
 }

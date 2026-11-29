@@ -25,11 +25,11 @@ describe("syncOfficialCandidates", () => {
     const inserts: unknown[][] = [];
     // Execute real Drizzle query builders against canned database responses.
     const db = drizzle(async (query, params) => {
-      if (query.startsWith('update "candidate_models"')) {
+      if (query.startsWith('update "review_items"')) {
         // The reviewed card no longer matches the pending status seen by SELECT.
         return { rows: params.includes("Already Reviewed") ? [] : [[1]] };
       }
-      if (query.startsWith('insert into "candidate_models"')) {
+      if (query.startsWith('insert into "review_items"')) {
         inserts.push(params);
         return { rows: [] };
       }
@@ -38,10 +38,10 @@ describe("syncOfficialCandidates", () => {
       }
       if (query.includes('from "labs"')) return { rows: [[3]] };
       if (query.includes('from "models"')) return { rows: [] };
-      if (query.includes('from "candidate_models"')) {
+      if (query.includes('from "review_items"')) {
         return { rows: [
-          [1, "converted", "new_name", "pending_review"],
-          [2, "already-reviewed", "new_name", "pending_review"],
+          [1, "converted", "untracked_model", "pending_review"],
+          [2, "already-reviewed", "untracked_model", "pending_review"],
         ] };
       }
       if (query.includes('from "fetch_log"')) {
@@ -55,8 +55,8 @@ describe("syncOfficialCandidates", () => {
       sourceId: 4, labSlug: "anthropic",
     })).resolves.toEqual([
       { kind: "retirement", modelName: "Converted", modelSlug: "converted" },
-      ...(withInsert ? [{ kind: "new_name", modelName: "New Model", modelSlug: "new-model" }] : []),
+      ...(withInsert ? [{ kind: "untracked_model", modelName: "New Model", modelSlug: "new-model" }] : []),
     ]);
-    expect(inserts).toEqual(withInsert ? [expect.arrayContaining(["new-model", "new_name"])] : []);
+    expect(inserts).toEqual(withInsert ? [expect.arrayContaining(["new-model", "untracked_model"])] : []);
   });
 });

@@ -313,7 +313,7 @@ async function insertTrigger(tx: EvidenceDb, url: string, createdAt: Date): Prom
       .insert(fetchTriggers)
       .values({
         sourceId: source.id,
-        reason: "aggregator_disagreement",
+        reason: "witness_disagreement",
         createdAt,
       })
       .returning({ id: fetchTriggers.id }),

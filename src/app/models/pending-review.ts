@@ -9,7 +9,7 @@
  * This function does not read a price. The banner is only a yes or no.
  */
 
-const REVIEW_STATUSES = ["ok", "flagged", "confirmed", "rejected"] as const;
+const REVIEW_STATUSES = ["ok", "needs_review", "confirmed", "rejected"] as const;
 
 export function changeUnderReview(statuses: readonly string[]): boolean {
   for (const status of statuses) {
@@ -18,7 +18,7 @@ export function changeUnderReview(statuses: readonly string[]): boolean {
     }
   }
 
-  return statuses.some((status) => status === "flagged");
+  return statuses.some((status) => status === "needs_review");
 }
 
 function isReviewStatus(status: string): boolean {

@@ -21,18 +21,18 @@ describe("ReviewDecisionFields", () => {
       _previous: DecideReviewFormState,
       formData: FormData,
     ): Promise<DecideReviewFormState> {
-      return refusedReview("an earlier flagged item is still waiting", formData);
+      return refusedReview("an earlier needs_review item is still waiting", formData);
     }
 
     render(<ReviewDecisionFields itemId={4} action={refuse} />);
     fireEvent.change(noteBox(), { target: { value: "Checked the table." } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    expect(await screen.findByText("an earlier flagged item is still waiting")).toBeTruthy();
+    expect(await screen.findByText("an earlier needs_review item is still waiting")).toBeTruthy();
     expect(noteBox().value).toBe("Checked the table.");
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(await screen.findByText("an earlier flagged item is still waiting")).toBeTruthy();
+    expect(await screen.findByText("an earlier needs_review item is still waiting")).toBeTruthy();
     expect(noteBox().value).toBe("Checked the table.");
   });
 });

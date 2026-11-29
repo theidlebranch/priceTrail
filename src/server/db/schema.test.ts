@@ -3,9 +3,9 @@ import { getTableConfig, type PgColumn } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import {
   archiveStatus,
-  candidateKind,
-  candidateModels,
-  candidateStatus,
+  reviewItemKind,
+  reviewItems,
+  reviewItemStatus,
   fetchOutcome,
   fetchLog,
   fetchTriggerReason,
@@ -30,8 +30,8 @@ import {
   reviewStatus,
   sourceType,
   sources,
-  verificationFlagResolution,
-  verificationFlags,
+  witnessDisagreementResolution,
+  witnessDisagreements,
   witnessReadOutcome,
   witnessReads,
 } from "@/server/db/schema";
@@ -91,7 +91,7 @@ describe("identity tables", () => {
       "lab_id",
       "name",
       "slug",
-      "deprecated_at",
+      "retired_at",
     ]);
 
     const id = column(config.columns, "id");
@@ -107,9 +107,9 @@ describe("identity tables", () => {
     expect(column(config.columns, "slug").notNull).toBe(true);
     expect(column(config.columns, "slug").isUnique).toBe(false);
 
-    const deprecatedAt = column(config.columns, "deprecated_at");
-    expect(deprecatedAt.notNull).toBe(false);
-    expect(deprecatedAt.getSQLType()).toBe("timestamp with time zone");
+    const retiredAt = column(config.columns, "retired_at");
+    expect(retiredAt.notNull).toBe(false);
+    expect(retiredAt.getSQLType()).toBe("timestamp with time zone");
 
     expect(config.uniqueConstraints).toHaveLength(1);
     expect(config.uniqueConstraints[0]?.columns.map((entry) => entry.name)).toEqual([
@@ -150,7 +150,7 @@ describe("identity tables", () => {
       "latest_pointer",
       "dated_snapshot",
       "former_name",
-      "aggregator_slug",
+      "witness_slug",
     ]);
     expect(modelAliasKind.enumName).toBe("model_alias_kind");
     expect(modelAliasKind.enumValues).toEqual(kind.enumValues);
@@ -383,7 +383,7 @@ describe("evidence tables", () => {
     expect(type.enumValues).toEqual([
       "official",
       "wayback",
-      "aggregator",
+      "witness",
       "announcement",
       "changelog_feed",
       "platform_api",
@@ -481,8 +481,8 @@ describe("evidence tables", () => {
 
     const status = column(config.columns, "review_status");
     expect(status.notNull).toBe(true);
-    expect(status.default).toBe("flagged");
-    expect(status.enumValues).toEqual(["ok", "flagged", "confirmed", "rejected"]);
+    expect(status.default).toBe("needs_review");
+    expect(status.enumValues).toEqual(["ok", "needs_review", "confirmed", "rejected"]);
     expect(reviewStatus.enumName).toBe("review_status");
     expect(reviewStatus.enumValues).toEqual(status.enumValues);
 
@@ -611,16 +611,16 @@ describe("witness tables", () => {
   });
 
   it("defines a disagreement as one dimension on one offering", () => {
-    const config = getTableConfig(verificationFlags);
-    expect(config.name).toBe("verification_flags");
+    const config = getTableConfig(witnessDisagreements);
+    expect(config.name).toBe("witness_disagreements");
     expect(column(config.columns, "dimension").enumValues).toEqual(priceDimension.enumValues);
-    expect(verificationFlagResolution.enumValues).toEqual([
+    expect(witnessDisagreementResolution.enumValues).toEqual([
       "reverified_same",
       "price_updated",
       "human_confirmed",
       "human_rejected",
     ]);
-    expect(column(config.columns, "aggregator_value").notNull).toBe(true);
+    expect(column(config.columns, "witness_value").notNull).toBe(true);
     expect(column(config.columns, "our_value").notNull).toBe(true);
     expect(column(config.columns, "resolved_at").notNull).toBe(false);
     expect(foreignKeyTo(config, "offering_id").onDelete).toBe("restrict");
@@ -628,15 +628,15 @@ describe("witness tables", () => {
   });
 
   it("keeps one candidate row per source, slug, and kind", () => {
-    const config = getTableConfig(candidateModels);
-    expect(config.name).toBe("candidate_models");
-    expect(candidateStatus.enumValues).toEqual(["pending_review", "approved", "rejected"]);
-    expect(candidateKind.enumValues).toEqual(["new_name", "retirement", "gone"]);
+    const config = getTableConfig(reviewItems);
+    expect(config.name).toBe("review_items");
+    expect(reviewItemStatus.enumValues).toEqual(["pending_review", "approved", "rejected"]);
+    expect(reviewItemKind.enumValues).toEqual(["untracked_model", "retirement", "absence"]);
     expect(column(config.columns, "status").default).toBe("pending_review");
-    expect(column(config.columns, "kind").default).toBe("new_name");
+    expect(column(config.columns, "kind").default).toBe("untracked_model");
     expect(column(config.columns, "hint").notNull).toBe(false);
     expect(column(config.columns, "resolved_model_id").notNull).toBe(false);
-    expect(config.uniqueConstraints[0]?.name).toBe("candidate_models_source_id_raw_slug_kind");
+    expect(config.uniqueConstraints[0]?.name).toBe("review_items_source_id_raw_slug_kind");
     expect(config.uniqueConstraints[0]?.columns.map((entry) => entry.name)).toEqual([
       "source_id",
       "raw_slug",
@@ -666,8 +666,8 @@ describe("witness tables", () => {
       "created_at",
       "processed_at",
     ]);
-    expect(fetchTriggerReason.enumValues).toEqual(["aggregator_disagreement"]);
-    expect(column(config.columns, "reason").enumValues).toEqual(["aggregator_disagreement"]);
+    expect(fetchTriggerReason.enumValues).toEqual(["witness_disagreement"]);
+    expect(column(config.columns, "reason").enumValues).toEqual(["witness_disagreement"]);
     expect(column(config.columns, "created_at").notNull).toBe(true);
     expect(column(config.columns, "processed_at").notNull).toBe(false);
     expect(foreignKeyTo(config, "source_id").onDelete).toBe("restrict");
@@ -696,8 +696,8 @@ describe("requests", () => {
       "kind",
       "lab_name",
       "lab_name_key",
-      "suggested_by",
-      "suggested_at",
+      "requested_by",
+      "requested_at",
       "status",
       "reviewed_by",
       "reviewed_at",

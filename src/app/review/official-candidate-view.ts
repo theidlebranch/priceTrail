@@ -14,7 +14,7 @@ import { componentsForConfirm, ReviewRefusal, type ConfirmPriceComponent } from 
  * open a database and does not call new Date().
  */
 
-export type OfficialCandidateKind = "new_name" | "retirement" | "gone";
+export type OfficialCandidateKind = "untracked_model" | "retirement" | "absence";
 
 export type OfficialCandidateListRow = {
   id: number;
@@ -120,8 +120,8 @@ export function toOfficialCandidateDetail(
   }
 
   const kind = readKind(row.kind);
-  const quoted = kind === "new_name" ? quotePrices(row, reviewedAt) : acceptQuote(row);
-  const shownAt = kind === "new_name" ? row.fetchedAt : row.firstSeenAt;
+  const quoted = kind === "untracked_model" ? quotePrices(row, reviewedAt) : acceptQuote(row);
+  const shownAt = kind === "untracked_model" ? row.fetchedAt : row.firstSeenAt;
   return {
     modelName: row.modelName,
     labName: row.labName,
@@ -130,14 +130,14 @@ export function toOfficialCandidateDetail(
     fetchedAtText:
       shownAt === null
         ? null
-        : formatReviewTimestamp(shownAt, kind === "new_name" ? "fetchedAt" : "firstSeenAt"),
+        : formatReviewTimestamp(shownAt, kind === "untracked_model" ? "fetchedAt" : "firstSeenAt"),
     statusText: statusText(row.status, kind),
     prices: quoted.prices,
     refusal: quoted.refusal,
     scheduleText: quoted.schedule ? SCHEDULE_TEXT : null,
     canDecide: row.status === "pending_review",
     candidateId,
-    decision: kind === "new_name" ? "publish" : "accept",
+    decision: kind === "untracked_model" ? "publish" : "accept",
     decisionText: decisionText(kind),
     hint: quoted.hint,
   };
@@ -246,20 +246,20 @@ function statusText(
   if (status === "pending_review") {
     return "Waiting for review.";
   }
-  if (status === "approved" && kind === "new_name") {
+  if (status === "approved" && kind === "untracked_model") {
     return "This model was added and its price was published.";
   }
   if (status === "approved") {
     return "A reviewer accepted this retirement.";
   }
-  if (kind === "new_name") {
+  if (kind === "untracked_model") {
     return "A reviewer rejected this name.";
   }
   return "A reviewer rejected this retirement.";
 }
 
 function decisionText(kind: OfficialCandidateKind): string {
-  if (kind === "new_name") {
+  if (kind === "untracked_model") {
     return "Add and publish adds this model and publishes this price. Reject leaves it off the catalog.";
   }
   if (kind === "retirement") {
@@ -269,7 +269,7 @@ function decisionText(kind: OfficialCandidateKind): string {
 }
 
 function readKind(kind: string): OfficialCandidateKind {
-  if (kind === "new_name" || kind === "retirement" || kind === "gone") {
+  if (kind === "untracked_model" || kind === "retirement" || kind === "absence") {
     return kind;
   }
   throw new Error(`candidate kind ${kind} is unknown`);

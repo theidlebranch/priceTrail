@@ -171,7 +171,7 @@ export function toModelDetailView(read: ModelDetailRead, asOf: Date): ModelDetai
   return {
     labName: read.labName,
     modelName: read.modelName,
-    retired: read.deprecatedAt !== null,
+    retired: read.retiredAt !== null,
     versionCount: changes?.versionCount ?? 0,
     sinceDay: changes?.sinceDay ?? null,
     headlines: shown === null || changes === null ? [] : headlinesFor(shown, changes.latest),

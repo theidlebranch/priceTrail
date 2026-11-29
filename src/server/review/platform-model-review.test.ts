@@ -20,7 +20,7 @@ import { approvePlatformModel, approveNewName } from "@/server/review/approve-pl
 import { approveWitnessModel } from "@/server/review/approve-witness-model";
 import { rejectCandidateModel } from "@/server/review/reject-candidate";
 import {
-  candidateModels,
+  reviewItems,
   modelAliases,
   models,
   offerings,
@@ -75,13 +75,13 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
   it("approves a new name with an offering and no alias or price", async () => {
     await withRollback(async (tx) => {
       const slug = uniqueSlug("listed");
-      const planted = await plantCard(tx, { rawSlug: slug, kind: "new_name" });
+      const planted = await plantCard(tx, { rawSlug: slug, kind: "untracked_model" });
 
       const result = await approveNewName(tx, decision(planted.candidateId, "Add the official id."));
 
       const model = await tx.select().from(models).where(eq(models.id, result.modelId));
       expect(model).toEqual([
-        expect.objectContaining({ labId: planted.labId, slug, deprecatedAt: null }),
+        expect.objectContaining({ labId: planted.labId, slug, retiredAt: null }),
       ]);
       const offering = await tx.select().from(offerings).where(eq(offerings.modelId, result.modelId));
       expect(offering).toEqual([expect.objectContaining({ platform: "official-api", region: "global" })]);
@@ -93,12 +93,12 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
 
   it("refuses a model-list card from the witness approve, and a witness card from the list approve", async () => {
     await withRollback(async (tx) => {
-      const listed = await plantCard(tx, { rawSlug: uniqueSlug("listed"), kind: "new_name" });
+      const listed = await plantCard(tx, { rawSlug: uniqueSlug("listed"), kind: "untracked_model" });
       const witness = await plantCard(tx, {
         rawSlug: uniqueSlug("witness"),
-        kind: "new_name",
+        kind: "untracked_model",
         sourceUrl: LITELLM_COST_MAP_URL,
-        sourceType: "aggregator",
+        sourceType: "witness",
       });
 
       await expect(approveWitnessModel(tx, decision(listed.candidateId, "No."))).rejects.toThrow(
@@ -112,7 +112,7 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
     });
   });
 
-  it("accepts a retirement by setting deprecated_at to the review time", async () => {
+  it("accepts a retirement by setting retired_at to the review time", async () => {
     await withRollback(async (tx) => {
       const slug = uniqueSlug("retire");
       const model = await plantModel(tx, slug);
@@ -122,15 +122,15 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
 
       expect(result.modelId).toBe(model.id);
       const row = await tx.select().from(models).where(eq(models.id, model.id));
-      expect(row[0]?.deprecatedAt?.getTime()).toBe(REVIEWED_AT.getTime());
+      expect(row[0]?.retiredAt?.getTime()).toBe(REVIEWED_AT.getTime());
       expect(await pricesFor(tx, model.id)).toEqual([]);
       expect(await cardStatus(tx, planted.candidateId)).toBe("approved");
 
       await expect(acceptModelRetirement(tx, decision(planted.candidateId, "Again."))).rejects.toThrow(
         /not pending/,
       );
-      const again = await tx.select({ deprecatedAt: models.deprecatedAt }).from(models).where(eq(models.id, model.id));
-      expect(again[0]?.deprecatedAt?.getTime()).toBe(REVIEWED_AT.getTime());
+      const again = await tx.select({ retiredAt: models.retiredAt }).from(models).where(eq(models.id, model.id));
+      expect(again[0]?.retiredAt?.getTime()).toBe(REVIEWED_AT.getTime());
     });
   });
 
@@ -148,7 +148,7 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
 
       const model = await tx.select().from(models).where(eq(models.id, result.modelId));
       expect(model[0]).toMatchObject({ slug, name: "Claude Old" });
-      expect(model[0]?.deprecatedAt?.getTime()).toBe(REVIEWED_AT.getTime());
+      expect(model[0]?.retiredAt?.getTime()).toBe(REVIEWED_AT.getTime());
       const offering = await tx.select().from(offerings).where(eq(offerings.modelId, result.modelId));
       expect(offering).toEqual([expect.objectContaining({ platform: "official-api", region: "global" })]);
       expect(await tx.select().from(modelAliases).where(eq(modelAliases.modelId, result.modelId))).toEqual([]);
@@ -172,18 +172,18 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
 
       const model = await tx.select().from(models).where(eq(models.id, result.modelId));
       expect(model[0]?.slug).toBe(slug);
-      expect(model[0]?.deprecatedAt?.getTime()).toBe(REVIEWED_AT.getTime());
+      expect(model[0]?.retiredAt?.getTime()).toBe(REVIEWED_AT.getTime());
       expect(await pricesFor(tx, result.modelId)).toEqual([]);
     });
   });
 
   it("accepts a gone card by retiring the tracked model and does not publish", async () => {
     await withRollback(async (tx) => {
-      const slug = uniqueSlug("gone");
+      const slug = uniqueSlug("absence");
       const model = await plantModel(tx, slug);
       const planted = await plantCard(tx, {
         rawSlug: slug,
-        kind: "gone",
+        kind: "absence",
         hint: "Missing from two good pricing visits.",
         sourceUrl: `https://example.test/pricing/${slug}`,
         sourceType: "official",
@@ -192,8 +192,8 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
       const result = await acceptModelRetirement(tx, decision(planted.candidateId, "It left the page."));
 
       expect(result.modelId).toBe(model.id);
-      const row = await tx.select({ deprecatedAt: models.deprecatedAt }).from(models).where(eq(models.id, model.id));
-      expect(row[0]?.deprecatedAt?.getTime()).toBe(REVIEWED_AT.getTime());
+      const row = await tx.select({ retiredAt: models.retiredAt }).from(models).where(eq(models.id, model.id));
+      expect(row[0]?.retiredAt?.getTime()).toBe(REVIEWED_AT.getTime());
       expect(await pricesFor(tx, model.id)).toEqual([]);
     });
   });
@@ -203,7 +203,7 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
       const slug = uniqueSlug("gone-missing");
       const planted = await plantCard(tx, {
         rawSlug: slug,
-        kind: "gone",
+        kind: "absence",
         hint: "Missing from two good pricing visits.",
         sourceUrl: `https://example.test/pricing/${slug}`,
         sourceType: "official",
@@ -224,8 +224,8 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
 
       await rejectCandidateModel(tx, decision(planted.candidateId, "Still current."));
 
-      const row = await tx.select({ deprecatedAt: models.deprecatedAt }).from(models).where(eq(models.id, model.id));
-      expect(row[0]?.deprecatedAt).toBeNull();
+      const row = await tx.select({ retiredAt: models.retiredAt }).from(models).where(eq(models.id, model.id));
+      expect(row[0]?.retiredAt).toBeNull();
       expect(await cardStatus(tx, planted.candidateId)).toBe("rejected");
     });
   });
@@ -283,11 +283,11 @@ async function plantCard(
   tx: SignalDb,
   input: {
     rawSlug: string;
-    kind: "new_name" | "retirement" | "gone";
+    kind: "untracked_model" | "retirement" | "absence";
     hint?: string;
     rawName?: string;
     sourceUrl?: string;
-    sourceType?: "platform_api" | "aggregator" | "official";
+    sourceType?: "platform_api" | "witness" | "official";
   },
 ) {
   const catalog = createCatalogRepository(tx);
@@ -308,7 +308,7 @@ async function plantCard(
   }
   const card = requireInsertedRow(
     await tx
-      .insert(candidateModels)
+      .insert(reviewItems)
       .values({
         labId: lab.id,
         rawName: input.rawName ?? "Listed model",
@@ -318,7 +318,7 @@ async function plantCard(
         kind: input.kind,
         hint: input.hint ?? null,
       })
-      .returning({ id: candidateModels.id }),
+      .returning({ id: reviewItems.id }),
     "candidate",
   );
   return { labId: lab.id, candidateId: card.id };
@@ -334,9 +334,9 @@ async function pricesFor(tx: SignalDb, modelId: number) {
 
 async function cardStatus(tx: SignalDb, candidateId: number) {
   const rows = await tx
-    .select({ status: candidateModels.status })
-    .from(candidateModels)
-    .where(eq(candidateModels.id, candidateId));
+    .select({ status: reviewItems.status })
+    .from(reviewItems)
+    .where(eq(reviewItems.id, candidateId));
   return rows[0]?.status;
 }
 

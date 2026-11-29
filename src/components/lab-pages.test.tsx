@@ -59,8 +59,8 @@ describe("LabRequestList", () => {
           {
             id: 4,
             labName: "Mistral",
-            suggestedBy: "google:123",
-            suggestedAtText: "Nov 22 · 15:04 UTC",
+            requestedBy: "google:123",
+            requestedAtText: "Nov 22 · 15:04 UTC",
             statusLabel: "Waiting for a reviewer.",
             reviewNote: null,
           },
@@ -93,8 +93,8 @@ describe("ContributionList", () => {
           {
             id: 4,
             labName: "Mistral",
-            suggestedBy: "google:123",
-            suggestedAtText: "Nov 22 · 15:04 UTC",
+            requestedBy: "google:123",
+            requestedAtText: "Nov 22 · 15:04 UTC",
             statusLabel: "Accepted. This lab is not tracked yet.",
             reviewNote: "Worth a parser later.",
           },

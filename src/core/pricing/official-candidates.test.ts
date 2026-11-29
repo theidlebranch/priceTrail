@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedPrice } from "@/core/pricing/shape";
 import {
-  goneModelCards,
+  absenceModelCards,
   officialCandidateCards,
   planOfficialCandidateChanges,
   pricingRetirementCards,
@@ -145,16 +145,16 @@ describe("pricingRetirementCards", () => {
   });
 });
 
-describe("goneModelCards", () => {
+describe("absenceModelCards", () => {
   const tracked = [{ slug: "claude-fable-5.1", name: "Claude Fable 5.1" }];
 
   it("waits for a second good miss", () => {
-    const once = goneModelCards({
+    const once = absenceModelCards({
       visits: [{ outcome: "changed", presentSlugs: [] }],
       tracked,
       existingCandidateSlugs: [],
     });
-    const twice = goneModelCards({
+    const twice = absenceModelCards({
       visits: [
         { outcome: "unchanged", presentSlugs: [] },
         { outcome: "changed", presentSlugs: [] },
@@ -174,7 +174,7 @@ describe("goneModelCards", () => {
   });
 
   it("lets a bad visit sit between two misses without resetting them", () => {
-    const cards = goneModelCards({
+    const cards = absenceModelCards({
       visits: [
         { outcome: "changed", presentSlugs: ["other"] },
         { outcome: "parser_suspect", presentSlugs: ["claude-fable-5.1"] },
@@ -189,7 +189,7 @@ describe("goneModelCards", () => {
   });
 
   it("starts the count again when a good visit includes the model", () => {
-    const cards = goneModelCards({
+    const cards = absenceModelCards({
       visits: [
         { outcome: "changed", presentSlugs: [] },
         { outcome: "changed", presentSlugs: ["claude-fable-5.1"] },
@@ -203,7 +203,7 @@ describe("goneModelCards", () => {
   });
 
   it("does not open a card that already exists", () => {
-    const cards = goneModelCards({
+    const cards = absenceModelCards({
       visits: [
         { outcome: "unchanged", presentSlugs: [] },
         { outcome: "changed", presentSlugs: [] },
@@ -226,7 +226,7 @@ describe("planOfficialCandidateChanges", () => {
     return {
       id: 7,
       rawSlug: "claude-haiku-4.5",
-      kind: "new_name",
+      kind: "untracked_model",
       status: "approved",
       ...overrides,
     };
@@ -265,13 +265,13 @@ describe("planOfficialCandidateChanges", () => {
       {
         rawName: "Claude Other",
         rawSlug: "claude-other",
-        kind: "new_name",
+        kind: "untracked_model",
         hint: null,
       },
       {
         rawName: "Claude Haiku 4.5",
         rawSlug: "claude-haiku-4.5",
-        kind: "gone",
+        kind: "absence",
         hint: "Missing from two good pricing visits.",
       },
     ]);
@@ -332,7 +332,7 @@ describe("planOfficialCandidateChanges", () => {
       goodVisit: true,
       stored: [
         stored({ id: 1, kind: "retirement", status: "rejected" }),
-        stored({ id: 2, kind: "gone", status: "rejected" }),
+        stored({ id: 2, kind: "absence", status: "rejected" }),
       ],
     });
 
@@ -340,7 +340,7 @@ describe("planOfficialCandidateChanges", () => {
       {
         rawName: "Claude Other",
         rawSlug: "claude-other",
-        kind: "new_name",
+        kind: "untracked_model",
         hint: null,
       },
     ]);

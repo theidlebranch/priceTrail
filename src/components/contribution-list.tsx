@@ -35,7 +35,7 @@ export function ContributionList({
             <li key={entry.id} className="border-b border-border px-4 py-4 last:border-b-0">
               <p className="font-medium text-foreground">{entry.labName}</p>
               <p className="mt-1 text-sm text-muted-foreground">{entry.statusLabel}</p>
-              <p className="mt-1 font-mono text-meta text-tertiary-foreground">{entry.suggestedAtText}</p>
+              <p className="mt-1 font-mono text-meta text-tertiary-foreground">{entry.requestedAtText}</p>
               {entry.reviewNote === null ? null : (
                 <p className="mt-2 text-sm text-foreground">{entry.reviewNote}</p>
               )}
