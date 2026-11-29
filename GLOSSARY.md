@@ -55,3 +55,53 @@ _Avoid_: Status, visit status, check result, witness outcome
 **Unreadable amount**:
 A **Review item** for a saved official page where an expected amount cannot be read as a number. This is not the same thing as a fetch or parser failure.
 _Avoid_: Parser failure, suspect parse, broken fetch, no price
+
+### Pricing data
+
+**Lab**:
+A company that releases models. A **Lab** is not a sales channel, and it is not a source page.
+_Avoid_: Provider, vendor
+
+**Model**:
+One model identity from one **Lab**. A **Model** can have more than one **Alias** and more than one **Offering**.
+_Avoid_: SKU, listing
+
+**Alias**:
+A different name that still points to the same **Model**.
+_Avoid_: Variant, sibling model
+
+**Offering**:
+One way a **Model** is sold. One model sold through two channels is two offerings and one model.
+_Avoid_: Provider, endpoint
+
+**Price version**:
+One published price period for one **Offering**.
+_Avoid_: Price point, record row
+
+**Price history**:
+The ordered set of published, non-retracted **Price version** periods for one **Offering**.
+_Avoid_: Timeline row set, audit chain
+
+**Open price version**:
+The current **Price version** for an **Offering**. It is not retracted.
+_Avoid_: Live row, active record
+
+**Closed price version**:
+An earlier **Price version** that is no longer current.
+_Avoid_: Stale row, old snapshot
+
+**Price component**:
+One amount line inside a **Price version**, such as input, output, or cache pricing.
+_Avoid_: Column, field
+
+**Announced**:
+Price timing where a source names the start day.
+_Avoid_: Effective in system, inferred start
+
+**Observed**:
+Price timing where we first see the new amount and only know it changed on or before that day.
+_Avoid_: Exact change day, announced
+
+**Retracted price version**:
+A published **Price version** later marked wrong and replaced. This is not a normal price change, and it is left out of public history.
+_Avoid_: Edited row, overwritten price
