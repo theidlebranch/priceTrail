@@ -122,6 +122,46 @@ export type SourceObservationRef = {
   archiveStatus: string;
 };
 
+/**
+ * Sources for one signals tab only, each with its newest 24 witness reads.
+ * Used by /review/signals. It does not load pricing pages or the other tab.
+ */
+export async function listSignalSourceHealth(
+  db: SourceHealthDb,
+  urls: readonly string[],
+): Promise<SourceHealthRow[]> {
+  if (urls.length === 0) {
+    return [];
+  }
+  if (new Set(urls).size !== urls.length) {
+    throw new Error("signal urls repeat a url");
+  }
+  const rows = await db
+    .select({
+      id: sources.id,
+      url: sources.url,
+      type: sources.type,
+      active: sources.active,
+      lastCheckedAt: sources.lastCheckedAt,
+    })
+    .from(sources)
+    .where(inArray(sources.url, [...urls]))
+    .orderBy(asc(sources.url));
+
+  const skeleton: SourceHealthRow[] = rows.map((row) => ({
+    id: row.id,
+    url: row.url,
+    type: row.type,
+    active: row.active,
+    lastCheckedAt: row.lastCheckedAt,
+    checks: [],
+    latestSnapshot: null,
+    latestChangeAt: null,
+  }));
+
+  return attachWitnessChecks(db, skeleton);
+}
+
 export async function listSourceHealth(db: SourceHealthDb): Promise<SourceHealthRow[]> {
   // One row per source. The inner limit keeps the newest 24, then json_agg
   // folds them so the list does not run a query per source.

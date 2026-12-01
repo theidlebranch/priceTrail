@@ -24,8 +24,8 @@ export function SourcesBoard({ view }: { view: SourceBoardView }) {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Sources</h1>
         <p className="mt-2 max-w-2xl text-sm leading-snug text-muted-foreground">
-          Official pricing pages and lab model lists are read every 6 hours. Pricing pages are
-          parsed and archived on Wayback. A warning here never publishes a price.
+          Official pricing pages are checked every 6 hours, parsed, and archived on Wayback. A
+          warning here never publishes a price. Model lists and witnesses live under Signals.
         </p>
         <div className="mt-2">
           <Link

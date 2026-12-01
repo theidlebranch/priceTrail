@@ -86,6 +86,19 @@ export type GroupedCheck =
   | { kind: "single"; check: HealthCheck; isFirstCheck: boolean }
   | { kind: "group"; checks: HealthCheck[]; isFirstCheck: boolean };
 
+export type WitnessReadForGrouping = {
+  id: number;
+  fetchedAt: Date;
+  outcome: "ok" | "fetch_error" | "parse_error";
+  note: string;
+  agreedCount: number | null;
+  notComparedCount: number | null;
+};
+
+export type GroupedWitnessRead =
+  | { kind: "single"; check: WitnessReadForGrouping; isFirstRead: boolean }
+  | { kind: "group"; checks: WitnessReadForGrouping[]; isFirstRead: boolean };
+
 export type ArchiveAnomalyInput = {
   observationId: number | null;
   archiveUrl: string | null;
@@ -332,6 +345,38 @@ export function groupChecks(
 }
 
 /**
+ * Newest first. Reads group while outcome, note, and both stored counts
+ * stay the same. A successful read with different counts stays its own row.
+ */
+export function groupWitnessReads(
+  reads: readonly WitnessReadForGrouping[],
+  firstReadId: number | null,
+): GroupedWitnessRead[] {
+  const grouped: GroupedWitnessRead[] = [];
+  let index = 0;
+  while (index < reads.length) {
+    const start = reads[index];
+    if (start === undefined) {
+      break;
+    }
+    let end = index + 1;
+    while (end < reads.length && sameWitnessRun(start, reads[end])) {
+      end += 1;
+    }
+    const run = reads.slice(index, end);
+    const isFirstRead = run.some((check) => check.id === firstReadId);
+    const only = run[0];
+    if (run.length === 1 && only !== undefined) {
+      grouped.push({ kind: "single", check: only, isFirstRead });
+    } else {
+      grouped.push({ kind: "group", checks: run, isFirstRead });
+    }
+    index = end;
+  }
+  return grouped;
+}
+
+/**
  * Chips for a shared Wayback URL, and for a capture timestamp more than
  * one hour older than the check. A missing URL is not a shared capture.
  * A URL without /web/YYYYMMDDhhmmss/ gets no time warning. Exactly one
@@ -485,6 +530,21 @@ function describeStrip(slots: readonly StripSlot[]): string {
     }
   }
   return `${counts.unchanged} unchanged, ${counts.changed} changed, ${counts.witness_ok} read held, ${counts.parser_suspect} parser failed, ${counts.fetch_error} download failed, ${counts.empty} empty`;
+}
+
+function sameWitnessRun(
+  anchor: WitnessReadForGrouping,
+  next: WitnessReadForGrouping | undefined,
+): boolean {
+  if (next === undefined) {
+    return false;
+  }
+  return (
+    next.outcome === anchor.outcome &&
+    next.note.trim() === anchor.note.trim() &&
+    next.agreedCount === anchor.agreedCount &&
+    next.notComparedCount === anchor.notComparedCount
+  );
 }
 
 function sameRun(anchor: HealthCheck, next: HealthCheck | undefined): boolean {

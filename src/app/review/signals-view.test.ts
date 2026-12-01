@@ -294,6 +294,8 @@ describe("toSignalBoardView", () => {
   });
 });
 
+const NOW = new Date("2026-11-13T17:00:00.000Z");
+
 describe("toSignalHistory", () => {
   it("keeps a failed run on the list and shows the stored counts for a good run", () => {
     const view = toSignalHistory(
@@ -303,22 +305,41 @@ describe("toSignalHistory", () => {
       ],
       3,
       null,
+      null,
+      NOW,
     );
 
     expect(view.empty).toBeNull();
     expect(view.olderHref).toBeNull();
     expect(view.rows[0]).toMatchObject({
+      kind: "single",
       status: "Could not download",
       note: "download failed",
       counts: null,
       failed: true,
     });
     expect(view.rows[1]).toMatchObject({
+      kind: "single",
       status: "Read held",
       counts: "2 agree, 1 not compared",
       failed: false,
     });
     expect(JSON.stringify(view)).not.toMatch(/wayback|archive/i);
+  });
+
+  it("groups two reads with the same outcome and counts", () => {
+    const view = toSignalHistory(
+      [
+        read({ id: 2, outcome: "ok", agreedCount: 1, notComparedCount: 0, fetchedAt: GOOD }),
+        read({ id: 1, outcome: "ok", agreedCount: 1, notComparedCount: 0, fetchedAt: new Date("2026-11-13T15:00:00.000Z") }),
+      ],
+      3,
+      null,
+      1,
+      NOW,
+    );
+    expect(view.rows).toHaveLength(1);
+    expect(view.rows[0]).toMatchObject({ kind: "group", count: 2, firstRead: true });
   });
 
   it("links to the older page from the last row on a full page", () => {
@@ -330,7 +351,7 @@ describe("toSignalHistory", () => {
       }),
     );
     rows[rows.length - 1] = read({ id: 1, fetchedAt: oldest });
-    const view = toSignalHistory(rows, 6, null);
+    const view = toSignalHistory(rows, 6, null, null, NOW);
 
     expect(view.olderHref).toBe(
       `/review/signals/6?before=${encodeURIComponent(oldest.toISOString())}&beforeId=1`,
@@ -338,18 +359,14 @@ describe("toSignalHistory", () => {
   });
 
   it("says there is nothing older when the next page is empty", () => {
-    const view = toSignalHistory([], 6, { fetchedAt: GOOD, id: 1 });
+    const view = toSignalHistory([], 6, { fetchedAt: GOOD, id: 1 }, null, NOW);
     expect(view.empty).toBe("No older reads.");
     expect(view.olderHref).toBeNull();
   });
 
   it("throws when a successful row has no counts", () => {
     expect(() =>
-      toSignalHistory(
-        [read({ agreedCount: null, notComparedCount: null })],
-        3,
-        null,
-      ),
+      toSignalHistory([read({ agreedCount: null, notComparedCount: null })], 3, null, null, NOW),
     ).toThrow(/missing its counts/);
   });
 });

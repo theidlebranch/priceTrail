@@ -1,4 +1,4 @@
-import { formatUtcCompact } from "@/core/source-health";
+import { formatUtcCompact, groupWitnessReads, relativeTime, type GroupedWitnessRead } from "@/core/source-health";
 import {
   SIGNAL_JOB_URLS,
   WITNESS_READ_PAGE_SIZE,
@@ -234,7 +234,7 @@ function emptyFindings(
   return successful === null ? "Findings are unavailable until a read succeeds." : whenHealthy;
 }
 
-function tally(count: number, one: string, many: string): string {
+export function tally(count: number, one: string, many: string): string {
   if (!Number.isInteger(count) || count < 0) {
     throw new Error("witness count is not a whole number");
   }
@@ -300,17 +300,50 @@ export type SignalBoardView = {
   entries: SignalBoardEntry[];
 };
 
-export type SignalHistoryRow = {
+const GROUP_PREVIEW = 20;
+
+export type SignalHistoryCheckView = {
   id: number;
   time: string;
-  status: string;
-  note: string | null;
-  counts: string | null;
-  failed: boolean;
 };
 
+export type SignalHistoryTimed = {
+  short: string;
+  relative: string;
+  dateTime: string;
+};
+
+export type SignalHistoryRowView =
+  | {
+      kind: "single";
+      id: number;
+      time: string;
+      status: string;
+      note: string | null;
+      counts: string | null;
+      failed: boolean;
+      tone: "unchanged" | "warn" | "error";
+      firstRead: boolean;
+    }
+  | {
+      kind: "group";
+      id: number;
+      status: string;
+      note: string | null;
+      counts: string | null;
+      failed: boolean;
+      tone: "unchanged" | "warn" | "error";
+      count: number;
+      from: SignalHistoryTimed;
+      to: SignalHistoryTimed & { relative: string };
+      firstRead: boolean;
+      shown: SignalHistoryCheckView[];
+      hidden: SignalHistoryCheckView[];
+      showMoreLabel: string;
+    };
+
 export type SignalHistoryView = {
-  rows: SignalHistoryRow[];
+  rows: SignalHistoryRowView[];
   olderHref: string | null;
   empty: string | null;
 };
@@ -347,6 +380,8 @@ export function toSignalHistory(
   rows: readonly WitnessReadRow[],
   sourceId: number,
   cursor: WitnessReadCursor | null,
+  firstReadId: number | null,
+  now: Date,
 ): SignalHistoryView {
   if (!Number.isSafeInteger(sourceId) || sourceId < 1) {
     throw new Error("signal id is not a whole number");
@@ -355,8 +390,9 @@ export function toSignalHistory(
     throw new Error("a signal history page keeps at most 50 reads");
   }
   const oldest = rows[rows.length - 1];
+  const grouped = groupWitnessReads(rows, firstReadId);
   return {
-    rows: rows.map(toHistoryRow),
+    rows: grouped.map((row) => toGroupedHistoryRow(row, now)),
     olderHref:
       rows.length === WITNESS_READ_PAGE_SIZE && oldest !== undefined
         ? `/review/signals/${sourceId}?before=${encodeURIComponent(oldest.fetchedAt.toISOString())}&beforeId=${oldest.id}`
@@ -424,14 +460,57 @@ function boardCounts(job: SignalJobRow): {
   };
 }
 
-function toHistoryRow(row: WitnessReadRow): SignalHistoryRow {
+function toGroupedHistoryRow(row: GroupedWitnessRead, now: Date): SignalHistoryRowView {
+  if (row.kind === "single") {
+    return singleHistoryRow(row.check, row.isFirstRead);
+  }
+  const newest = row.checks[0];
+  const oldest = row.checks[row.checks.length - 1];
+  if (newest === undefined || oldest === undefined) {
+    throw new Error("a history group needs a read");
+  }
+  const fields = historyFields(newest);
+  const preview = row.checks.slice(0, GROUP_PREVIEW).map(historyCheckTime);
+  const rest = row.checks.slice(GROUP_PREVIEW).map(historyCheckTime);
+  return {
+    kind: "group",
+    id: newest.id,
+    ...fields,
+    count: row.checks.length,
+    from: historyTimed(oldest.fetchedAt, now),
+    to: { ...historyTimed(newest.fetchedAt, now), relative: relativeTime(newest.fetchedAt, now) },
+    firstRead: row.isFirstRead,
+    shown: preview,
+    hidden: rest,
+    showMoreLabel: "Show more",
+  };
+}
+
+function singleHistoryRow(
+  row: WitnessReadRow,
+  firstRead: boolean,
+): Extract<SignalHistoryRowView, { kind: "single" }> {
+  return {
+    kind: "single",
+    id: row.id,
+    ...historyFields(row),
+    time: stamp(row.fetchedAt),
+    firstRead,
+  };
+}
+
+function historyFields(row: WitnessReadRow): {
+  status: string;
+  note: string | null;
+  counts: string | null;
+  failed: boolean;
+  tone: "unchanged" | "warn" | "error";
+} {
   const failed = row.outcome !== "ok";
   if (failed && row.note.trim() === "") {
     throw new Error("a filed check was stored without a note");
   }
   return {
-    id: row.id,
-    time: stamp(row.fetchedAt),
     status: readStatus(row.outcome),
     note: row.note.trim() === "" ? null : row.note.trim(),
     counts:
@@ -439,7 +518,34 @@ function toHistoryRow(row: WitnessReadRow): SignalHistoryRow {
         ? `${tally(readHistoryCount(row.agreedCount), "agrees", "agree")}, ${tally(readHistoryCount(row.notComparedCount), "not compared", "not compared")}`
         : null,
     failed,
+    tone: witnessTone(row.outcome),
   };
+}
+
+function witnessTone(outcome: WitnessReadRow["outcome"]): "unchanged" | "warn" | "error" {
+  if (outcome === "ok") {
+    return "unchanged";
+  }
+  if (outcome === "parse_error") {
+    return "warn";
+  }
+  if (outcome === "fetch_error") {
+    return "error";
+  }
+  throw new Error(`witness outcome ${outcome} is unknown`);
+}
+
+function historyTimed(value: Date, now: Date): SignalHistoryTimed {
+  const compact = formatUtcCompact(value);
+  return {
+    short: `${compact.short} UTC`,
+    relative: relativeTime(value, now),
+    dateTime: value.toISOString(),
+  };
+}
+
+function historyCheckTime(check: WitnessReadRow): SignalHistoryCheckView {
+  return { id: check.id, time: stamp(check.fetchedAt) };
 }
 
 function readHistoryCount(value: number | null): number {

@@ -57,7 +57,7 @@ async function SourceHealthLoader({
   const { db, close } = createDb(databaseUrl);
 
   try {
-    const rows = await listSourceHealth(db);
+    const rows = (await listSourceHealth(db)).filter((row) => row.type === "official");
     const now = new Date();
     return <SourcesBoard view={toSourceBoardView(rows, officialSourceUrls(), parseBoardFilter(status), now)} />;
   } finally {

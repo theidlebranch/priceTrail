@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ReviewHistorySkeleton } from "@/components/page-skeletons";
@@ -14,6 +15,7 @@ import {
   readSourceHealthStats,
 } from "@/server/db/repositories/source-health";
 import { parseDatabaseEnv } from "@/server/env";
+import { sourceUsesWitnessReads } from "@/server/sources/official-model-list";
 
 export const metadata: Metadata = {
   title: "Source history · PriceTrail",
@@ -70,6 +72,12 @@ async function SourceHistoryLoader({
     const source = await findSource(db, sourceId);
     if (source === null) {
       throw new Error("source disappeared before the page could read it");
+    }
+    if (sourceUsesWitnessReads(source.type, source.url)) {
+      redirect(`/review/signals/${sourceId}`);
+    }
+    if (source.type !== "official") {
+      throw new Error(`source type ${source.type} is not a pricing page`);
     }
     const now = new Date();
     const [stats, recent, page, observations] = await Promise.all([

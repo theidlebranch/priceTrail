@@ -4,6 +4,7 @@ import {
   findArchiveAnomalies,
   formatUtcCompact,
   groupChecks,
+  groupWitnessReads,
   relativeTime,
   type HealthCheck,
   type HealthSnapshot,
@@ -398,6 +399,22 @@ describe("groupChecks", () => {
     expect(groupChecks([check({ id: 4 })], 4)).toEqual([
       { kind: "single", check: check({ id: 4 }), isFirstCheck: true },
     ]);
+  });
+});
+
+describe("groupWitnessReads", () => {
+  it("splits a run when stored counts change", () => {
+    const later = new Date("2026-11-07T12:00:00.000Z");
+    const earlier = new Date("2026-11-07T06:00:00.000Z");
+    const rows = groupWitnessReads(
+      [
+        { id: 2, fetchedAt: later, outcome: "ok", note: "", agreedCount: 2, notComparedCount: 0 },
+        { id: 1, fetchedAt: earlier, outcome: "ok", note: "", agreedCount: 1, notComparedCount: 0 },
+      ],
+      1,
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.kind === "single")).toBe(true);
   });
 });
 

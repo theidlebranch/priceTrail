@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { toSignalDetailShell } from "@/app/review/signal-health";
 import { parseHistoryCursor, parseSourceId } from "@/app/review/source-health";
 import { toSignalHistory, toSignalsView, witnessCopyForUrl } from "@/app/review/signals-view";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
@@ -12,7 +13,13 @@ import {
   findSignalPage,
   findSignalSource,
   listWitnessReadPage,
+  type LiteLLMSignalPage,
 } from "@/server/db/repositories/litellm-signals";
+import {
+  findSource,
+  listRecentSourceChecks,
+  readSourceHealthStats,
+} from "@/server/db/repositories/source-health";
 import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
@@ -20,16 +27,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * params and searchParams are Promises in this Next.js version. They are
- * awaited inside Suspense, not in this component.
- *
- * An id that is not a whole number throws before the database opens.
- * A missing signal is an HTTP 404 from src/proxy.ts, after the reviewer
- * is allowed in. If that row is gone by the time this loader reads it,
- * the read failed and this function throws.
- *
- * connection() runs before the database client opens. There is no
- * "use cache". This page only reads. It does not call publishPriceVersion().
+ * One model list or witness. params and searchParams are Promises in this
+ * Next.js version. connection() runs before the database opens.
+ * This page only reads. It does not call publishPriceVersion().
  */
 export default function SignalHistoryPage({
   params,
@@ -39,7 +39,7 @@ export default function SignalHistoryPage({
   searchParams: Promise<{ before?: string | string[]; beforeId?: string | string[] }>;
 }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <Suspense fallback={<WitnessHistorySkeleton />}>
         <SignalHistoryLoader params={params} searchParams={searchParams} />
       </Suspense>
@@ -66,22 +66,41 @@ async function SignalHistoryLoader({
   const { db, close } = createDb(databaseUrl);
 
   try {
-    const source = await findSignalSource(db, sourceId);
+    const listed = await findSignalSource(db, sourceId);
+    if (listed === null) {
+      throw new Error("signal disappeared before the page could read it");
+    }
+    const source = await findSource(db, sourceId);
     if (source === null) {
       throw new Error("signal disappeared before the page could read it");
     }
-    const [findings, history] = await Promise.all([
-      findSignalPage(db, source.url),
-      listWitnessReadPage(db, source.id, cursor),
+    const now = new Date();
+    const [findingsPage, history, stats, recent] = await Promise.all([
+      findSignalPage(db, listed.url),
+      listWitnessReadPage(db, sourceId, cursor),
+      readSourceHealthStats(db, sourceId),
+      listRecentSourceChecks(db, sourceId),
     ]);
+    const copy = witnessCopyForUrl(listed.url);
     return (
       <SignalDetail
-        findings={toSignalsView(findings, witnessCopyForUrl(source.url))}
-        history={toSignalHistory(history, source.id, cursor)}
+        shell={toSignalDetailShell(source, stats, recent, now, detailCounts(findingsPage))}
+        findings={toSignalsView(findingsPage, copy)}
+        history={toSignalHistory(history, sourceId, cursor, stats.firstCheckId, now)}
         action={decideCandidateAction}
       />
     );
   } finally {
     await close();
   }
+}
+
+function detailCounts(page: LiteLLMSignalPage) {
+  return {
+    disagreements: page.disagreements.length,
+    untrackedModels: page.candidates.filter((row) => row.kind === "untracked_model").length,
+    retirements: page.candidates.filter((row) => row.kind === "retirement").length,
+    missing: page.signals.filter((row) => row.kind === "missing").length,
+    latestRead: page.latest?.fetchedAt ?? page.successful?.fetchedAt ?? null,
+  };
 }

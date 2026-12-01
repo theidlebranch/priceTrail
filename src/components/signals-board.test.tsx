@@ -1,16 +1,23 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { toSignalBoardView, toSignalsView } from "@/app/review/signals-view";
-import { SignalJobBoard, SignalsBoard } from "@/components/signals-board";
-import { SIGNAL_JOB_URLS, type LiteLLMSignalPage, type SignalJobRow } from "@/server/db/repositories/litellm-signals";
+import { toSignalsBoardView, type SignalsBoardView } from "@/app/review/signal-health";
+import { toSignalsView } from "@/app/review/signals-view";
+import { SignalsBoard } from "@/components/signals-board";
+import { SignalsSourcesBoard } from "@/components/signals-sources-board";
+import type { SourceHealthRow } from "@/server/db/repositories/source-health";
+import { LITELLM_COST_MAP_URL } from "@/server/sources/litellm-signal";
+import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
+import { OPENAI_MODELS_URL } from "@/server/sources/official-model-list";
+import type { SignalJobRow } from "@/server/db/repositories/litellm-signals";
+import type { LiteLLMSignalPage } from "@/server/db/repositories/litellm-signals";
 
 const rejectAction = async () => null;
+const NOW = new Date("2026-11-13T16:30:00.000Z");
+const READ = new Date("2026-11-13T16:30:00.000Z");
 
 afterEach(() => {
   cleanup();
 });
-
-const READ = new Date("2026-11-13T16:30:00.000Z");
 
 describe("SignalsBoard", () => {
   it("shows the unread sentence before any read", () => {
@@ -54,23 +61,46 @@ describe("SignalsBoard", () => {
     expect(screen.queryByRole("heading", { name: "Latest read" })).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Disagreements" })).toBeTruthy();
     expect(screen.getByText("Read held")).toBeTruthy();
-    const counts = screen.getByText(/8 names/);
-    expect(counts.getAttribute("title")).toContain("First read. An Untracked model shows up on the next read.");
-    expect(counts.getAttribute("title")).toMatch(/Agree is a linked model/);
-    expect(counts.textContent).toContain("1 agrees");
-    expect(counts.textContent).toContain("0 untracked models");
     expect(screen.getByText(/ours \$0\.10, witness \$0\.20/)).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Untracked models" })).toBeNull();
-    expect(screen.getAllByText(/Nov 13 · 16:30 UTC/).length).toBeGreaterThan(0);
   });
 });
 
-describe("SignalJobBoard", () => {
-  it("links a stored job and leaves an unread job as text", () => {
-    const view = toSignalBoardView([
-      ...SIGNAL_JOB_URLS.slice(2).map((url) => job(url)),
-      job(SIGNAL_JOB_URLS[0]),
-      job(SIGNAL_JOB_URLS[1], {
+describe("SignalsSourcesBoard", () => {
+  it("links a stored witness and shows model list tab", () => {
+    const witnessRow: SourceHealthRow = {
+      id: 8,
+      url: OPENROUTER_MODELS_URL,
+      type: "witness",
+      active: true,
+      lastCheckedAt: READ,
+      checks: [
+        {
+          id: 1,
+          fetchedAt: READ,
+          httpStatus: null,
+          outcome: "witness_ok",
+          note: null,
+          observationId: null,
+          archiveStatus: null,
+          archiveUrl: null,
+        },
+      ],
+      latestSnapshot: null,
+      latestChangeAt: null,
+    };
+    const jobs: SignalJobRow[] = [
+      {
+        url: LITELLM_COST_MAP_URL,
+        sourceId: null,
+        latest: null,
+        hasSuccessfulRead: false,
+        disagreementCount: null,
+        newNameCount: null,
+        retirementCount: null,
+        missingCount: null,
+      },
+      {
+        url: OPENROUTER_MODELS_URL,
         sourceId: 8,
         latest: {
           outcome: "fetch_error",
@@ -82,32 +112,26 @@ describe("SignalJobBoard", () => {
         newNameCount: 2,
         retirementCount: 0,
         missingCount: 0,
-      }),
-    ]);
-    render(<SignalJobBoard view={view} />);
+      },
+      {
+        url: OPENAI_MODELS_URL,
+        sourceId: 5,
+        latest: null,
+        hasSuccessfulRead: false,
+        disagreementCount: null,
+        newNameCount: null,
+        retirementCount: null,
+        missingCount: null,
+      },
+    ];
+    const view: SignalsBoardView = toSignalsBoardView([witnessRow], jobs, "witnesses", "all", NOW);
+    render(<SignalsSourcesBoard view={view} />);
 
-    const list = screen.getByRole("list");
-    expect(within(list).queryByRole("link", { name: /LiteLLM/ })).toBeNull();
-    expect(within(list).getByText("LiteLLM has not been read yet.")).toBeTruthy();
-    const openrouter = within(list).getByRole("link", { name: /OpenRouter/ });
-    expect(openrouter.getAttribute("href")).toBe("/review/signals/8");
-    expect(openrouter.closest("li")?.className).toMatch(/border-l-status-warning/);
-    expect(screen.getByText("1 disagreement. 2 new names. 0 retirement hints. 0 missing models.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
-    expect(screen.queryByText(/wayback/i)).toBeNull();
+    const tab = screen.getByRole("link", { name: "Model lists" });
+    const card = screen.getByRole("heading", { name: "Sources" });
+    expect(tab.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("link", { name: /OpenRouter/ }).getAttribute("href")).toBe("/review/signals/8");
+    expect(screen.getByRole("link", { name: "Model lists" }).getAttribute("href")).toBe("/review/signals");
+    expect(screen.getByText(/1 disagreement · 2 untracked models/)).toBeTruthy();
   });
 });
-
-function job(url: string, overrides: Partial<SignalJobRow> = {}): SignalJobRow {
-  return {
-    url,
-    sourceId: null,
-    latest: null,
-    hasSuccessfulRead: false,
-    disagreementCount: null,
-    newNameCount: null,
-    retirementCount: null,
-    missingCount: null,
-    ...overrides,
-  };
-}

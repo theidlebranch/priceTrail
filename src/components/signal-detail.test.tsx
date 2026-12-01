@@ -1,7 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { toSignalDetailShell } from "@/app/review/signal-health";
 import { OPENROUTER_COPY, toSignalHistory, toSignalsView } from "@/app/review/signals-view";
 import { SignalDetail } from "@/components/signal-detail";
+import type { SourceHealthStats } from "@/server/db/repositories/source-health";
+import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
 import type { LiteLLMSignalPage, WitnessReadRow } from "@/server/db/repositories/litellm-signals";
 
 const rejectAction = async () => null;
@@ -26,21 +29,43 @@ describe("SignalDetail", () => {
       ],
       8,
       null,
+      1,
+      READ,
     );
-    render(<SignalDetail findings={findings} history={history} action={rejectAction} />);
+    const shell = toSignalDetailShell(
+      { id: 8, url: OPENROUTER_MODELS_URL, type: "witness", active: true },
+      stats(),
+      [
+        {
+          id: 1,
+          fetchedAt: READ,
+          httpStatus: null,
+          outcome: "witness_ok",
+          note: null,
+          observationId: null,
+          archiveStatus: null,
+          archiveUrl: null,
+        },
+      ],
+      READ,
+      {
+        disagreements: 0,
+        untrackedModels: 1,
+        retirements: 0,
+        missing: 0,
+        latestRead: READ,
+      },
+    );
+    render(<SignalDetail shell={shell} findings={findings} history={history} action={rejectAction} />);
 
-    expect(screen.getByRole("link", { name: "Signals" }).getAttribute("href")).toBe("/review/signals");
+    expect(screen.getByRole("link", { name: "Signals" }).getAttribute("href")).toBe("/review/signals?tab=witnesses");
     expect(screen.getByRole("heading", { level: 1, name: "OpenRouter" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Approve" }).getAttribute("value")).toBe("approve");
     expect(screen.getByRole("button", { name: "Reject" }).getAttribute("value")).toBe("reject");
-    expect(
-      screen.getByText(
-        "If this name is not on the official pricing page, the next visit for that lab is treated as a broken page until the name appears.",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText("Read held")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Untracked models" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Older reads" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2, name: "Untracked models" }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Last 24 reads" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "History" })).toBeTruthy();
+    expect(screen.queryByText(/It cannot publish a price/)).toBeNull();
     expect(screen.getByText("Could not download")).toBeTruthy();
     expect(screen.getByText("download failed")).toBeTruthy();
     expect(screen.queryByText(/wayback/i)).toBeNull();
@@ -70,6 +95,20 @@ function page(): LiteLLMSignalPage {
       },
     ],
     signals: [],
+  };
+}
+
+function stats(): SourceHealthStats {
+  return {
+    checkCount: 1,
+    okCount: 1,
+    firstCheckId: 1,
+    firstCheckAt: READ,
+    pendingCount: 0,
+    archivedCount: 0,
+    failedCount: 0,
+    latestChangeAt: null,
+    latestChangeObservationId: null,
   };
 }
 

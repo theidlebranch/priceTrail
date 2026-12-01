@@ -1,88 +1,9 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import type { SignalBoardView, SignalsView } from "@/app/review/signals-view";
+import type { SignalsView } from "@/app/review/signals-view";
 import {
   SignalCandidateForm,
   type DecideCandidateState,
 } from "@/components/signal-candidate-form";
-
-/**
- * The two witness jobs. Findings stay on the detail page.
- * A job that has never been stored is not a link.
- * This file does not open a database.
- */
-export function SignalJobBoard({ view }: { view: SignalBoardView }) {
-  return (
-    <div>
-      <header>
-        <h1 className="text-page-title font-semibold tracking-tight">Signals</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          LiteLLM and OpenRouter are other sites&apos; price lists. OpenAI, Anthropic, and Google also
-          have official model lists. A list can name a model or a retirement. None of these publish a
-          price.
-        </p>
-        <div className="mt-4">
-          <Link
-            href="/review"
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Review queue
-          </Link>
-        </div>
-      </header>
-      <ul className="mt-8 overflow-hidden rounded-xl border border-border">
-        {view.entries.map((entry) => (
-          <li
-            key={entry.title}
-            className={`border-b border-border last:border-b-0 ${
-              entry.failed ? "border-l-2 border-l-status-warning" : ""
-            }`}
-          >
-            {entry.href === null ? (
-              <JobBody entry={entry} />
-            ) : (
-              <Link
-                href={entry.href}
-                className="flex items-start justify-between gap-4 px-4 py-4 hover:bg-secondary"
-              >
-                <JobBody entry={entry} linked />
-                <ChevronRight className="mt-0.5 size-4 shrink-0 text-tertiary-foreground" aria-hidden="true" />
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function JobBody({
-  entry,
-  linked = false,
-}: {
-  entry: SignalBoardView["entries"][number];
-  linked?: boolean;
-}) {
-  return (
-    <div className={linked ? "min-w-0" : "px-4 py-4"}>
-      <p className="font-medium text-foreground">{entry.title}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{entry.status}</p>
-      {entry.lastRun === null ? null : (
-        <p className="mt-1 text-sm text-muted-foreground">{entry.lastRun}</p>
-      )}
-      {entry.note === null ? null : <p className="mt-1 text-sm text-foreground">{entry.note}</p>}
-      {entry.fromLastGood === null ? null : (
-        <p className="mt-1 text-sm text-muted-foreground">{entry.fromLastGood}</p>
-      )}
-      {entry.disagreements === null ? null : (
-        <p className="mt-2 text-sm tabular-nums text-foreground">
-          {entry.disagreements}. {entry.newNames}. {entry.retirements}. {entry.missing}.
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * One Witness's findings. Approve adds the model with no price.
