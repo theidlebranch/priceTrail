@@ -35,7 +35,11 @@ import {
 } from "lucide-react";
 import { homeHref, type HeaderViewer } from "@/core/auth/header-viewer";
 import { isProtectedReviewPath } from "@/core/auth/review-access";
-import { ThemeToggle, toggleStoredTheme, useThemeAppearance } from "@/components/theme-toggle";
+import {
+  ThemeToggle,
+  toggleStoredTheme,
+  useThemeAppearance,
+} from "@/components/theme-toggle";
 import { TrailsniffMark } from "@/components/trailsniff-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -45,8 +49,6 @@ const guestPageLinks = [
   { label: "Labs", href: "/labs" },
   { label: "Receipts", href: "/receipts" },
 ];
-
-const landingHowItWorks = { label: "How it works", href: "#how-it-works" };
 
 const memberLinks: RailLink[] = [
   { label: "Following", href: "/following", icon: Bookmark },
@@ -87,7 +89,10 @@ function pagesFor(viewer: SignedInViewer): RailLink[] {
 }
 
 function isWideScreen(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(min-width: 64rem)").matches;
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(min-width: 64rem)").matches
+  );
 }
 
 /**
@@ -108,7 +113,7 @@ function GuestHeaderBar({
   onToggleMenu?: () => void;
   onNavigate?: () => void;
 }) {
-  const links = guestLinks(pathname);
+  const links = guestPageLinks;
 
   return (
     <header
@@ -117,7 +122,10 @@ function GuestHeaderBar({
     >
       <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-4 px-[22px]">
         <Logo href={homeHref("guest")} />
-        <nav aria-label="Primary" className="ml-auto hidden items-center gap-1 lg:flex">
+        <nav
+          aria-label="Primary"
+          className="ml-auto hidden items-center gap-1 lg:flex"
+        >
           {links.map((link) => (
             <NavLink key={link.href} link={link} pathname={pathname} />
           ))}
@@ -127,16 +135,19 @@ function GuestHeaderBar({
           <ThemeToggle />
           <Link
             href="/sign-in"
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden lg:inline-flex")}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "hidden lg:inline-flex",
+            )}
           >
             Sign in
           </Link>
-          <Link href="/sign-in" className={buttonVariants({ size: "sm" })}>
-            Create account
-          </Link>
           <button
             type="button"
-            className={cn(buttonVariants({ variant: "outline", size: "icon-sm" }), "lg:hidden")}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "icon-sm" }),
+              "lg:hidden",
+            )}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
@@ -154,7 +165,13 @@ function GuestHeaderBar({
           className="flex flex-col gap-1 border-t-2 border-border px-[22px] py-3 lg:hidden"
         >
           {links.map((link) => (
-            <NavLink key={link.href} link={link} pathname={pathname} mobile onClick={onNavigate} />
+            <NavLink
+              key={link.href}
+              link={link}
+              pathname={pathname}
+              mobile
+              onClick={onNavigate}
+            />
           ))}
           <Link
             href="/sign-in"
@@ -198,7 +215,10 @@ function SignedInRail({
         <Logo href={homeHref(viewer.role)} />
         <button
           type="button"
-          className={cn(buttonVariants({ variant: "outline", size: "icon" }), "ml-auto")}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "icon" }),
+            "ml-auto",
+          )}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
@@ -277,14 +297,29 @@ function RailLinks({
     <div className="flex min-h-0 flex-col lg:h-full">
       <div className="min-h-0 flex-1 overflow-y-auto">
         {showLogo ? (
-          <div className={cn("flex items-center pt-4 pb-3", iconsOnly ? "justify-center px-2" : "px-4")}>
+          <div
+            className={cn(
+              "flex items-center pt-4 pb-3",
+              iconsOnly ? "justify-center px-2" : "px-4",
+            )}
+          >
             <Logo href={homeHref(viewer.role)} compact={iconsOnly} />
           </div>
         ) : null}
-        <div className={cn(iconsOnly ? "px-2" : "px-3", showLogo ? "" : "pt-1 pb-1")}>
+        <div
+          className={cn(
+            iconsOnly ? "px-2" : "px-3",
+            showLogo ? "" : "pt-1 pb-1",
+          )}
+        >
           <PageSearchButton onOpen={onOpenPalette} iconsOnly={iconsOnly} />
         </div>
-        <div className={cn("mt-3 flex flex-col gap-0.5 pb-3", iconsOnly ? "px-1" : "px-2")}>
+        <div
+          className={cn(
+            "mt-3 flex flex-col gap-0.5 pb-3",
+            iconsOnly ? "px-1" : "px-2",
+          )}
+        >
           {memberLinks.map((link) => (
             <NavLink
               key={link.href}
@@ -304,7 +339,11 @@ function RailLinks({
                 iconsOnly={iconsOnly}
                 onClick={onNavigate}
               />
-              <ReviewTabs pathname={pathname} iconsOnly={iconsOnly} onNavigate={onNavigate} />
+              <ReviewTabs
+                pathname={pathname}
+                iconsOnly={iconsOnly}
+                onNavigate={onNavigate}
+              />
             </>
           ) : null}
         </div>
@@ -317,7 +356,9 @@ function RailLinks({
       >
         {iconsOnly ? null : (
           <>
-            <p className="min-w-0 flex-1 truncate text-sm text-foreground">{viewer.label}</p>
+            <p className="min-w-0 flex-1 truncate text-sm text-foreground">
+              {viewer.label}
+            </p>
             <span className="shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
               {roleLabel}
             </span>
@@ -481,7 +522,10 @@ function SignedInHeaderFallback() {
         <Logo href="/following" />
         <button
           type="button"
-          className={cn(buttonVariants({ variant: "outline", size: "icon" }), "ml-auto")}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "icon" }),
+            "ml-auto",
+          )}
           aria-label="Open menu"
           aria-expanded="false"
           disabled
@@ -503,10 +547,16 @@ function SignedInHeaderFallback() {
 
 function Logo({ href, compact = false }: { href: string; compact?: boolean }) {
   return (
-    <Link href={href} aria-label="PriceTrail home" className="flex shrink-0 items-baseline gap-3">
+    <Link
+      href={href}
+      aria-label="PriceTrail home"
+      className="flex shrink-0 items-baseline gap-3"
+    >
       <TrailsniffMark className="font-serif text-xl font-semibold" />
       {compact ? null : (
-        <span className="font-serif text-xl font-semibold tracking-tight">PriceTrail</span>
+        <span className="font-serif text-xl font-semibold tracking-tight">
+          PriceTrail
+        </span>
       )}
     </Link>
   );
@@ -599,10 +649,15 @@ function ReviewTabs({
             href={tab.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={cn(navClass(active, true), iconsOnly && "justify-center")}
+            className={cn(
+              navClass(active, true),
+              iconsOnly && "justify-center",
+            )}
           >
             <Icon aria-hidden="true" className="size-4 shrink-0" />
-            <span className={iconsOnly ? "sr-only" : undefined}>{tab.label}</span>
+            <span className={iconsOnly ? "sr-only" : undefined}>
+              {tab.label}
+            </span>
           </Link>
         );
       })}
@@ -659,7 +714,8 @@ function PageSearchDialog({
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const appearance = useThemeAppearance();
-  const switchLabel = appearance === "dark" ? "Switch to light" : "Switch to dark";
+  const switchLabel =
+    appearance === "dark" ? "Switch to light" : "Switch to dark";
   const matches = pages.filter((page) =>
     page.label.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -731,7 +787,10 @@ function PageSearchDialog({
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-2 border-b border-border px-3">
-          <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <Search
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
           <input
             ref={inputRef}
             value={query}
@@ -746,7 +805,9 @@ function PageSearchDialog({
           </kbd>
         </div>
         {matches.length === 0 ? (
-          <p className="px-4 py-8 text-sm text-muted-foreground">No pages match.</p>
+          <p className="px-4 py-8 text-sm text-muted-foreground">
+            No pages match.
+          </p>
         ) : (
           <ul className="max-h-96 overflow-y-auto py-2">
             {matches.map((page) => {
@@ -791,13 +852,6 @@ function PageSearchDialog({
       </div>
     </div>
   );
-}
-
-function guestLinks(pathname: string): HeaderLink[] {
-  if (pathname === "/") {
-    return [...guestPageLinks, landingHowItWorks];
-  }
-  return guestPageLinks;
 }
 
 function AccountMenu({
@@ -876,7 +930,10 @@ function AccountMenu({
               </Link>
             ))}
           </nav>
-          <form action={signOut ?? noSignOut} className="border-t border-border">
+          <form
+            action={signOut ?? noSignOut}
+            className="border-t border-border"
+          >
             <button
               type="submit"
               className="w-full px-3 py-2 text-left text-sm text-foreground hover:bg-muted"

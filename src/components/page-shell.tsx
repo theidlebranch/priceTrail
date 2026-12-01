@@ -1,4 +1,8 @@
 import { Suspense, type ReactNode } from "react";
+import {
+  SiteFooterCopyright,
+  SiteFooterCopyrightFallback,
+} from "@/components/site-footer-copyright";
 import { SiteFooter, SiteFooterFallback } from "@/components/site-footer";
 import { SiteHeaderFallback } from "@/components/site-header";
 import { SiteHeaderSlot } from "@/components/site-header-slot";
@@ -30,8 +34,14 @@ export function PageShell({ children }: { children: ReactNode }) {
         <main id="top" className="flex-1">
           {children}
         </main>
-        <Suspense fallback={<SiteFooterFallback />}>
-          <SiteFooter />
+        <Suspense
+          fallback={
+            <SiteFooterFallback
+              copyright={<SiteFooterCopyrightFallback />}
+            />
+          }
+        >
+          <SiteFooter copyright={<SiteFooterCopyright />} />
         </Suspense>
       </div>
     </div>

@@ -1,9 +1,16 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_STORAGE_KEY } from "@/components/theme";
 import type { HeaderViewer } from "@/core/auth/header-viewer";
 import { FinalCtaSection } from "@/components/landing-page/final-cta-section";
 import { PageShell } from "@/components/page-shell";
+import { SiteFooterCopyrightFallback } from "@/components/site-footer-copyright";
 import { SiteFooterFallback } from "@/components/site-footer";
 import { SiteHeader, SiteHeaderFallback } from "@/components/site-header";
 
@@ -58,7 +65,11 @@ describe("PageShell", () => {
     expect(main.contains(screen.getByText("Page body"))).toBe(true);
     expect(main.id).toBe("top");
 
-    expect(screen.getByRole("link", { name: "PriceTrail home" }).getAttribute("href")).toBe("/");
+    expect(
+      screen
+        .getByRole("link", { name: "PriceTrail home" })
+        .getAttribute("href"),
+    ).toBe("/");
 
     const modelLinks = screen.getAllByRole("link", { name: "Models" });
     expect(modelLinks).toHaveLength(1);
@@ -72,9 +83,9 @@ describe("PageShell", () => {
       expect(link.getAttribute("aria-current")).toBeNull();
     }
 
-    expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe(
-      "/sign-in",
-    );
+    expect(
+      screen.getByRole("link", { name: "Create account" }).getAttribute("href"),
+    ).toBe("/sign-in");
     expect(screen.queryByRole("link", { name: "Following" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Review" })).toBeNull();
 
@@ -82,20 +93,19 @@ describe("PageShell", () => {
     expect(footer.textContent).toContain(
       "Not affiliated with OpenAI, Anthropic, or Google",
     );
-    expect(within(footer).getByRole("link", { name: "How it works" }).getAttribute("href")).toBe(
-      "/docs",
+    expect(
+      within(footer)
+        .getByRole("link", { name: "How it works" })
+        .getAttribute("href"),
+    ).toBe("/docs");
+    expect(
+      screen
+        .getByRole("link", { name: "Honest by design" })
+        .getAttribute("href"),
+    ).toBe("#honest");
+    expect(footer.textContent).not.toContain(
+      "All prices shown on this page are examples.",
     );
-    const howItWorks = screen.getAllByRole("link", { name: "How it works" }).filter(
-      (link) => !footer.contains(link),
-    );
-    expect(howItWorks.length).toBeGreaterThan(0);
-    for (const link of howItWorks) {
-      expect(link.getAttribute("href")).toBe("#how-it-works");
-    }
-    expect(screen.getByRole("link", { name: "Honest by design" }).getAttribute("href")).toBe(
-      "#honest",
-    );
-    expect(footer.textContent).not.toContain("All prices shown on this page are examples.");
   });
 
   it("drops landing-section links once the visitor leaves the home page", () => {
@@ -107,7 +117,9 @@ describe("PageShell", () => {
     );
 
     expect(
-      within(screen.getByRole("contentinfo")).getByRole("link", { name: "How it works" }).getAttribute("href"),
+      within(screen.getByRole("contentinfo"))
+        .getByRole("link", { name: "How it works" })
+        .getAttribute("href"),
     ).toBe("/docs");
     expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
     const receipts = screen.getAllByRole("link", { name: "Receipts" });
@@ -134,20 +146,36 @@ describe("SiteHeader", () => {
 
   it("marks Models current on the models list and a model page", () => {
     const { rerender } = render(<SiteHeader viewer={guest} />);
-    expect(screen.getByRole("link", { name: "Models" }).getAttribute("aria-current")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Models" }).getAttribute("aria-current"),
+    ).toBeNull();
 
     pathname.current = "/models";
     rerender(<SiteHeader viewer={guest} />);
-    expect(screen.getByRole("link", { name: "Models" }).getAttribute("aria-current")).toBe("page");
+    expect(
+      screen.getByRole("link", { name: "Models" }).getAttribute("aria-current"),
+    ).toBe("page");
 
     pathname.current = "/models/anthropic/claude";
     rerender(<SiteHeader viewer={guest} />);
-    expect(screen.getByRole("link", { name: "Models" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Models" }).className).toContain("text-primary");
-    expect(screen.getByRole("link", { name: "Labs" }).getAttribute("href")).toBe("/labs");
-    expect(screen.getByRole("link", { name: "Labs" }).getAttribute("aria-current")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Models" }).getAttribute("aria-current"),
+    ).toBe("page");
+    expect(screen.getByRole("link", { name: "Models" }).className).toContain(
+      "text-primary",
+    );
+    expect(
+      screen.getByRole("link", { name: "Labs" }).getAttribute("href"),
+    ).toBe("/labs");
+    expect(
+      screen.getByRole("link", { name: "Labs" }).getAttribute("aria-current"),
+    ).toBeNull();
 
-    expect(screen.getByRole("link", { name: "Receipts" }).getAttribute("aria-current")).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Receipts" })
+        .getAttribute("aria-current"),
+    ).toBeNull();
     expect(screen.queryByRole("link", { name: "How it works" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
   });
@@ -163,13 +191,21 @@ describe("SiteHeader", () => {
     }
     expect(document.querySelector(".signed-rail")).toBeTruthy();
     expect(screen.queryByRole("banner")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "AI model pricing, with receipts." })).toBeNull();
+    expect(
+      screen.queryByRole("heading", {
+        name: "AI model pricing, with receipts.",
+      }),
+    ).toBeNull();
     const following = screen.getByRole("link", { name: "Following" });
     expect(following.getAttribute("href")).toBe("/following");
     expect(following.getAttribute("aria-current")).toBe("page");
     expect(following.className).toContain("bg-primary/10");
-    expect(screen.getByRole("link", { name: "Models" }).className).not.toContain("bg-primary/10");
-    expect(screen.getByRole("link", { name: "Labs" }).getAttribute("href")).toBe("/labs");
+    expect(
+      screen.getByRole("link", { name: "Models" }).className,
+    ).not.toContain("bg-primary/10");
+    expect(
+      screen.getByRole("link", { name: "Labs" }).getAttribute("href"),
+    ).toBe("/labs");
     const alerts = screen.getByRole("link", { name: "Alerts" });
     expect(alerts.getAttribute("href")).toBe("/alerts");
     expect(screen.getByRole("button", { name: "Search pages" })).toBeTruthy();
@@ -185,15 +221,19 @@ describe("SiteHeader", () => {
     expect(screen.getByText("ada@example.com")).toBeTruthy();
     expect(screen.getByText("Member")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Theme:/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Alerts and channels" }).getAttribute("href")).toBe(
-      "/alerts",
-    );
-    expect(screen.getByRole("link", { name: "Requests" }).getAttribute("href")).toBe(
-      "/contributions",
-    );
-    expect(screen.getByRole("link", { name: "Account settings" }).getAttribute("href")).toBe(
-      "/account",
-    );
+    expect(
+      screen
+        .getByRole("link", { name: "Alerts and channels" })
+        .getAttribute("href"),
+    ).toBe("/alerts");
+    expect(
+      screen.getByRole("link", { name: "Requests" }).getAttribute("href"),
+    ).toBe("/contributions");
+    expect(
+      screen
+        .getByRole("link", { name: "Account settings" })
+        .getAttribute("href"),
+    ).toBe("/account");
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 
@@ -206,13 +246,20 @@ describe("SiteHeader", () => {
     const dialog = screen.getByRole("dialog", { name: "Search pages" });
     expect(within(dialog).queryByRole("link", { name: "Queue" })).toBeNull();
     expect(within(dialog).queryByRole("link", { name: "Accounts" })).toBeNull();
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Search pages" }), {
-      target: { value: "receipt" },
-    });
-    expect(within(dialog).getByRole("link", { name: "Receipts" }).getAttribute("href")).toBe(
-      "/receipts",
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "Search pages" }),
+      {
+        target: { value: "receipt" },
+      },
     );
-    expect(within(dialog).queryByRole("link", { name: "Following" })).toBeNull();
+    expect(
+      within(dialog)
+        .getByRole("link", { name: "Receipts" })
+        .getAttribute("href"),
+    ).toBe("/receipts");
+    expect(
+      within(dialog).queryByRole("link", { name: "Following" }),
+    ).toBeNull();
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Search pages" })).toBeNull();
 
@@ -227,18 +274,24 @@ describe("SiteHeader", () => {
       fireEvent.keyDown(window, { key: "k", ctrlKey: true });
       expect(screen.getByRole("dialog", { name: "Search pages" })).toBeTruthy();
       fireEvent.keyDown(window, { key: "b", metaKey: true });
-      expect(document.querySelector(".signed-rail")?.className).toContain("rail-closed");
+      expect(document.querySelector(".signed-rail")?.className).toContain(
+        "rail-closed",
+      );
 
       pathname.current = "/models";
       rerender(<SiteHeader viewer={member} />);
-      expect(document.querySelector(".signed-rail")?.className).toContain("rail-closed");
+      expect(document.querySelector(".signed-rail")?.className).toContain(
+        "rail-closed",
+      );
       expect(screen.queryByRole("dialog", { name: "Search pages" })).toBeNull();
       expect(screen.getByRole("link", { name: "Following" })).toBeTruthy();
       expect(screen.getByRole("link", { name: "Models" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Search pages" })).toBeTruthy();
 
       fireEvent.keyDown(window, { key: "b", ctrlKey: true });
-      expect(document.querySelector(".signed-rail")?.className).not.toContain("rail-closed");
+      expect(document.querySelector(".signed-rail")?.className).not.toContain(
+        "rail-closed",
+      );
     } finally {
       window.matchMedia = previousMatchMedia;
     }
@@ -249,19 +302,27 @@ describe("SiteHeader", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
     const dialog = screen.getByRole("dialog", { name: "Search pages" });
-    const search = within(dialog).getByRole("textbox", { name: "Search pages" });
+    const search = within(dialog).getByRole("textbox", {
+      name: "Search pages",
+    });
     expect(document.activeElement).toBe(search);
-    expect(within(dialog).getByRole("link", { name: "Following" }).getAttribute("href")).toBe(
-      "/following",
-    );
-    expect(within(dialog).getByRole("link", { name: "Receipts" }).getAttribute("href")).toBe(
-      "/receipts",
-    );
+    expect(
+      within(dialog)
+        .getByRole("link", { name: "Following" })
+        .getAttribute("href"),
+    ).toBe("/following");
+    expect(
+      within(dialog)
+        .getByRole("link", { name: "Receipts" })
+        .getAttribute("href"),
+    ).toBe("/receipts");
     expect(within(dialog).queryByRole("link", { name: "Queue" })).toBeNull();
 
     fireEvent.change(search, { target: { value: "zzzz" } });
     expect(within(dialog).getByText("No pages match.")).toBeTruthy();
-    const theme = within(dialog).getByRole("button", { name: "Switch to dark" });
+    const theme = within(dialog).getByRole("button", {
+      name: "Switch to dark",
+    });
     fireEvent.keyDown(dialog, { key: "ArrowDown" });
     expect(document.activeElement).toBe(theme);
 
@@ -273,11 +334,17 @@ describe("SiteHeader", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
     const again = screen.getByRole("dialog", { name: "Search pages" });
-    expect(document.activeElement).toBe(within(again).getByRole("textbox", { name: "Search pages" }));
-    fireEvent.click(within(again).getByRole("button", { name: "Switch to dark" }));
+    expect(document.activeElement).toBe(
+      within(again).getByRole("textbox", { name: "Search pages" }),
+    );
+    fireEvent.click(
+      within(again).getByRole("button", { name: "Switch to dark" }),
+    );
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(within(again).getByRole("button", { name: "Switch to light" })).toBeTruthy();
+    expect(
+      within(again).getByRole("button", { name: "Switch to light" }),
+    ).toBeTruthy();
 
     fireEvent.keyDown(again, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
@@ -288,7 +355,9 @@ describe("SiteHeader", () => {
     expect(document.activeElement).toBe(
       within(reopened).getByRole("textbox", { name: "Search pages" }),
     );
-    expect(within(reopened).getByRole("button", { name: "Switch to light" })).toBeTruthy();
+    expect(
+      within(reopened).getByRole("button", { name: "Switch to light" }),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Theme: dark" })).toBeNull();
   });
 
@@ -303,13 +372,17 @@ describe("SiteHeader", () => {
     expect(mobile.textContent).toContain("Models");
     expect(mobile.textContent).not.toContain("Create account");
     expect(mobile.textContent).not.toContain("How it works");
-    expect(mobile.textContent).not.toContain("AI model pricing, with receipts.");
+    expect(mobile.textContent).not.toContain(
+      "AI model pricing, with receipts.",
+    );
   });
 
   it("adds Review and the review links for a reviewer, and hides an empty count", () => {
     pathname.current = "/review/sources";
     const { rerender } = render(
-      <SiteHeader viewer={{ role: "reviewer", label: "you@example.com", waiting: 0 }} />,
+      <SiteHeader
+        viewer={{ role: "reviewer", label: "you@example.com", waiting: 0 }}
+      />,
     );
 
     const review = screen.getByRole("link", { name: "Review" });
@@ -322,13 +395,19 @@ describe("SiteHeader", () => {
     expect(screen.queryByText("Member")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
     const pages = screen.getByRole("dialog", { name: "Search pages" });
-    expect(within(pages).getByRole("link", { name: "Queue" }).getAttribute("href")).toBe("/review");
-    expect(within(pages).getByRole("link", { name: "Price reports" }).getAttribute("href")).toBe(
-      "/review/reports",
-    );
-    expect(within(pages).getByRole("link", { name: "Accounts" }).getAttribute("href")).toBe(
-      "/review/accounts",
-    );
+    expect(
+      within(pages).getByRole("link", { name: "Queue" }).getAttribute("href"),
+    ).toBe("/review");
+    expect(
+      within(pages)
+        .getByRole("link", { name: "Price reports" })
+        .getAttribute("href"),
+    ).toBe("/review/reports");
+    expect(
+      within(pages)
+        .getByRole("link", { name: "Accounts" })
+        .getAttribute("href"),
+    ).toBe("/review/accounts");
     fireEvent.keyDown(pages, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Search pages" })).toBeNull();
 
@@ -340,29 +419,57 @@ describe("SiteHeader", () => {
     expect(tabs.textContent).toContain("Requests");
     expect(tabs.textContent).toContain("Price reports");
     expect(tabs.textContent).toContain("Accounts");
-    expect(screen.getByRole("link", { name: "Sources" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Requests" }).textContent).toBe("Requests");
+    expect(
+      screen
+        .getByRole("link", { name: "Sources" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(screen.getByRole("link", { name: "Requests" }).textContent).toBe(
+      "Requests",
+    );
 
     pathname.current = "/models";
-    rerender(<SiteHeader viewer={{ role: "reviewer", label: "you@example.com", waiting: 3 }} />);
+    rerender(
+      <SiteHeader
+        viewer={{ role: "reviewer", label: "you@example.com", waiting: 3 }}
+      />,
+    );
 
     const counted = screen.getByRole("link", { name: /^Review/ });
     expect(counted.getAttribute("aria-current")).toBeNull();
     expect(counted.textContent?.replace(/\s+/g, "")).toBe("Review3");
     expect(screen.getByRole("navigation", { name: "Review" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Sources" }).getAttribute("aria-current")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "AI model pricing, with receipts." })).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Sources" })
+        .getAttribute("aria-current"),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("heading", {
+        name: "AI model pricing, with receipts.",
+      }),
+    ).toBeNull();
   });
 });
 
 describe("SiteFooterFallback", () => {
   it("shows the links that stay on every page and hides the landing sections", () => {
-    render(<SiteFooterFallback />);
+    render(
+      <SiteFooterFallback
+        copyright={<SiteFooterCopyrightFallback />}
+      />,
+    );
 
     const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toContain("Not affiliated with OpenAI, Anthropic, or Google");
-    expect(screen.getByRole("link", { name: "Receipts" }).getAttribute("href")).toBe("/receipts");
-    expect(screen.getByRole("link", { name: "How it works" }).getAttribute("href")).toBe("/docs");
+    expect(footer.textContent).toContain(
+      "Not affiliated with OpenAI, Anthropic, or Google",
+    );
+    expect(
+      screen.getByRole("link", { name: "Receipts" }).getAttribute("href"),
+    ).toBe("/receipts");
+    expect(
+      screen.getByRole("link", { name: "How it works" }).getAttribute("href"),
+    ).toBe("/docs");
     expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
   });
 });
@@ -391,11 +498,13 @@ describe("SiteHeaderFallback", () => {
     expect(models.getAttribute("href")).toBe("/models");
     expect(models.getAttribute("aria-current")).toBeNull();
 
-    expect(screen.getByRole("link", { name: "Receipts" }).getAttribute("href")).toBe("/receipts");
+    expect(
+      screen.getByRole("link", { name: "Receipts" }).getAttribute("href"),
+    ).toBe("/receipts");
     expect(screen.queryByRole("link", { name: "How it works" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe(
-      "/sign-in",
-    );
+    expect(
+      screen.getByRole("link", { name: "Create account" }).getAttribute("href"),
+    ).toBe("/sign-in");
     expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Following" })).toBeNull();
 
@@ -404,9 +513,11 @@ describe("SiteHeaderFallback", () => {
     }
 
     expect(screen.queryByRole("navigation", { name: "Mobile" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe(
-      "false",
-    );
+    expect(
+      screen
+        .getByRole("button", { name: "Open menu" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 
   it("hides Sign in and Create account when the session mark is set", () => {
@@ -416,12 +527,16 @@ describe("SiteHeaderFallback", () => {
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Create account" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Models" })).toBeNull();
-    for (const home of screen.getAllByRole("link", { name: "PriceTrail home" })) {
+    for (const home of screen.getAllByRole("link", {
+      name: "PriceTrail home",
+    })) {
       expect(home.getAttribute("href")).toBe("/following");
     }
-    expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe(
-      "false",
-    );
+    expect(
+      screen
+        .getByRole("button", { name: "Open menu" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 });
 
@@ -429,6 +544,8 @@ describe("FinalCtaSection", () => {
   it("keeps the example-data label on the landing page", () => {
     render(<FinalCtaSection />);
 
-    expect(screen.getByText("All prices shown on this page are examples.")).toBeTruthy();
+    expect(
+      screen.getByText("All prices shown on this page are examples."),
+    ).toBeTruthy();
   });
 });
