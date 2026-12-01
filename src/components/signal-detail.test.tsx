@@ -7,15 +7,13 @@ import type { SourceHealthStats } from "@/server/db/repositories/source-health";
 import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
 import type { LiteLLMSignalPage, WitnessReadRow } from "@/server/db/repositories/litellm-signals";
 
-const rejectAction = async () => null;
-
 afterEach(() => {
   cleanup();
 });
 const READ = new Date("2026-11-13T16:30:00.000Z");
 
 describe("SignalDetail", () => {
-  it("keeps Approve and Reject on a new name, and a failed run in the history", () => {
+  it("links waiting items to Review and keeps a failed run in the history", () => {
     const findings = toSignalsView(page(), OPENROUTER_COPY);
     const history = toSignalHistory(
       [
@@ -52,17 +50,16 @@ describe("SignalDetail", () => {
         disagreements: 0,
         untrackedModels: 1,
         retirements: 0,
-        missing: 0,
         latestRead: READ,
       },
     );
-    render(<SignalDetail shell={shell} findings={findings} history={history} action={rejectAction} />);
+    render(<SignalDetail shell={shell} findings={findings} history={history} />);
 
     expect(screen.getByRole("link", { name: "Signals" }).getAttribute("href")).toBe("/review/signals?tab=witnesses");
     expect(screen.getByRole("heading", { level: 1, name: "OpenRouter" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Approve" }).getAttribute("value")).toBe("approve");
-    expect(screen.getByRole("button", { name: "Reject" }).getAttribute("value")).toBe("reject");
-    expect(screen.getAllByRole("heading", { level: 2, name: "Untracked models" }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "1" }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/waiting on/)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Last 24 reads" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "History" })).toBeTruthy();
     expect(screen.queryByText(/It cannot publish a price/)).toBeNull();

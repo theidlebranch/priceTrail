@@ -11,7 +11,6 @@ import { OPENAI_MODELS_URL } from "@/server/sources/official-model-list";
 import type { SignalJobRow } from "@/server/db/repositories/litellm-signals";
 import type { LiteLLMSignalPage } from "@/server/db/repositories/litellm-signals";
 
-const rejectAction = async () => null;
 const NOW = new Date("2026-11-13T16:30:00.000Z");
 const READ = new Date("2026-11-13T16:30:00.000Z");
 
@@ -28,13 +27,13 @@ describe("SignalsBoard", () => {
       candidates: [],
       signals: [],
     };
-    render(<SignalsBoard view={toSignalsView(page)} action={rejectAction} />);
+    render(<SignalsBoard view={toSignalsView(page)} />);
     expect(screen.getByRole("heading", { level: 2, name: "LiteLLM" })).toBeTruthy();
     expect(screen.getByText("LiteLLM has not been read yet.")).toBeTruthy();
     expect(screen.getByText(/It cannot publish a price/)).toBeTruthy();
   });
 
-  it("shows a disagreement amount without shortening it", () => {
+  it("shows disagree count in the summary line", () => {
     const page: LiteLLMSignalPage = {
       latest: { outcome: "ok", fetchedAt: READ, note: "" },
       successful: {
@@ -57,11 +56,9 @@ describe("SignalsBoard", () => {
       candidates: [],
       signals: [],
     };
-    render(<SignalsBoard view={toSignalsView(page)} action={rejectAction} />);
-    expect(screen.queryByRole("heading", { name: "Latest read" })).toBeNull();
-    expect(screen.getByRole("heading", { level: 3, name: "Disagreements" })).toBeTruthy();
+    render(<SignalsBoard view={toSignalsView(page)} />);
     expect(screen.getByText("Read held")).toBeTruthy();
-    expect(screen.getByText(/ours \$0\.10, witness \$0\.20/)).toBeTruthy();
+    expect(screen.getByText(/1 disagree/)).toBeTruthy();
   });
 });
 

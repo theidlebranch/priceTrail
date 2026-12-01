@@ -3,9 +3,8 @@ import Link from "next/link";
 /**
  * The review page heading. The loading fallback and the loaded queue both
  * use it, so the title and the Source health link cannot drift apart.
- * The count is the Price change rows already loaded. It is omitted
- * while that number is still unknown. Other kinds show their counts
- * on the tabs.
+ * The count is every waiting Review item already loaded. It is omitted
+ * while that number is still unknown. Each tab shows its own count.
  */
 export function ReviewPageHeader({ count }: { count?: number }) {
   return (

@@ -50,7 +50,7 @@ describe("ReviewQueue", () => {
 
     expect(screen.getByRole("heading", { name: "Review" })).toBeTruthy();
     expect(screen.getByText("Waiting Review items. A Price change is not a published price.")).toBeTruthy();
-    expect(screen.getByText("1 waiting")).toBeTruthy();
+    expect(screen.getByText("4 waiting")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Source health" }).getAttribute("href")).toBe("/review/sources");
     expect(screen.getByRole("tab", { name: "Price changes 1" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("link", { name: /Claude Fable 5\.1/ }).getAttribute("href")).toBe("/review/items/11");
@@ -65,7 +65,7 @@ describe("ReviewQueue", () => {
     });
 
     expect(screen.getByText("Nothing matches.")).toBeTruthy();
-    expect(screen.getByText("1 waiting")).toBeTruthy();
+    expect(screen.getByText("2 waiting")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "Untracked models 1" }));
 
@@ -73,13 +73,15 @@ describe("ReviewQueue", () => {
     expect(screen.getByRole("link", { name: /Gemini 4 Argon/ }).getAttribute("href")).toBe(
       "/review/candidates/4",
     );
-    expect(screen.getByText("Add and publish creates the Model and publishes the price from that page.")).toBeTruthy();
+    expect(
+      screen.getByText(/An official pricing page can Add and publish/),
+    ).toBeTruthy();
   });
 
   it("opens the first kind that has rows when Price changes are empty", () => {
     render(<ReviewQueue priceChanges={[]} candidates={[sonnet, mythos]} />);
 
-    expect(screen.getByText("0 waiting")).toBeTruthy();
+    expect(screen.getByText("2 waiting")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Retirements 1" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("link", { name: /Claude Sonnet/ })).toBeTruthy();
     expect(screen.getByText("Accept marks the Model Retired and does not publish a price.")).toBeTruthy();

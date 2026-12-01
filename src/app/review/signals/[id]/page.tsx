@@ -5,7 +5,6 @@ import { toSignalDetailShell } from "@/app/review/signal-health";
 import { parseHistoryCursor, parseSourceId } from "@/app/review/source-health";
 import { toSignalHistory, toSignalsView, witnessCopyForUrl } from "@/app/review/signals-view";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
-import { decideCandidateAction } from "@/app/review/decide-candidate-action";
 import { WitnessHistorySkeleton } from "@/components/page-skeletons";
 import { SignalDetail } from "@/components/signal-detail";
 import { createDb } from "@/server/db/client";
@@ -87,7 +86,6 @@ async function SignalHistoryLoader({
         shell={toSignalDetailShell(source, stats, recent, now, detailCounts(findingsPage))}
         findings={toSignalsView(findingsPage, copy)}
         history={toSignalHistory(history, sourceId, cursor, stats.firstCheckId, now)}
-        action={decideCandidateAction}
       />
     );
   } finally {
@@ -100,7 +98,6 @@ function detailCounts(page: LiteLLMSignalPage) {
     disagreements: page.disagreements.length,
     untrackedModels: page.candidates.filter((row) => row.kind === "untracked_model").length,
     retirements: page.candidates.filter((row) => row.kind === "retirement").length,
-    missing: page.signals.filter((row) => row.kind === "missing").length,
     latestRead: page.latest?.fetchedAt ?? page.successful?.fetchedAt ?? null,
   };
 }

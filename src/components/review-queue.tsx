@@ -40,12 +40,14 @@ export function ReviewQueue({
     retirement: retirements.length,
     absence: absences.length,
   };
+  const waitingTotal =
+    priceChanges.length + untracked.length + retirements.length + absences.length;
   const [tab, setTab] = useState<TabId>(() => firstOpenTab(counts));
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   return (
     <div>
-      <ReviewPageHeader count={priceChanges.length} />
+      <ReviewPageHeader count={waitingTotal} />
       <div className="mt-8 border border-border bg-card">
         <div
           role="tablist"
@@ -80,7 +82,7 @@ export function ReviewQueue({
             <KindList
               entries={untracked}
               empty="No untracked models are waiting."
-              note="Add and publish creates the Model and publishes the price from that page."
+              note="An official pricing page can Add and publish. A Witness or model list uses Approve and adds the model with no price."
             />
           ) : null}
           {tab === "retirement" ? (

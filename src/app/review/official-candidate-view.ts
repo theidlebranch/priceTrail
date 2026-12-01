@@ -4,6 +4,7 @@ export { parseOfficialCandidateId };
 import { PRICE_DIMENSION_LABELS, contextHeading } from "@/core/pricing/price-history";
 import type { Condition } from "@/core/pricing/shape";
 import { componentsForConfirm, ReviewRefusal, type ConfirmPriceComponent } from "@/core/review/confirm-price";
+import type { ReviewItemSourceType } from "@/server/db/repositories/official-candidates";
 
 /**
  * Turn official new-model rows into the review list and the detail page.
@@ -16,6 +17,8 @@ import { componentsForConfirm, ReviewRefusal, type ConfirmPriceComponent } from 
 
 export type OfficialCandidateKind = "untracked_model" | "retirement" | "absence";
 
+export type ReviewItemDecisionMode = "publish" | "approve" | "accept";
+
 export type OfficialCandidateListRow = {
   id: number;
   status: string;
@@ -23,6 +26,7 @@ export type OfficialCandidateListRow = {
   labName: string;
   modelName: string;
   sourceUrl: string;
+  sourceType: ReviewItemSourceType;
   firstSeenAt: Date;
 };
 
@@ -44,6 +48,7 @@ export type OfficialCandidateDetailRow = {
   modelName: string;
   modelSlug: string;
   sourceUrl: string;
+  sourceType: ReviewItemSourceType;
   firstSeenAt: Date;
   fetchedAt: Date | null;
   parsedData: unknown;
@@ -67,7 +72,7 @@ export type OfficialCandidateDetailView = {
   scheduleText: string | null;
   canDecide: boolean;
   candidateId: number;
-  decision: "publish" | "accept";
+  decision: ReviewItemDecisionMode;
   decisionText: string;
   hint: string | null;
 };
@@ -120,8 +125,15 @@ export function toOfficialCandidateDetail(
   }
 
   const kind = readKind(row.kind);
-  const quoted = kind === "untracked_model" ? quotePrices(row, reviewedAt) : acceptQuote(row);
-  const shownAt = kind === "untracked_model" ? row.fetchedAt : row.firstSeenAt;
+  const decision = decisionMode(kind, row.sourceType);
+  const quoted =
+    kind === "untracked_model"
+      ? decision === "publish"
+        ? quotePrices(row, reviewedAt)
+        : signalUntrackedQuote()
+      : acceptQuote(row);
+  const shownAt =
+    kind === "untracked_model" && decision === "publish" ? row.fetchedAt : row.firstSeenAt;
   return {
     modelName: row.modelName,
     labName: row.labName,
@@ -130,17 +142,42 @@ export function toOfficialCandidateDetail(
     fetchedAtText:
       shownAt === null
         ? null
-        : formatReviewTimestamp(shownAt, kind === "untracked_model" ? "fetchedAt" : "firstSeenAt"),
-    statusText: statusText(row.status, kind),
+        : formatReviewTimestamp(
+            shownAt,
+            kind === "untracked_model" && decision === "publish" ? "fetchedAt" : "firstSeenAt",
+          ),
+    statusText: statusText(row.status, kind, decision),
     prices: quoted.prices,
     refusal: quoted.refusal,
     scheduleText: quoted.schedule ? SCHEDULE_TEXT : null,
     canDecide: row.status === "pending_review",
     candidateId,
-    decision: kind === "untracked_model" ? "publish" : "accept",
-    decisionText: decisionText(kind),
+    decision,
+    decisionText: decisionText(kind, decision),
     hint: quoted.hint,
   };
+}
+
+function signalUntrackedQuote(): {
+  prices: null;
+  refusal: null;
+  schedule: false;
+  hint: null;
+} {
+  return { prices: null, refusal: null, schedule: false, hint: null };
+}
+
+function decisionMode(
+  kind: OfficialCandidateKind,
+  sourceType: ReviewItemSourceType,
+): ReviewItemDecisionMode {
+  if (kind !== "untracked_model") {
+    return "accept";
+  }
+  if (sourceType === "official") {
+    return "publish";
+  }
+  return "approve";
 }
 
 function acceptQuote(row: OfficialCandidateDetailRow): {
@@ -242,12 +279,16 @@ function conditionText(condition: Condition | undefined): string | null {
 function statusText(
   status: "pending_review" | "approved" | "rejected",
   kind: OfficialCandidateKind,
+  decision: ReviewItemDecisionMode,
 ): string {
   if (status === "pending_review") {
     return "Waiting for review.";
   }
-  if (status === "approved" && kind === "untracked_model") {
+  if (status === "approved" && kind === "untracked_model" && decision === "publish") {
     return "This model was added and its price was published.";
+  }
+  if (status === "approved" && kind === "untracked_model") {
+    return "This model was added with no price.";
   }
   if (status === "approved") {
     return "A reviewer accepted this retirement.";
@@ -258,9 +299,12 @@ function statusText(
   return "A reviewer rejected this retirement.";
 }
 
-function decisionText(kind: OfficialCandidateKind): string {
-  if (kind === "untracked_model") {
+function decisionText(kind: OfficialCandidateKind, decision: ReviewItemDecisionMode): string {
+  if (kind === "untracked_model" && decision === "publish") {
     return "Add and publish adds this model and publishes this price. Reject leaves it off the catalog.";
+  }
+  if (kind === "untracked_model") {
+    return "Approve adds this model with no price. Reject leaves it off the catalog. If this name is not on the lab pricing page, the next visit for that lab is treated as a broken page until the name appears.";
   }
   if (kind === "retirement") {
     return "Accept marks this model retired and does not publish a price. Reject leaves it as it is.";

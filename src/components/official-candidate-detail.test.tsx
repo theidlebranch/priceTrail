@@ -7,6 +7,10 @@ vi.mock("@/app/review/publish-candidate-action", () => ({
   publishCandidateAction: async () => null,
 }));
 
+vi.mock("@/app/review/decide-candidate-action", () => ({
+  decideCandidateAction: async () => null,
+}));
+
 afterEach(() => {
   cleanup();
 });
@@ -75,6 +79,23 @@ describe("OfficialCandidateDetail", () => {
     expect(screen.getByRole("button", { name: "Accept" }).getAttribute("value")).toBe("accept");
     expect(screen.queryByRole("button", { name: "Add and publish" })).toBeNull();
     expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
+  });
+
+  it("shows Approve and Reject for a Witness untracked model", () => {
+    render(
+      <OfficialCandidateDetail
+        view={view({
+          decision: "approve",
+          prices: null,
+          refusal: null,
+          decisionText: "Approve adds this model with no price.",
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Approve" }).getAttribute("value")).toBe("approve");
+    expect(screen.getByRole("button", { name: "Reject" }).getAttribute("value")).toBe("reject");
+    expect(screen.queryByRole("button", { name: "Add and publish" })).toBeNull();
   });
 
   it("hides both buttons after the model is published", () => {

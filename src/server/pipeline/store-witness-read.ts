@@ -10,6 +10,13 @@ import {
   type TrackedWitnessModel,
   type WitnessDisagreement,
 } from "@/core/witness/compare-litellm";
+import {
+  ALREADY_TRACKED_NOTE,
+  NOT_ON_MODEL_LIST_NOTE,
+  type PendingWitnessUntracked,
+  type WitnessUntrackedSettlement,
+} from "@/core/witness/witness-untracked-eligibility";
+import { loadOfficialChatSlugsByLab } from "@/server/witness/official-chat-slugs";
 import * as schema from "@/server/db/schema";
 import {
   reviewItems,
@@ -96,13 +103,18 @@ export async function readWitnessList(
     const tracked = await loadTrackedModels(tx);
     const previous = await latestSuccessfulRead(tx, source.id);
     const existing = await loadCandidateSlugs(tx, source.id);
+    const officialChatSlugs = await loadOfficialChatSlugsByLab(tx);
+    const pendingWitnessUntracked = await loadPendingWitnessUntracked(tx, source.id);
     const compared = compareLiteLLMWitness({
       rows,
       tracked,
       previousSlugs: previous?.seenSlugs ?? null,
       existingCandidateSlugs: existing,
       source: input.witnessSource,
+      officialChatSlugs,
+      pendingWitnessUntracked,
     });
+    await applyWitnessUntrackedSettlements(tx, compared.witnessUntrackedSettlement, input.fetchedAt);
     const labIds = await loadLabIds(tx);
 
     await tx.insert(witnessReads).values({
@@ -322,6 +334,83 @@ async function loadCandidateSlugs(tx: SignalDb, sourceId: number): Promise<strin
     .from(reviewItems)
     .where(eq(reviewItems.sourceId, sourceId));
   return rows.map((row) => row.rawSlug);
+}
+
+async function loadPendingWitnessUntracked(
+  tx: SignalDb,
+  sourceId: number,
+): Promise<PendingWitnessUntracked[]> {
+  const rows = await tx
+    .select({
+      id: reviewItems.id,
+      rawSlug: reviewItems.rawSlug,
+      labSlug: labs.slug,
+    })
+    .from(reviewItems)
+    .innerJoin(labs, eq(reviewItems.labId, labs.id))
+    .where(
+      and(
+        eq(reviewItems.sourceId, sourceId),
+        eq(reviewItems.status, "pending_review"),
+        eq(reviewItems.kind, "untracked_model"),
+      ),
+    );
+  return rows.map((row) => {
+    if (!isLabSlug(row.labSlug)) {
+      throw new Error(`lab ${row.labSlug} is not a witness lab`);
+    }
+    return { id: row.id, labSlug: row.labSlug, rawSlug: row.rawSlug };
+  });
+}
+
+async function applyWitnessUntrackedSettlements(
+  tx: SignalDb,
+  settlement: WitnessUntrackedSettlement,
+  reviewedAt: Date,
+): Promise<void> {
+  for (const row of settlement.alreadyTracked) {
+    const updated = await tx
+      .update(reviewItems)
+      .set({
+        status: "approved",
+        resolvedModelId: row.modelId,
+        reviewedBy: "system:already-tracked",
+        reviewedAt,
+        reviewNote: ALREADY_TRACKED_NOTE,
+      })
+      .where(
+        and(
+          eq(reviewItems.id, row.reviewItemId),
+          eq(reviewItems.status, "pending_review"),
+          eq(reviewItems.kind, "untracked_model"),
+        ),
+      )
+      .returning({ id: reviewItems.id });
+    if (updated.length !== 1) {
+      throw new Error(`review item ${row.reviewItemId} is not a pending untracked model`);
+    }
+  }
+  for (const reviewItemId of settlement.notOnModelList) {
+    const updated = await tx
+      .update(reviewItems)
+      .set({
+        status: "rejected",
+        reviewedBy: "system:not-on-model-list",
+        reviewedAt,
+        reviewNote: NOT_ON_MODEL_LIST_NOTE,
+      })
+      .where(
+        and(
+          eq(reviewItems.id, reviewItemId),
+          eq(reviewItems.status, "pending_review"),
+          eq(reviewItems.kind, "untracked_model"),
+        ),
+      )
+      .returning({ id: reviewItems.id });
+    if (updated.length !== 1) {
+      throw new Error(`review item ${reviewItemId} is not a pending untracked model`);
+    }
+  }
 }
 
 async function loadLabIds(tx: SignalDb): Promise<Map<LabSlug, number>> {

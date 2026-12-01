@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { decideCandidateAction } from "@/app/review/decide-candidate-action";
 import { publishCandidateAction } from "@/app/review/publish-candidate-action";
 import type {
   OfficialCandidateDetailView,
@@ -6,6 +7,7 @@ import type {
 } from "@/app/review/official-candidate-view";
 import { CopySourceUrl } from "@/components/copy-source-url";
 import { OfficialCandidateForm } from "@/components/official-candidate-form";
+import { SignalCandidateForm } from "@/components/signal-candidate-form";
 
 /**
  * One official new-model card. The amounts are the prices Add and
@@ -36,7 +38,14 @@ export function OfficialCandidateDetail({ view }: { view: OfficialCandidateDetai
             )}
           </div>
           {view.hint === null ? (
-            <Prices prices={view.prices} refusal={view.refusal} scheduleText={view.scheduleText} />
+            view.prices !== null || view.refusal !== null ? (
+              <Prices prices={view.prices} refusal={view.refusal} scheduleText={view.scheduleText} />
+            ) : view.decision === "approve" ? (
+              <p className="text-sm leading-6 text-muted-foreground">
+                This name came from a Witness or an official model list. There is no price to publish from this
+                source.
+              </p>
+            ) : null
           ) : (
             <p className="text-sm leading-6">{view.hint}</p>
           )}
@@ -46,12 +55,20 @@ export function OfficialCandidateDetail({ view }: { view: OfficialCandidateDetai
           {view.canDecide ? (
             <>
               <p className="text-sm leading-6 text-muted-foreground">{view.decisionText}</p>
-              <OfficialCandidateForm
-                candidateId={view.candidateId}
-                canPublish={view.prices !== null}
-                mode={view.decision}
-                action={publishCandidateAction}
-              />
+              {view.decision === "approve" ? (
+                <SignalCandidateForm
+                  candidateId={view.candidateId}
+                  action={decideCandidateAction}
+                  decision="approve"
+                />
+              ) : (
+                <OfficialCandidateForm
+                  candidateId={view.candidateId}
+                  canPublish={view.prices !== null}
+                  mode={view.decision}
+                  action={publishCandidateAction}
+                />
+              )}
             </>
           ) : null}
         </aside>

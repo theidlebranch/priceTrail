@@ -85,7 +85,7 @@ describe("toSignalsBoardView", () => {
     expect(view.entries[0]).toMatchObject({
       href: "/review/signals/2",
       title: "LiteLLM",
-      countsLine: "1 disagreement · 0 untracked models · 0 missing models",
+      countsLine: "1 disagreement · 0 untracked models",
     });
     expect(view.summary.successText).toBe("100%");
   });

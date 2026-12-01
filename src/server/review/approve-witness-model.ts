@@ -6,6 +6,8 @@ import { reviewItems, labs, sources } from "@/server/db/schema";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { LITELLM_COST_MAP_URL } from "@/server/sources/litellm-signal";
 import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
+import { officialModelListVerdict } from "@/core/witness/witness-untracked-eligibility";
+import { loadOfficialChatSlugsByLab } from "@/server/witness/official-chat-slugs";
 
 /**
  * Add one model from a LiteLLM or OpenRouter new-name card.
@@ -68,6 +70,11 @@ export async function approveWitnessModel(
       throw new ReviewRefusal(`lab ${card.labSlug} is not a witness lab`);
     }
     assertPublicModelSlug(card.rawSlug);
+    const officialChatSlugs = await loadOfficialChatSlugsByLab(tx);
+    const labSlug = card.labSlug as "anthropic" | "openai" | "google";
+    if (officialModelListVerdict(labSlug, card.rawSlug, officialChatSlugs) === false) {
+      throw new ReviewRefusal(`model ${card.rawSlug} is not on the official model list`);
+    }
 
     const catalog = createCatalogRepository(tx);
     const existing = await catalog.findModelByLabAndSlug(card.labId, card.rawSlug);

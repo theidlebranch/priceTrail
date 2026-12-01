@@ -19,6 +19,7 @@ function detail(overrides: Partial<OfficialCandidateDetailRow> = {}): OfficialCa
     modelName: "Claude Haiku 4.5",
     modelSlug: "claude-haiku-4.5",
     sourceUrl: "https://example.test/pricing",
+    sourceType: "official",
     firstSeenAt: SEEN,
     fetchedAt: SEEN,
     parsedData: {
@@ -49,6 +50,7 @@ describe("toOfficialCandidateEntries", () => {
           labName: "Anthropic",
           modelName: "Claude Haiku 4.5",
           sourceUrl: "https://example.test/pricing",
+          sourceType: "official",
           firstSeenAt: SEEN,
         },
       ]),
@@ -74,6 +76,7 @@ describe("toOfficialCandidateEntries", () => {
           labName: "Anthropic",
           modelName: "Claude Haiku 4.5",
           sourceUrl: "https://example.test/pricing",
+          sourceType: "official",
           firstSeenAt: SEEN,
         },
       ]),
@@ -82,6 +85,25 @@ describe("toOfficialCandidateEntries", () => {
 });
 
 describe("toOfficialCandidateDetail", () => {
+  it("offers Approve for a Witness untracked model and does not quote a price", () => {
+    const view = toOfficialCandidateDetail(
+      detail({
+        sourceType: "witness",
+        sourceUrl: "https://example.test/litellm",
+        fetchedAt: null,
+        parsedData: null,
+      }),
+      REVIEWED,
+    );
+
+    expect(view.decision).toBe("approve");
+    expect(view.prices).toBeNull();
+    expect(view.refusal).toBeNull();
+    expect(view.canDecide).toBe(true);
+    expect(view.decisionText).toMatch(/Approve adds this model with no price/);
+    expect(view.fetchedAtText).toBe("2026-11-01 00:00:00 UTC");
+  });
+
   it("shows the price Add and publish would write", () => {
     const later = new Date("2026-11-20T00:00:00.000Z");
     const view = toOfficialCandidateDetail(detail({ fetchedAt: later }), REVIEWED);

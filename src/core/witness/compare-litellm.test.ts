@@ -145,6 +145,37 @@ describe("compareLiteLLMWitness", () => {
     expect(result.agreedCount).toBe(0);
   });
 
+  it("does not open a card when the official model list omits the slug", () => {
+    const result = compareLiteLLMWitness({
+      rows: [row("gpt-6.2-astra", "input", "5", "openai"), row("gpt-6.2-astra-pro", "input", "5", "openai")],
+      tracked: [tracked({ labSlug: "openai", modelSlug: "gpt-6.2-astra", aliases: [] })],
+      previousSlugs: ["gpt-6.2-astra"],
+      existingCandidateSlugs: [],
+      officialChatSlugs: { openai: new Set(["gpt-6.2-astra"]) },
+    });
+
+    expect(result.newModels).toEqual([]);
+  });
+
+  it("settles pending cards that are already tracked or not on the official list", () => {
+    const result = compareLiteLLMWitness({
+      rows: [row("gpt-6.2-astra", "input", "5", "openai")],
+      tracked: [tracked({ labSlug: "openai", modelSlug: "gpt-6.2-astra", aliases: [] })],
+      previousSlugs: ["gpt-6.2-astra"],
+      existingCandidateSlugs: [],
+      officialChatSlugs: { openai: new Set(["gpt-6.2-astra"]) },
+      pendingWitnessUntracked: [
+        { id: 1, labSlug: "openai", rawSlug: "gpt-6.2-astra" },
+        { id: 2, labSlug: "openai", rawSlug: "gpt-6.2-astra-pro" },
+      ],
+    });
+
+    expect(result.witnessUntrackedSettlement).toEqual({
+      alreadyTracked: [{ reviewItemId: 1, modelId: 1 }],
+      notOnModelList: [2],
+    });
+  });
+
   it("creates a new-model card only for a slug the previous read did not see", () => {
     const first = compareLiteLLMWitness({
       rows: [row("claude-fable-5-1", "input", "10"), row("claude-other", "input", "1")],

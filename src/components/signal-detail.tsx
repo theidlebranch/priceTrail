@@ -9,8 +9,7 @@ import { TimeLabel } from "@/components/source-health/time-label";
 import { textToneClass } from "@/components/source-health/tones";
 import { WitnessStripLegend } from "@/components/source-health/witness-strip-legend";
 import { buttonVariants } from "@/components/ui/button";
-import { SignalFindings } from "@/components/signal-findings";
-import type { DecideCandidateState } from "@/components/signal-candidate-form";
+import { SignalLogNotes } from "@/components/signal-findings";
 
 function signalsListHref(tab: SignalDetailShell["tab"]): string {
   return tab === "witnesses" ? "/review/signals?tab=witnesses" : "/review/signals";
@@ -24,15 +23,10 @@ export function SignalDetail({
   shell,
   findings,
   history,
-  action,
 }: {
   shell: SignalDetailShell;
   findings: SignalsView;
   history: SignalHistoryView;
-  action: (
-    previous: DecideCandidateState,
-    formData: FormData,
-  ) => Promise<DecideCandidateState>;
 }) {
   return (
     <div>
@@ -69,7 +63,13 @@ export function SignalDetail({
         </span>
       </div>
       <AttentionPanel attention={shell.attention} />
-      <DetailStats stats={shell.stats} />
+      <DetailStats stats={shell.stats} tab={shell.tab} />
+      <SignalLogNotes
+        disagreements={shell.stats.disagreements ?? 0}
+        untrackedModels={shell.stats.untrackedModels}
+        retirements={shell.stats.retirements ?? 0}
+        isWitness={shell.tab === "witnesses"}
+      />
       <section className="mt-6">
         <h2 className="text-sm font-medium text-foreground">Last 24 reads</h2>
         <div className="mt-3 rounded-xl border border-border bg-card p-3">
@@ -92,7 +92,6 @@ export function SignalDetail({
           </div>
         </div>
       </section>
-      <SignalFindings view={findings} action={action} />
       {history.empty !== null ? (
         <p className="mt-6 text-sm text-muted-foreground">{history.empty}</p>
       ) : (
@@ -107,10 +106,20 @@ export function SignalDetail({
   );
 }
 
-function DetailStats({ stats }: { stats: SignalDetailShell["stats"] }) {
+function DetailStats({
+  stats,
+  tab,
+}: {
+  stats: SignalDetailShell["stats"];
+  tab: SignalDetailShell["tab"];
+}) {
   const latest =
     stats.latestRead === null ? "No read yet" : `Latest ${stats.latestRead} · ${stats.holdsText} held`;
-  const cards: { label: string; value: string; hint: string }[] = [
+  const reviewHint =
+    tab === "witnesses" && (stats.disagreements ?? 0) > 0
+      ? "May become a Price change on Review"
+      : "Decide on Review";
+  const cards: { label: string; value: string; hint: string; href: string | null }[] = [
     {
       label: "Checks",
       value: String(stats.checkCount),
@@ -118,38 +127,34 @@ function DetailStats({ stats }: { stats: SignalDetailShell["stats"] }) {
         stats.firstCheck === null
           ? "No read yet"
           : `First read ${stats.firstCheck.short} UTC · ${latest}`,
+      href: null,
     },
     ...(stats.disagreements !== null
       ? [
           {
             label: "Disagreements",
             value: String(stats.disagreements),
-            hint: "Open price disagreements",
+            hint: reviewHint,
+            href: null,
           },
         ]
       : []),
     {
       label: "Untracked models",
       value: String(stats.untrackedModels),
-      hint: "Waiting for a decision",
+      hint: stats.untrackedModels > 0 ? reviewHint : "None waiting",
+      href: stats.untrackedModels > 0 ? "/review" : null,
     },
     ...(stats.retirements !== null
       ? [
           {
             label: "Retirements",
             value: String(stats.retirements),
-            hint: "Waiting for a decision",
+            hint: stats.retirements > 0 ? reviewHint : "None waiting",
+            href: stats.retirements > 0 ? "/review" : null,
           },
         ]
-      : stats.missing !== null
-        ? [
-            {
-              label: "Missing",
-              value: String(stats.missing),
-              hint: "Named before, not on this file",
-            },
-          ]
-        : []),
+      : []),
   ].slice(0, 4);
 
   return (
@@ -157,7 +162,16 @@ function DetailStats({ stats }: { stats: SignalDetailShell["stats"] }) {
       {cards.map((card) => (
         <article key={card.label} className="rounded-xl border border-border bg-card p-3">
           <h2 className="text-sm text-muted-foreground">{card.label}</h2>
-          <p className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">{card.value}</p>
+          {card.href === null ? (
+            <p className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">{card.value}</p>
+          ) : (
+            <Link
+              href={card.href}
+              className="mt-1 block text-2xl leading-none font-semibold tracking-tight tabular-nums underline-offset-4 hover:underline"
+            >
+              {card.value}
+            </Link>
+          )}
           <p className="mt-1 text-sm text-muted-foreground">{card.hint}</p>
         </article>
       ))}

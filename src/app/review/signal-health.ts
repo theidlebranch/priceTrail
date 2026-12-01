@@ -120,7 +120,6 @@ export type SignalDetailStats = {
   disagreements: number | null;
   untrackedModels: number;
   retirements: number | null;
-  missing: number | null;
   latestRead: string | null;
 };
 
@@ -158,7 +157,6 @@ export function toSignalDetailShell(
     disagreements: number;
     untrackedModels: number;
     retirements: number;
-    missing: number;
     latestRead: Date | null;
   },
 ): SignalDetailShell {
@@ -188,7 +186,6 @@ export function toSignalDetailShell(
       disagreements: tab === "witnesses" ? counts.disagreements : null,
       untrackedModels: counts.untrackedModels,
       retirements: tab === "lists" ? counts.retirements : null,
-      missing: tab === "witnesses" ? counts.missing : null,
       latestRead:
         counts.latestRead === null ? null : `${formatUtcCompact(counts.latestRead).short} UTC`,
     },
@@ -231,5 +228,5 @@ function formatSignalCounts(job: SignalJobRow | undefined, tab: SignalTab): stri
   if (tab === "lists") {
     return `${tally(job.newNameCount, "untracked model", "untracked models")} · ${tally(job.retirementCount, "retirement", "retirements")}`;
   }
-  return `${tally(job.disagreementCount, "disagreement", "disagreements")} · ${tally(job.newNameCount, "untracked model", "untracked models")} · ${tally(job.missingCount, "missing model", "missing models")}`;
+  return `${tally(job.disagreementCount, "disagreement", "disagreements")} · ${tally(job.newNameCount, "untracked model", "untracked models")}`;
 }

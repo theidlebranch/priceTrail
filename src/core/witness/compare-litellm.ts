@@ -1,5 +1,12 @@
 import { Decimal } from "decimal.js";
 import type { Condition, NormalizedPrice } from "@/core/pricing/shape";
+import {
+  officialModelListVerdict,
+  planWitnessUntrackedSettlements,
+  type OfficialChatSlugsByLab,
+  type PendingWitnessUntracked,
+  type WitnessUntrackedSettlement,
+} from "@/core/witness/witness-untracked-eligibility";
 
 /**
  * Compare one LiteLLM parse with the models we already track.
@@ -38,6 +45,9 @@ export type CompareLiteLLMInput = {
    * existing call stays the same. OpenRouter passes "openrouter".
    */
   source?: "litellm" | "openrouter";
+  /** Latest official model list ids per lab. A missing lab waits. */
+  officialChatSlugs?: OfficialChatSlugsByLab;
+  pendingWitnessUntracked?: readonly PendingWitnessUntracked[];
 };
 
 export type WitnessDisagreement = {
@@ -68,6 +78,7 @@ export type CompareLiteLLMResult = {
   disagreements: WitnessDisagreement[];
   newModels: WitnessNewModel[];
   signals: WitnessModelSignal[];
+  witnessUntrackedSettlement: WitnessUntrackedSettlement;
 };
 
 const LABS = new Set<LabSlug>(["anthropic", "openai", "google"]);
@@ -135,14 +146,27 @@ export function compareLiteLLMWitness(input: CompareLiteLLMInput): CompareLiteLL
     disagreements.push(...compared.disagreements);
   }
 
+  const officialChatSlugs = input.officialChatSlugs ?? {};
   return {
     seenSlugs,
     isBaseline: previous === null,
     agreedCount,
     notComparedCount,
     disagreements,
-    newModels: newModels(witness, seen, previous, taken, input.existingCandidateSlugs),
+    newModels: newModels(
+      witness,
+      seen,
+      previous,
+      taken,
+      input.existingCandidateSlugs,
+      officialChatSlugs,
+    ),
     signals,
+    witnessUntrackedSettlement: planWitnessUntrackedSettlements(
+      input.pendingWitnessUntracked ?? [],
+      input.tracked,
+      officialChatSlugs,
+    ),
   };
 }
 
@@ -259,6 +283,7 @@ function newModels(
   previous: ReadonlySet<string> | null,
   taken: ReadonlySet<string>,
   existingCandidateSlugs: readonly string[],
+  officialChatSlugs: OfficialChatSlugsByLab,
 ): WitnessNewModel[] {
   if (previous === null) {
     return [];
@@ -272,6 +297,9 @@ function newModels(
     const row = witness.get(slug);
     if (row === undefined) {
       throw new Error(`witness slug ${slug} has no lab`);
+    }
+    if (officialModelListVerdict(row.provider, slug, officialChatSlugs) === false) {
+      continue;
     }
     found.push({ labSlug: row.provider, rawSlug: slug, rawName: row.modelName });
   }

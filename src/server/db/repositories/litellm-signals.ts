@@ -9,6 +9,10 @@ import {
 } from "@/server/sources/official-model-list";
 import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
 import {
+  countEligiblePendingWitnessUntracked,
+  filterWitnessUntrackedForInbox,
+} from "@/server/witness/witness-untracked-inbox";
+import {
   reviewItems,
   labs,
   modelAliases,
@@ -147,20 +151,47 @@ async function findWitnessSignalPage(db: SignalDb, sourceUrl: string): Promise<L
     .where(and(eq(witnessDisagreements.sourceId, sourceId), isNull(witnessDisagreements.resolvedAt)))
     .orderBy(asc(labs.name), asc(models.name), asc(witnessDisagreements.dimension));
 
-  const candidateRows = await db
+  const candidateRowsRaw = await db
     .select({
       id: reviewItems.id,
       labName: labs.name,
+      labSlug: labs.slug,
       rawSlug: reviewItems.rawSlug,
       rawName: reviewItems.rawName,
       firstSeenAt: reviewItems.firstSeenAt,
       kind: reviewItems.kind,
       hint: reviewItems.hint,
+      status: reviewItems.status,
     })
     .from(reviewItems)
     .innerJoin(labs, eq(reviewItems.labId, labs.id))
     .where(and(eq(reviewItems.sourceId, sourceId), eq(reviewItems.status, "pending_review")))
     .orderBy(asc(labs.name), asc(reviewItems.rawSlug));
+  const visibleCandidates = await filterWitnessUntrackedForInbox(
+    db,
+    candidateRowsRaw.map((row) => ({
+      id: row.id,
+      sourceType: "witness",
+      kind: row.kind,
+      status: row.status,
+      labSlug: row.labSlug,
+      rawSlug: row.rawSlug,
+    })),
+  );
+  const visibleIds = new Set(
+    visibleCandidates.map((row) => row.id).filter((id): id is number => id !== undefined),
+  );
+  const candidateRows = candidateRowsRaw
+    .filter((row) => visibleIds.has(row.id))
+    .map((row) => ({
+      id: row.id,
+      labName: row.labName,
+      rawSlug: row.rawSlug,
+      rawName: row.rawName,
+      firstSeenAt: row.firstSeenAt,
+      kind: row.kind,
+      hint: row.hint,
+    }));
 
   const signalRows = await db
     .select({
@@ -509,7 +540,41 @@ async function countDisagreements(db: SignalDb, sourceId: number): Promise<numbe
 }
 
 async function countNewNames(db: SignalDb, sourceId: number): Promise<number> {
-  return countCards(db, sourceId, "untracked_model", "new name count");
+  const sourceRows = await db
+    .select({ type: sources.type })
+    .from(sources)
+    .where(eq(sources.id, sourceId))
+    .limit(1);
+  const sourceType = sourceRows[0]?.type;
+  if (sourceType !== "witness") {
+    return countCards(db, sourceId, "untracked_model", "new name count");
+  }
+  const rows = await db
+    .select({
+      status: reviewItems.status,
+      kind: reviewItems.kind,
+      rawSlug: reviewItems.rawSlug,
+      labSlug: labs.slug,
+    })
+    .from(reviewItems)
+    .innerJoin(labs, eq(reviewItems.labId, labs.id))
+    .where(
+      and(
+        eq(reviewItems.sourceId, sourceId),
+        eq(reviewItems.status, "pending_review"),
+        eq(reviewItems.kind, "untracked_model"),
+      ),
+    );
+  return countEligiblePendingWitnessUntracked(
+    db,
+    rows.map((row) => ({
+      sourceType: "witness",
+      kind: row.kind,
+      status: row.status,
+      labSlug: row.labSlug,
+      rawSlug: row.rawSlug,
+    })),
+  );
 }
 
 async function countRetirements(db: SignalDb, sourceId: number): Promise<number> {

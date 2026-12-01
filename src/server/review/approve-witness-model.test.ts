@@ -22,16 +22,23 @@ import {
   priceVersions,
   sources,
   sourceType,
+  witnessReads,
 } from "@/server/db/schema";
 import { parseDatabaseEnv } from "@/server/env";
 import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { approveWitnessModel } from "@/server/review/approve-witness-model";
 import { LITELLM_COST_MAP_URL } from "@/server/sources/litellm-signal";
 import { OPENROUTER_MODELS_URL } from "@/server/sources/openrouter-signal";
+import {
+  ANTHROPIC_MODELS_URL,
+  GOOGLE_MODELS_URL,
+  OPENAI_MODELS_URL,
+} from "@/server/sources/official-model-list";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const SEEN_AT = new Date("2026-11-13T16:30:00.000Z");
 const REVIEWED_AT = new Date("2026-11-14T12:00:00.000Z");
+const OFFICIAL_LIST_AT = new Date("2099-06-01T00:00:00.000Z");
 
 describe("approveWitnessModel input checks", () => {
   it("throws when the note is blank and does not open a transaction", async () => {
@@ -240,6 +247,19 @@ describe.skipIf(databaseUrl.length === 0)("approveWitnessModel", () => {
     });
   });
 
+  it("refuses when the slug is not on the official model list", async () => {
+    await withRollback(async (tx) => {
+      const slug = uniqueSlug("not-listed");
+      const planted = await plantCard(tx, { rawSlug: slug, sourceUrl: LITELLM_COST_MAP_URL });
+      await seedOfficialList(tx, "anthropic", ["claude-fable-5"], OFFICIAL_LIST_AT);
+
+      await expect(approveWitnessModel(tx, decision(planted.candidateId))).rejects.toThrow(
+        /not on the official model list/,
+      );
+      expect(await cardStatus(tx, planted.candidateId)).toBe("pending_review");
+    });
+  });
+
   it("leaves the card pending when that model is already tracked", async () => {
     await withRollback(async (tx) => {
       const slug = uniqueSlug("tracked");
@@ -336,7 +356,34 @@ async function plantCard(
       .returning({ id: reviewItems.id }),
     "insert candidate",
   );
+  await seedOfficialList(tx, labSlug, [input.rawSlug], OFFICIAL_LIST_AT);
   return { labId: lab.id, candidateId: card.id };
+}
+
+async function seedOfficialList(
+  tx: SignalDb,
+  labSlug: string,
+  seenSlugs: string[],
+  fetchedAt: Date,
+) {
+  const url =
+    labSlug === "openai"
+      ? OPENAI_MODELS_URL
+      : labSlug === "google"
+        ? GOOGLE_MODELS_URL
+        : ANTHROPIC_MODELS_URL;
+  const source = await sourceFor(tx, url, "platform_api");
+  await tx.insert(witnessReads).values({
+    sourceId: source.id,
+    fetchedAt,
+    outcome: "ok",
+    note: "",
+    seenSlugs,
+    retiringSlugs: [],
+    isBaseline: false,
+    agreedCount: 0,
+    notComparedCount: 0,
+  });
 }
 
 async function sourceFor(
