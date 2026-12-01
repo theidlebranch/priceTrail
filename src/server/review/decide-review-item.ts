@@ -224,7 +224,7 @@ async function assertNoEarlierFlaggedItem(db: PublishDb, item: LockedItem): Prom
  * The last time this source still showed the open price.
  *
  * That is the latest earlier snapshot whose rows for this model match
- * the open components. An unchanged check counts only when it happened
+ * the open components on that snapshot's fetch day. An unchanged check counts only when it happened
  * after that snapshot and before the next snapshot. A later unchanged
  * check can belong to a different page, so it is not used. No matching
  * snapshot throws. This function does not invent a time.
@@ -252,7 +252,14 @@ async function previousSighting(
     if (observation.fetchedAt.getTime() < openFirstSeenAt.getTime()) {
       continue;
     }
-    if (!snapshotMatchesOpen(observation.parsedData, item.modelSlug, openComponents, reviewedAt)) {
+    if (
+      !snapshotMatchesOpen(
+        observation.parsedData,
+        item.modelSlug,
+        openComponents,
+        observation.fetchedAt,
+      )
+    ) {
       continue;
     }
     matchedAt = observation.fetchedAt;
@@ -298,11 +305,11 @@ function snapshotMatchesOpen(
   parsedData: unknown,
   modelSlug: string,
   openComponents: readonly StoredComponent[],
-  reviewedAt: Date,
+  asOf: Date,
 ): boolean {
   let components: ConfirmPriceComponent[];
   try {
-    components = componentsForConfirm(parsedData, modelSlug, reviewedAt);
+    components = componentsForConfirm(parsedData, modelSlug, asOf);
   } catch (error) {
     if (error instanceof ReviewRefusal) {
       return false;

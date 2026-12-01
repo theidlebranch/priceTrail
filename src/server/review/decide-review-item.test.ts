@@ -337,6 +337,75 @@ describe.skipIf(databaseUrl.length === 0)("decideReviewItem", () => {
     });
   });
 
+  it("closes the open price using the segment that applied on the earlier snapshot day", async () => {
+    const T_NOV = new Date("2026-11-19T18:30:50.000Z");
+    const T_DEC = new Date("2026-12-01T18:30:50.000Z");
+    const scheduledRows = (modelSlug: string) => ({
+      rows: [
+        {
+          provider: "google",
+          modelName: "Gemini 4 Argon",
+          modelSlug,
+          dimension: "input",
+          usdPer1M: "2",
+          source: "official",
+          validUntil: "2026-11-30",
+        },
+        {
+          provider: "google",
+          modelName: "Gemini 4 Argon",
+          modelSlug,
+          dimension: "input",
+          usdPer1M: "4",
+          source: "official",
+          validFrom: "2026-12-01",
+        },
+      ],
+      warnings: [] as string[],
+    });
+
+    await withDecision(async (tx) => {
+      const planted = await plantCatalog(tx);
+      const sourceId = await plantSource(tx, "official");
+      const original = await plantItem(tx, {
+        sourceId,
+        offeringId: planted.offeringId,
+        modelSlug: planted.modelSlug,
+        fetchedAt: T_NOV,
+        parsedData: scheduledRows(planted.modelSlug),
+        reviewStatus: "confirmed",
+      });
+      await publishPriceVersion(tx, {
+        observationItemId: original.id,
+        firstSeenAt: T_NOV,
+        components: [{ dimension: "input", unit: "usd_per_1m_tokens", amount: "2" }],
+      });
+      const next = await plantItem(tx, {
+        sourceId,
+        offeringId: planted.offeringId,
+        modelSlug: planted.modelSlug,
+        fetchedAt: T_DEC,
+        parsedData: scheduledRows(planted.modelSlug),
+        reviewStatus: "needs_review",
+      });
+
+      const result = await decideReviewItem(tx, {
+        ...decision(next.id, "confirm"),
+        reviewedAt: T_DEC,
+      });
+
+      expect(result).toMatchObject({ decision: "confirmed", published: true });
+      const versions = await versionsFor(tx, planted.offeringId);
+      expect(versions).toHaveLength(2);
+      expect(versions[0]).toMatchObject({ firstSeenAt: T_NOV, lastSeenAt: T_NOV });
+      expect(versions[1]).toMatchObject({ firstSeenAt: T_DEC, lastSeenAt: null });
+      expect(await amountsFor(tx, versions[1]?.id ?? -1)).toEqual([
+        { dimension: "input", amount: "4", condition: {} },
+      ]);
+      expect((await stampFor(tx, next.id)).reviewStatus).toBe("confirmed");
+    });
+  });
+
   it("publishes the schedule segment that includes the review day", async () => {
     await withDecision(async (tx) => {
       const planted = await plantCatalog(tx);

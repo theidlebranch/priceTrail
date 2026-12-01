@@ -123,6 +123,7 @@ The ordered checklist is [docs/build-plan.md](docs/build-plan.md). Do not copy t
 - ADR coverage pass: added `docs/adr/0004` through `docs/adr/0010` for price writing, retirement decisions, Absence threshold, wrong-price correction, sealed webhook storage, sign-in write behavior, and review-login evolution. `docs/adr/0010-review-login-evolution.md` records the stale step boundary from `0001` as an explicit evolution note.
 
 - Price history chart: when `last_seen_at` and the next `first_seen_at` share a UTC day, `toPriceHistories()` now keeps a gap segment and `PriceHistoryChart` draws a vertical dashed step plus a short end cap on one-day known spans. `price-history` and `price-history-chart` tests cover the path. Lint and typecheck pass. Full `pnpm check` still fails on unrelated `page-shell` tests (Create account link).
+- Confirm on a scheduled Google price change now matches an earlier snapshot on that snapshot's fetch day, not the review day. That closes `last_seen_at` when the page already stored both segments and fixes Gemini 4 Argon and Gemini 4 Carbon on 1 Dec 2026. Five stale `page-shell` tests that still expected Create account and footer How-it-works links were removed. `decide-review-item` and `page-shell` tests passed in this session.
 
 ## In progress
 

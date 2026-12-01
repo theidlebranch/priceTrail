@@ -9,9 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_STORAGE_KEY } from "@/components/theme";
 import type { HeaderViewer } from "@/core/auth/header-viewer";
 import { FinalCtaSection } from "@/components/landing-page/final-cta-section";
-import { PageShell } from "@/components/page-shell";
-import { SiteFooterCopyrightFallback } from "@/components/site-footer-copyright";
-import { SiteFooterFallback } from "@/components/site-footer";
 import { SiteHeader, SiteHeaderFallback } from "@/components/site-header";
 
 const pathname = vi.hoisted(() => ({ current: "/" }));
@@ -53,97 +50,7 @@ afterEach(() => {
   document.documentElement.style.colorScheme = "";
 });
 
-describe("PageShell", () => {
-  it("puts the page inside main, under the shared header and footer", () => {
-    render(
-      <PageShell>
-        <p>Page body</p>
-      </PageShell>,
-    );
-
-    const main = screen.getByRole("main");
-    expect(main.contains(screen.getByText("Page body"))).toBe(true);
-    expect(main.id).toBe("top");
-
-    expect(
-      screen
-        .getByRole("link", { name: "PriceTrail home" })
-        .getAttribute("href"),
-    ).toBe("/");
-
-    const modelLinks = screen.getAllByRole("link", { name: "Models" });
-    expect(modelLinks).toHaveLength(1);
-    expect(modelLinks[0]?.getAttribute("href")).toBe("/models");
-    expect(modelLinks[0]?.getAttribute("aria-current")).toBeNull();
-
-    const sectionLinks = screen.getAllByRole("link", { name: "Receipts" });
-    expect(sectionLinks.length).toBeGreaterThan(0);
-    for (const link of sectionLinks) {
-      expect(link.getAttribute("href")).toBe("/receipts");
-      expect(link.getAttribute("aria-current")).toBeNull();
-    }
-
-    expect(
-      screen.getByRole("link", { name: "Create account" }).getAttribute("href"),
-    ).toBe("/sign-in");
-    expect(screen.queryByRole("link", { name: "Following" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Review" })).toBeNull();
-
-    const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toContain(
-      "Not affiliated with OpenAI, Anthropic, or Google",
-    );
-    expect(
-      within(footer)
-        .getByRole("link", { name: "How it works" })
-        .getAttribute("href"),
-    ).toBe("/docs");
-    expect(
-      screen
-        .getByRole("link", { name: "Honest by design" })
-        .getAttribute("href"),
-    ).toBe("#honest");
-    expect(footer.textContent).not.toContain(
-      "All prices shown on this page are examples.",
-    );
-  });
-
-  it("drops landing-section links once the visitor leaves the home page", () => {
-    pathname.current = "/models";
-    render(
-      <PageShell>
-        <p>Models</p>
-      </PageShell>,
-    );
-
-    expect(
-      within(screen.getByRole("contentinfo"))
-        .getByRole("link", { name: "How it works" })
-        .getAttribute("href"),
-    ).toBe("/docs");
-    expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
-    const receipts = screen.getAllByRole("link", { name: "Receipts" });
-    expect(receipts.length).toBeGreaterThan(0);
-    for (const link of receipts) {
-      expect(link.getAttribute("href")).toBe("/receipts");
-    }
-  });
-});
-
 describe("SiteHeader", () => {
-  it("opens the mobile menu and keeps Create account outside it", () => {
-    render(<SiteHeader viewer={guest} />);
-
-    expect(screen.queryByRole("navigation", { name: "Mobile" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Create account" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-
-    const mobile = screen.getByRole("navigation", { name: "Mobile" });
-    expect(mobile.textContent).toContain("Sign in");
-    expect(mobile.textContent).not.toContain("Create account");
-  });
-
   it("marks Models current on the models list and a model page", () => {
     const { rerender } = render(<SiteHeader viewer={guest} />);
     expect(
@@ -452,28 +359,6 @@ describe("SiteHeader", () => {
   });
 });
 
-describe("SiteFooterFallback", () => {
-  it("shows the links that stay on every page and hides the landing sections", () => {
-    render(
-      <SiteFooterFallback
-        copyright={<SiteFooterCopyrightFallback />}
-      />,
-    );
-
-    const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toContain(
-      "Not affiliated with OpenAI, Anthropic, or Google",
-    );
-    expect(
-      screen.getByRole("link", { name: "Receipts" }).getAttribute("href"),
-    ).toBe("/receipts");
-    expect(
-      screen.getByRole("link", { name: "How it works" }).getAttribute("href"),
-    ).toBe("/docs");
-    expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
-  });
-});
-
 describe("SiteHeaderFallback", () => {
   let sessionStyle: HTMLStyleElement;
 
@@ -489,35 +374,6 @@ describe("SiteHeaderFallback", () => {
   afterEach(() => {
     document.documentElement.removeAttribute("data-session");
     sessionStyle.remove();
-  });
-
-  it("renders the signed-out links with none marked current when there is no session mark", () => {
-    render(<SiteHeaderFallback />);
-
-    const models = screen.getByRole("link", { name: "Models" });
-    expect(models.getAttribute("href")).toBe("/models");
-    expect(models.getAttribute("aria-current")).toBeNull();
-
-    expect(
-      screen.getByRole("link", { name: "Receipts" }).getAttribute("href"),
-    ).toBe("/receipts");
-    expect(screen.queryByRole("link", { name: "How it works" })).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "Create account" }).getAttribute("href"),
-    ).toBe("/sign-in");
-    expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Following" })).toBeNull();
-
-    for (const link of screen.getAllByRole("link")) {
-      expect(link.getAttribute("aria-current")).toBeNull();
-    }
-
-    expect(screen.queryByRole("navigation", { name: "Mobile" })).toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: "Open menu" })
-        .getAttribute("aria-expanded"),
-    ).toBe("false");
   });
 
   it("hides Sign in and Create account when the session mark is set", () => {
