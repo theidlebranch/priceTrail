@@ -41,16 +41,13 @@ export function PricePreviewCard() {
 
         <dl className="space-y-2 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="text-muted-foreground">Effective:</dt>
-            <dd className="font-mono text-xs font-medium">
-              Changed on or before Oct 3, 2026
-            </dd>
+            <dt className="text-muted-foreground">Price changed:</dt>
+            <dd className="font-mono text-xs font-medium">by Oct 3, 2026</dd>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <dt className="text-muted-foreground">Last checked:</dt>
             <dd className="inline-flex items-center gap-1.5 font-mono text-xs">
-              <span className="size-1.5 rounded-full bg-status-ok" />2 hours
-              ago
+              <span className="size-1.5 rounded-full bg-status-ok" />2 hours ago
             </dd>
           </div>
         </dl>

@@ -8,16 +8,16 @@ const steps = [
     tag: "Signals",
     title: "Detect",
     description:
-      "Official pricing pages are checked every few hours. Provider changelogs and aggregator data work as early-warning signals, never as published prices.",
-    detail: "Checked about every 6 hours",
+      "We check official pricing pages every few hours. Changelogs and third-party trackers can tip us off, but we never publish a price from them.",
+    detail: "Checked every 6 hours",
     Icon: Radar,
   },
   {
     number: "02",
-    tag: "Grounding check",
+    tag: "Source check",
     title: "Verify",
     description:
-      "Each number is matched against the exact row and column of the source text. A page redesign or a broken parser is never mistaken for a price change.",
+      "We match each number to its exact row and column in the source. A redesigned page or a broken parser won't get mistaken for a price change.",
     detail: "Row and column matching",
     Icon: ScanSearch,
   },
@@ -26,7 +26,7 @@ const steps = [
     tag: "Evidence",
     title: "Archive",
     description:
-      "Whenever a page changes, a copy is submitted to the Internet Archive, and the stored copy is hashed with SHA-256.",
+      "Whenever a page changes, we send a copy to the Internet Archive and hash our own stored copy with SHA-256.",
     detail: "Hash stored with every copy",
     Icon: Archive,
   },
@@ -42,7 +42,7 @@ export function HowItWorksSection() {
         <SectionHeading
           eyebrow="Process"
           title="How it works"
-          description="Detect a change, verify it against the source, archive the evidence."
+          description="We spot a change, check it against the source, and save the proof."
           centered
         />
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

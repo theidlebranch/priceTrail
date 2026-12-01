@@ -21,9 +21,9 @@ const standards = [
     title: "No unverified numbers",
     description: (
       <>
-        While a possible change is under review, the site shows the last
-        confirmed price with a visible notice. It never shows an unverified
-        number.
+        If a price change is still under review, we keep showing the last
+        confirmed price with a notice. We never show a number we haven&apos;t
+        verified.
       </>
     ),
     Icon: UserRoundCheck,
@@ -32,8 +32,8 @@ const standards = [
     title: "Corrections, not edits",
     description: (
       <>
-        Mistakes are fixed by adding a correction entry linked to the one it
-        replaces, never by silently editing history.
+        When we get something wrong, we add a correction that links to the
+        original entry. We never quietly rewrite history.
       </>
     ),
     Icon: History,

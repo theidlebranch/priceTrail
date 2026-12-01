@@ -7,17 +7,6 @@ import { TrailsniffMark } from "@/components/trailsniff-mark";
 
 const pageLinks = [{ label: "Receipts", href: "/receipts" }];
 
-const landingLinks = [{ label: "Honest by design", href: "#honest" }];
-
-/**
- * Receipts and How it works are their own pages, so they stay on every
- * route. Honest by design is a section of the landing page, so it only
- * shows there and scrolls that page.
- *
- * The path is request data. The fallback passes an empty path, so the
- * static shell shows Receipts and How it works until the real path
- * streams in. Honest by design appears only on the landing page.
- */
 function SiteFooterBar({
   pathname,
   copyright,
@@ -25,8 +14,6 @@ function SiteFooterBar({
   pathname: string;
   copyright: ReactNode;
 }>) {
-  const links = pathname === "/" ? [...pageLinks, ...landingLinks] : pageLinks;
-
   return (
     <footer className="border-t-2 border-border bg-(--foot-bg) text-(--foot-fg)">
       <div className="mx-auto flex max-w-295 flex-col gap-3 px-5.5 py-4 md:flex-row md:items-center md:justify-between">
@@ -36,8 +23,8 @@ function SiteFooterBar({
             <span className="font-serif font-semibold text-[#f6f4ee]">
               PriceTrail.{" "}
             </span>
-            Not affiliated with OpenAI, Anthropic, or Google. Each Lab sets the
-            price.
+            Not affiliated with OpenAI, Anthropic, or Google. Each lab sets its
+            own prices.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -45,15 +32,12 @@ function SiteFooterBar({
             aria-label="Footer"
             className="flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs"
           >
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="underline decoration-[color-mix(in_srgb,var(--foot-fg)_40%,transparent)] underline-offset-4 hover:text-[#f6f4ee]"
-              >
-                {link.label}
-              </Link>
-            ))}
+            <Link
+              href="/receipts"
+              className="underline decoration-[color-mix(in_srgb,var(--foot-fg)_40%,transparent)] underline-offset-4 hover:text-[#f6f4ee]"
+            >
+              Receipts
+            </Link>
           </nav>
           {copyright}
         </div>

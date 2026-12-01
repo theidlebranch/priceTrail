@@ -13,8 +13,8 @@ export function ReviewSection() {
             When the check fails, a person decides.
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Nothing is published without passing a grounding check or a human
-            review.
+            Nothing goes live until it passes the source check or a person signs
+            off.
           </p>
         </div>
 
@@ -41,13 +41,13 @@ export function ReviewSection() {
             <div className="space-y-4 bg-card p-5 lg:col-span-5">
               <div className="space-y-1">
                 <p className="font-mono text-[10px] uppercase text-muted-foreground">
-                  What the extractor found
+                  What we pulled from the page
                 </p>
                 <h3 className="text-sm font-semibold">
                   The number exists on the page, but under a different column.
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Publishing is held until a reviewer decides.
+                  Nothing is published until a reviewer decides.
                 </p>
               </div>
               <div className="space-y-2 rounded-md border border-border bg-muted p-3 font-mono text-xs">
@@ -102,8 +102,8 @@ export function ReviewSection() {
               </div>
               <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-warning" />
-                The highlighted number sits under &quot;Batch input&quot;, not
-                &quot;Input&quot;. It was not published.
+                The highlighted number is under &quot;Batch input&quot;, not
+                &quot;Input&quot;, so we didn&apos;t publish it.
               </p>
             </div>
           </div>
@@ -118,7 +118,7 @@ export function ReviewSection() {
               </span>
             </div>
             <p className="font-mono text-xs text-muted-foreground">
-              Every decision records the reviewer, the time, and a note.
+              Every decision is logged with who made it, when, and why
             </p>
           </div>
         </Card>

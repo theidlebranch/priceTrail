@@ -5,19 +5,19 @@ const problems = [
     number: "01",
     title: "Prices change quietly",
     description:
-      "Token rates, cache discounts, and context tiers get updated, often without a prominent announcement or a dated changelog.",
+      "Providers change token rates, cache discounts, and context tiers all the time, often with no announcement and no changelog.",
   },
   {
     number: "02",
     title: "Aggregators disagree",
     description:
-      "Third-party trackers can lag, drop qualifiers, or contradict each other, and rarely say when a price actually changed.",
+      "Price trackers lag behind, leave out the fine print, and contradict each other. Almost none tell you when a price actually changed.",
   },
   {
     number: "03",
     title: "Few show their evidence",
     description:
-      "Most listings give you a bare number: no source snapshot, no timestamp, no way to check it yourself.",
+      "Most sites just show a number. No source, no date, no way to check it yourself.",
   },
 ];
 

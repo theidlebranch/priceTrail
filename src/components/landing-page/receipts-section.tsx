@@ -169,12 +169,12 @@ export function ReceiptsSection() {
                 <span className="font-semibold text-primary">
                   Interval, not instant:{" "}
                 </span>
-                the old price was seen at the check on{" "}
-                <span className="font-mono">Mar 14 06:00 UTC</span> and the new
-                one at the check on{" "}
-                <span className="font-mono">Mar 14 12:00 UTC</span>. Unless the
-                provider announced an exact date, that&apos;s all we can
-                honestly claim.
+                we saw the old price at the{" "}
+                <span className="font-mono">Mar 14 06:00 UTC</span> check and
+                the new one at the{" "}
+                <span className="font-mono">Mar 14 12:00 UTC</span> check.
+                Unless the provider announced an exact date, that&apos;s all we
+                can honestly claim.
               </p>
             </div>
           </Card>
@@ -234,8 +234,8 @@ export function ReceiptsSection() {
               </dl>
             </div>
             <p className="mt-6 border-t border-border pt-4 font-mono text-[11px] leading-5 text-muted-foreground">
-              A stored copy of the page is kept as a fallback if the archive
-              capture fails.
+              We also keep our own copy of the page, in case the archive capture
+              fails.
             </p>
           </Card>
         </div>
