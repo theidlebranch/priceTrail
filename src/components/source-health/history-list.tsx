@@ -11,7 +11,7 @@ const HISTORY_COLUMNS =
 /** One page of visits. A price change is never inside a group. */
 export function HistoryList({ rows }: { rows: readonly HistoryRowView[] }) {
   return (
-    <section className="mt-8">
+    <section className="mt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-sm font-medium text-foreground">History</h2>
         <p className="text-sm text-muted-foreground">
@@ -20,7 +20,7 @@ export function HistoryList({ rows }: { rows: readonly HistoryRowView[] }) {
       </div>
       <div className="mt-3 overflow-hidden rounded-xl border border-border bg-card">
         <div
-          className={`hidden border-b border-border px-4 py-2.5 text-sm text-muted-foreground ${HISTORY_COLUMNS}`}
+          className={`hidden border-b border-border px-3 py-2 text-sm text-muted-foreground ${HISTORY_COLUMNS}`}
         >
           <span>Time</span>
           <span>Result</span>
@@ -42,7 +42,7 @@ export function HistoryList({ rows }: { rows: readonly HistoryRowView[] }) {
 
 function HistorySingle({ row }: { row: Extract<HistoryRowView, { kind: "single" }> }) {
   return (
-    <div className={`border-b border-border px-4 py-3 last:border-b-0 ${HISTORY_COLUMNS}`}>
+    <div className={`border-b border-border px-3 py-2 last:border-b-0 ${HISTORY_COLUMNS}`}>
       <TimeLabel time={row.time} />
       <ResultCell
         toneClass={textToneClass(row.tone)}
@@ -61,7 +61,7 @@ function HistorySingle({ row }: { row: Extract<HistoryRowView, { kind: "single" 
 function HistoryGroup({ row }: { row: Extract<HistoryRowView, { kind: "group" }> }) {
   return (
     <details className="group border-b border-border last:border-b-0 [&>summary::-webkit-details-marker]:hidden">
-      <summary className={`cursor-pointer list-none px-4 py-3 ${HISTORY_COLUMNS}`}>
+      <summary className={`cursor-pointer list-none px-3 py-2 ${HISTORY_COLUMNS}`}>
         <RangeLabel from={row.from} to={row.to} />
         <ResultCell
           toneClass={textToneClass(row.tone)}
@@ -173,7 +173,7 @@ function RangeLabel({ from, to }: { from: TimedLabel; to: TimedLabel }) {
 
 function GroupCheck({ check }: { check: Extract<HistoryRowView, { kind: "group" }>["shown"][number] }) {
   return (
-    <li className="flex items-center justify-between gap-3 border-t border-border px-4 py-2 text-muted-foreground">
+    <li className="flex items-center justify-between gap-3 border-t border-border px-3 py-1.5 text-muted-foreground">
       <TimeLabel time={check.time} display="short" />
       <span className="font-mono" title="HTTP status">
         {check.httpText}

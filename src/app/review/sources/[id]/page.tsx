@@ -40,8 +40,8 @@ export default function SourceHistoryPage({
   searchParams: Promise<{ before?: string | string[]; beforeId?: string | string[] }>;
 }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<ReviewHistorySkeleton title="Source history" />}>
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+      <Suspense fallback={<ReviewHistorySkeleton title="Source history" compact />}>
         <SourceHistoryLoader params={params} searchParams={searchParams} />
       </Suspense>
     </section>
