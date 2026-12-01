@@ -41,6 +41,11 @@ export function isOfficialModelListUrl(
   return (OFFICIAL_MODEL_LIST_URLS as readonly string[]).includes(url);
 }
 
+/** Witness pages and the three lab model lists store reads in witness_reads. */
+export function sourceUsesWitnessReads(type: string, url: string): boolean {
+  return type === "witness" || (type === "platform_api" && isOfficialModelListUrl(url));
+}
+
 export function officialModelListName(url: string): "OpenAI" | "Anthropic" | "Google" | null {
   if (url === OPENAI_MODELS_URL) {
     return "OpenAI";

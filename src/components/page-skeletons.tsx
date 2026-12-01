@@ -177,16 +177,23 @@ export function ReviewDetailSkeleton() {
   );
 }
 
-export function ReviewListPageSkeleton({ title }: { title: string }) {
+export function ReviewListPageSkeleton({ title, compact = false }: { title: string; compact?: boolean }) {
   return (
     <div aria-busy="true">
-      <h1 className="text-page-title font-semibold tracking-tight">{title}</h1>
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <Skeleton className="h-20 w-full border border-border" />
-        <Skeleton className="h-20 w-full border border-border" />
-        <Skeleton className="h-20 w-full border border-border" />
+      <h1
+        className={
+          compact ? "text-2xl font-semibold tracking-tight" : "text-page-title font-semibold tracking-tight"
+        }
+      >
+        {title}
+      </h1>
+      <div className={`grid gap-2 ${compact ? "mt-4 sm:grid-cols-2 lg:grid-cols-4" : "mt-6 gap-4 sm:grid-cols-3"}`}>
+        <Skeleton className={`w-full border border-border ${compact ? "h-16" : "h-20"}`} />
+        <Skeleton className={`w-full border border-border ${compact ? "h-16" : "h-20"}`} />
+        <Skeleton className={`w-full border border-border ${compact ? "h-16" : "h-20"}`} />
+        {compact ? <Skeleton className="h-16 w-full border border-border" /> : null}
       </div>
-      <div className="mt-8 overflow-hidden border border-border">
+      <div className={`overflow-hidden border border-border ${compact ? "mt-4" : "mt-8"}`}>
         <Skeleton className="h-10 w-full border-b border-border" />
         <RowBars count={5} />
       </div>

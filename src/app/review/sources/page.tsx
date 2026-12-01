@@ -36,8 +36,8 @@ export default function SourceHealthPage({
   searchParams: Promise<{ status?: string | string[] }>;
 }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
-      <Suspense fallback={<ReviewListPageSkeleton title="Sources" />}>
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+      <Suspense fallback={<ReviewListPageSkeleton title="Sources" compact />}>
         <SourceHealthLoader searchParams={searchParams} />
       </Suspense>
     </section>

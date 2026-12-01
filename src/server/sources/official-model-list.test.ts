@@ -5,11 +5,21 @@ import {
   GOOGLE_MODELS_URL,
   OfficialListReadError,
   OPENAI_MODELS_URL,
+  sourceUsesWitnessReads,
 } from "@/server/sources/official-model-list";
 
 const OPENAI_KEY = "test-openai-key";
 const ANTHROPIC_KEY = "test-anthropic-key";
 const GOOGLE_KEY = "test-google-key";
+
+describe("sourceUsesWitnessReads", () => {
+  it("is true for witness sources and the three model list URLs", () => {
+    expect(sourceUsesWitnessReads("witness", "https://example.test/litellm.json")).toBe(true);
+    expect(sourceUsesWitnessReads("platform_api", OPENAI_MODELS_URL)).toBe(true);
+    expect(sourceUsesWitnessReads("platform_api", "https://example.test/other")).toBe(false);
+    expect(sourceUsesWitnessReads("official", OPENAI_MODELS_URL)).toBe(false);
+  });
+});
 
 describe("downloadOfficialModelList", () => {
   it("sends the OpenAI key as a bearer header and not in the URL", async () => {

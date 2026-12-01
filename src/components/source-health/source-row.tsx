@@ -24,7 +24,7 @@ export const SOURCE_ROW_COLUMNS =
 export function SourceRow({ entry }: { entry: BoardEntry }) {
   return (
     <div
-      className={`relative isolate grid gap-3 border-b border-border px-4 py-3.5 last:border-b-0 hover:bg-muted lg:items-center lg:gap-4 ${SOURCE_ROW_COLUMNS}`}
+      className={`relative isolate grid gap-2 border-b border-border px-3 py-2 last:border-b-0 hover:bg-muted lg:items-center lg:gap-3 ${SOURCE_ROW_COLUMNS}`}
     >
       <span className="flex min-w-0 items-start gap-2">
         <span className="mt-1.5">

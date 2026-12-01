@@ -30,6 +30,7 @@ import {
 } from "@/server/db/repositories/source-health";
 import { fetchLog, observations, sources, witnessReads } from "@/server/db/schema";
 import { parseDatabaseEnv } from "@/server/env";
+import { OPENAI_MODELS_URL } from "@/server/sources/official-model-list";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const OLDER = new Date("2026-11-01T00:00:00.000Z");
@@ -498,6 +499,37 @@ describe.skipIf(databaseUrl.length === 0)("source health reads", () => {
         id: oldest.id,
       });
       expect(next.map((item) => item.note)).toEqual(["step 0"]);
+    });
+  });
+
+  it("fills a platform_api model list strip from witness reads", async () => {
+    await withHealth(async (tx) => {
+      const source = requireInsertedRow(
+        await tx
+          .insert(sources)
+          .values({ url: OPENAI_MODELS_URL, type: "platform_api" })
+          .returning(),
+        "insert source",
+      );
+      await tx.insert(witnessReads).values({
+        sourceId: source.id,
+        fetchedAt: NEWER,
+        outcome: "ok",
+        note: "",
+        seenSlugs: ["gpt-4o"],
+        isBaseline: true,
+        agreedCount: 0,
+        notComparedCount: 0,
+      });
+
+      const listed = (await listSourceHealth(tx)).find((row) => row.url === OPENAI_MODELS_URL);
+      expect(listed?.checks.map((check) => check.outcome)).toEqual(["witness_ok"]);
+      expect(listed?.lastCheckedAt).toEqual(NEWER);
+      expect(await readSourceHealthStats(tx, source.id)).toMatchObject({
+        checkCount: 1,
+        okCount: 1,
+        firstCheckAt: NEWER,
+      });
     });
   });
 

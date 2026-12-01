@@ -24,6 +24,7 @@ import {
   type SourceObservationRef,
   type SourceSummary,
 } from "@/server/db/repositories/source-health";
+import { isOfficialModelListUrl, sourceUsesWitnessReads } from "@/server/sources/official-model-list";
 
 /**
  * Turn source rows into the board /review/sources renders, and one
@@ -297,9 +298,9 @@ export function toSourceBoardView(
     if (latest !== undefined && (newest === null || latest.fetchedAt.getTime() > newest.getTime())) {
       newest = latest.fetchedAt;
     }
-    // Paused sources stay on the board, and so do witness rows. Neither is
-    // part of the pricing-page percent. A witness strip is its own read.
-    if (row.active !== true || row.type === "witness") {
+    // Paused sources stay on the board, and so do witness and model-list
+    // rows. Neither kind is part of the pricing-page percent.
+    if (row.active !== true || sourceUsesWitnessReads(row.type, row.url)) {
       continue;
     }
     const matchedHere = checks.filter((check) => check.outcome === "unchanged").length;
@@ -760,7 +761,7 @@ function scheduleNote(
   row: { active: boolean; type: string },
   wired: ReadonlySet<string>,
 ): string | null {
-  if (row.type === "witness") {
+  if (row.type === "witness" || (row.type === "platform_api" && isOfficialModelListUrl(url))) {
     return null;
   }
   if (!wired.has(url)) {

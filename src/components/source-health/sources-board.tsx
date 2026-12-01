@@ -22,12 +22,12 @@ export function SourcesBoard({ view }: { view: SourceBoardView }) {
   return (
     <div>
       <header>
-        <h1 className="text-page-title font-semibold tracking-tight">Sources</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Pages we fetch every 6 hours, parse and archive on Wayback. A warning here never
-          publishes a price.
+        <h1 className="text-2xl font-semibold tracking-tight">Sources</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-snug text-muted-foreground">
+          Official pricing pages and lab model lists are read every 6 hours. Pricing pages are
+          parsed and archived on Wayback. A warning here never publishes a price.
         </p>
-        <div className="mt-4">
+        <div className="mt-2">
           <Link
             href="/review"
             className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
@@ -37,7 +37,7 @@ export function SourcesBoard({ view }: { view: SourceBoardView }) {
         </div>
       </header>
       <SummaryCards summary={view.summary} />
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((chip) => {
             const selected = view.filter === chip.filter;
@@ -81,7 +81,7 @@ export function SourcesBoard({ view }: { view: SourceBoardView }) {
       ) : (
         <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
           <div
-            className={`hidden border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:grid lg:gap-4 ${SOURCE_ROW_COLUMNS}`}
+            className={`hidden border-b border-border px-3 py-2 text-sm text-muted-foreground lg:grid lg:gap-3 ${SOURCE_ROW_COLUMNS}`}
           >
             <span>Source</span>
             <span>Last 24 checks</span>

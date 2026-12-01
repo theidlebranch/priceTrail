@@ -141,6 +141,8 @@ The ordered checklist is [docs/build-plan.md](docs/build-plan.md). Do not copy t
 - The next build-plan piece is step 46: the software factory, then the Code Arena UI. That comes before Phase 9 polish. The factory adds a glossary and deepens the code that is already written. The UI pass copies the design already built in Code Arena. You will open that build when the pass starts. Source requests, wrong-price reports, and Wayback backfill stay step 50. Personal email and the on-site bubble stay step 51.
 - Sign-in buttons now show a Google mark and a GitHub mark. Both `/sign-in` and `/review/sign-in` use `SignInProviderButton`. Both marks sit directly in the button at the same size. The Google mark keeps its own colors. The GitHub mark uses the button text color. `pnpm check` passed (857 tests / 237 skipped). Lint still has the pre-existing `UPPER_KEYS` warning. Fallow found no new unused code in these files. Both pages were opened in light and dark. The buttons and the marks showed. Sign out on the review page is unchanged.
 
+- `/review/sources` now loads the last 24 reads for the three `platform_api` model lists from `witness_reads`, the same way witness sources work. The false “No checker is wired” line is gone for those URLs. The list page layout is tighter (summary cards in one row, smaller type and padding). Detail page layout is unchanged. Unit tests passed; Neon test for the new list query still needs `DATABASE_URL`.
+
 ## Blocked
 
 - None.

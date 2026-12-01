@@ -13,6 +13,7 @@ import type {
   SourceObservationRef,
   SourceSummary,
 } from "@/server/db/repositories/source-health";
+import { OPENAI_MODELS_URL } from "@/server/sources/official-model-list";
 
 const ANTHROPIC = "https://platform.claude.com/docs/en/about-claude/pricing.md";
 const OPENAI = "https://developers.openai.com/api/docs/pricing.md";
@@ -253,6 +254,38 @@ describe("toSourceBoardView", () => {
       "healthy",
       "paused",
     ]);
+  });
+
+  it("shows model list reads without a missing-checker line", () => {
+    const checked = new Date("2026-11-07T11:00:00.000Z");
+    const view = toSourceBoardView(
+      [
+        row({
+          id: 11,
+          url: OPENAI_MODELS_URL,
+          type: "platform_api",
+          lastCheckedAt: checked,
+          checks: [
+            check({
+              id: 20,
+              fetchedAt: checked,
+              outcome: "witness_ok",
+              httpStatus: null,
+            }),
+          ],
+        }),
+      ],
+      [ANTHROPIC],
+      "all",
+      NOW,
+    );
+
+    expect(view.entries[0]).toMatchObject({
+      url: OPENAI_MODELS_URL,
+      scheduleNote: null,
+      status: "healthy",
+      strip: expect.arrayContaining([expect.objectContaining({ outcome: "witness_ok" })]),
+    });
   });
 
   it("keeps schedule warnings off the health status, and leaves paused out of the percent", () => {

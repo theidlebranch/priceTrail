@@ -4,6 +4,7 @@ import type { PostgresJsDatabase, PostgresJsQueryResultHKT } from "drizzle-orm/p
 import { HEALTH_CONFIG } from "@/core/source-health";
 import * as schema from "@/server/db/schema";
 import { fetchLog, observations, sources, witnessReads } from "@/server/db/schema";
+import { sourceUsesWitnessReads } from "@/server/sources/official-model-list";
 
 /**
  * Read door for the source health pages.
@@ -279,7 +280,8 @@ export async function readSourceHealthStats(
   if (sourceType === null) {
     throw new Error("source disappeared before the page could read it");
   }
-  if (sourceType === "witness") {
+  const sourceUrl = await readSourceUrl(db, sourceId);
+  if (sourceUsesWitnessReads(sourceType, sourceUrl)) {
     return readWitnessHealthStats(db, sourceId);
   }
   const rows = await db
@@ -310,7 +312,8 @@ export async function listRecentSourceChecks(
   db: SourceHealthDb,
   sourceId: number,
 ): Promise<SourceCheckRow[]> {
-  if ((await readSourceType(db, sourceId)) === "witness") {
+  const witness = await sourceReadsWitnessTable(db, sourceId);
+  if (witness) {
     return selectWitnessChecks(db, sourceId, null, HEALTH_CONFIG.STRIP_LENGTH);
   }
   return selectSourceChecks(db, sourceId, null, HEALTH_CONFIG.STRIP_LENGTH);
@@ -326,7 +329,8 @@ export async function listSourceCheckPage(
   sourceId: number,
   cursor: SourceCheckCursor | null,
 ): Promise<SourceCheckRow[]> {
-  if ((await readSourceType(db, sourceId)) === "witness") {
+  const witness = await sourceReadsWitnessTable(db, sourceId);
+  if (witness) {
     return selectWitnessChecks(db, sourceId, cursor, SOURCE_CHECK_PAGE_SIZE);
   }
   return selectSourceChecks(db, sourceId, cursor, SOURCE_CHECK_PAGE_SIZE);
@@ -411,16 +415,19 @@ export function assembleSourceCheck(row: JoinedSourceCheck): SourceCheckRow {
 }
 
 /**
- * A witness source stores its attempts in witness_reads, not fetch_log.
- * The list still shows those attempts as the last 24 checks. This does
- * not write a visit and does not publish a price.
+ * Witness sources and the three lab model lists store attempts in
+ * witness_reads, not fetch_log. The list still shows those attempts as
+ * the last 24 checks. This does not write a visit and does not publish
+ * a price.
  */
 async function attachWitnessChecks(
   db: SourceHealthDb,
   rows: SourceHealthRow[],
 ): Promise<SourceHealthRow[]> {
-  const aggregatorIds = rows.filter((row) => row.type === "witness").map((row) => row.id);
-  if (aggregatorIds.length === 0) {
+  const witnessIds = rows
+    .filter((row) => sourceUsesWitnessReads(row.type, row.url))
+    .map((row) => row.id);
+  if (witnessIds.length === 0) {
     return rows;
   }
   const reads = await db
@@ -432,7 +439,7 @@ async function attachWitnessChecks(
       note: witnessReads.note,
     })
     .from(witnessReads)
-    .where(inArray(witnessReads.sourceId, aggregatorIds))
+    .where(inArray(witnessReads.sourceId, witnessIds))
     .orderBy(desc(witnessReads.fetchedAt), desc(witnessReads.id));
 
   const bySource = new Map<number, SourceCheckRow[]>();
@@ -446,7 +453,7 @@ async function attachWitnessChecks(
   }
 
   return rows.map((row) => {
-    if (row.type !== "witness") {
+    if (!sourceUsesWitnessReads(row.type, row.url)) {
       return row;
     }
     const checks = bySource.get(row.id) ?? [];
@@ -468,6 +475,36 @@ async function readSourceType(db: SourceHealthDb, sourceId: number): Promise<str
     .where(eq(sources.id, sourceId))
     .limit(1);
   return rows[0]?.type ?? null;
+}
+
+async function readSourceUrl(db: SourceHealthDb, sourceId: number): Promise<string> {
+  const rows = await db
+    .select({ url: sources.url })
+    .from(sources)
+    .where(eq(sources.id, sourceId))
+    .limit(1);
+  const url = rows[0]?.url?.trim() ?? "";
+  if (url === "") {
+    throw new Error("source disappeared before the page could read it");
+  }
+  return url;
+}
+
+async function sourceReadsWitnessTable(db: SourceHealthDb, sourceId: number): Promise<boolean> {
+  const rows = await db
+    .select({ type: sources.type, url: sources.url })
+    .from(sources)
+    .where(eq(sources.id, sourceId))
+    .limit(1);
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error("source disappeared before the page could read it");
+  }
+  const url = row.url.trim();
+  if (url === "") {
+    throw new Error("source url is empty");
+  }
+  return sourceUsesWitnessReads(row.type, url);
 }
 
 async function readWitnessHealthStats(
