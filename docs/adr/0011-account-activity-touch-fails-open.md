@@ -1,0 +1,3 @@
+# Account activity touch fails open
+
+Signed-in page visits bump `accounts.last_signed_in_at` on a one-minute throttle from `readHeaderViewer()`, using `after()` so the header does not wait on the write. OAuth sign-in still sets the time immediately through `recordAccountSignIn`, and a failed sign-in write still fails the sign-in ([0009](0009-sign-in-write-failure-fails-sign-in.md)). A failed activity touch is only logged; the page still renders, because audit freshness must not take down the public site. This replaces the build-plan rule that a page view does not update that column.

@@ -11,7 +11,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb } from "@/server/db/client";
-import { listAccounts, recordAccountSignIn, type AccountDb } from "@/server/db/repositories/accounts";
+import {
+  listAccounts,
+  recordAccountSignIn,
+  touchAccountLastActive,
+  type AccountDb,
+} from "@/server/db/repositories/accounts";
 import { accounts } from "@/server/db/schema";
 import { parseDatabaseEnv } from "@/server/env";
 
@@ -81,6 +86,44 @@ describe.skipIf(databaseUrl.length === 0)("accounts", () => {
         .from(accounts)
         .where(eq(accounts.accountId, "google:acct-test-ada"));
       expect(stored).toEqual([{ registeredAt: WHEN }]);
+    });
+  });
+
+  it("touches last activity only after the gap and ignores a missing row", async () => {
+    const SOON = new Date(LATER.getTime() + 60_000);
+    const AFTER_GAP = new Date(LATER.getTime() + 2 * 60_000);
+
+    await withRollback(async (tx) => {
+      await recordAccountSignIn(tx, {
+        provider: "google",
+        providerAccountId: "acct-test-touch",
+        name: "Touch",
+        email: "touch@example.com",
+        signedInAt: LATER,
+      });
+
+      await touchAccountLastActive(tx, {
+        accountId: "google:acct-test-touch",
+        seenAt: SOON,
+      });
+      let listed = await listAccounts(tx);
+      expect(listed.find((row) => row.accountId === "google:acct-test-touch")?.lastSignedInAt).toEqual(
+        LATER,
+      );
+
+      await touchAccountLastActive(tx, {
+        accountId: "google:acct-test-touch",
+        seenAt: AFTER_GAP,
+      });
+      listed = await listAccounts(tx);
+      expect(listed.find((row) => row.accountId === "google:acct-test-touch")?.lastSignedInAt).toEqual(
+        AFTER_GAP,
+      );
+
+      await touchAccountLastActive(tx, {
+        accountId: "google:acct-test-missing",
+        seenAt: AFTER_GAP,
+      });
     });
   });
 

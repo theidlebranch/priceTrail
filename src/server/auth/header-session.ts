@@ -1,5 +1,5 @@
-import { connection } from "next/server";
-import { headerViewer, type HeaderViewer } from "@/core/auth/header-viewer";
+import { after, connection } from "next/server";
+import { headerViewer, signedInAccountId, type HeaderViewer } from "@/core/auth/header-viewer";
 import { readAllowlistForHeader, reviewAuthSecretConfigured } from "@/core/auth/review-access";
 import { createDb } from "@/server/db/client";
 import { countFlaggedReviewItems } from "@/server/db/repositories/review-queue";
@@ -16,7 +16,8 @@ import { parseDatabaseEnv } from "@/server/env";
  * number is left off, so a count problem does not take down the rest of
  * the site. A broken allowlist does the same for the header: the visitor
  * stays a member and Review stays hidden. /review still parses the list
- * itself and stays closed.
+ * itself and stays closed. A signed-in visit also schedules a throttled
+ * last_signed_in_at bump after the viewer returns.
  */
 export async function readHeaderViewer(): Promise<HeaderViewer> {
   if (!reviewAuthSecretConfigured(process.env)) {
@@ -28,6 +29,12 @@ export async function readHeaderViewer(): Promise<HeaderViewer> {
   const session = await auth();
   if (session == null) {
     return { role: "guest" };
+  }
+
+  const accountId = signedInAccountId(session);
+  if (accountId !== null) {
+    const { touchAccountActivity } = await import("@/server/auth/touch-account-activity");
+    after(() => touchAccountActivity(accountId));
   }
 
   const allowlistRead = readAllowlistForHeader(process.env.REVIEWER_ALLOWLIST);

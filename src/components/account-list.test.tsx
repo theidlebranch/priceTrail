@@ -32,6 +32,7 @@ describe("AccountList", () => {
     expect(screen.getByRole("heading", { name: "Accounts" })).toBeTruthy();
     expect(screen.getByText("2 accounts")).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Name" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Last active" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Ada Lovelace" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "ada@example.com" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "No name" })).toBeTruthy();

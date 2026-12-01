@@ -42,7 +42,7 @@ export function AccountList({ entries }: { entries: readonly AccountListEntry[] 
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>Last sign-in</TableHead>
+                <TableHead>Last active</TableHead>
                 <TableHead>Registered</TableHead>
               </TableRow>
             </TableHeader>

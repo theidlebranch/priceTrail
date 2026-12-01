@@ -1,4 +1,4 @@
-import { asc, desc, type ExtractTablesWithRelations } from "drizzle-orm";
+import { and, asc, desc, eq, lt, type ExtractTablesWithRelations } from "drizzle-orm";
 import type { PgTransaction } from "drizzle-orm/pg-core";
 import type { PostgresJsDatabase, PostgresJsQueryResultHKT } from "drizzle-orm/postgres-js";
 import { accountSignInFromProvider } from "@/core/auth/account-sign-in";
@@ -10,7 +10,9 @@ import { accounts } from "@/server/db/schema";
  *
  * recordAccountSignIn inserts the first sign-in and, on a later sign-in,
  * refreshes the name, the email, and last_signed_in_at. registered_at
- * stays. listAccounts only selects, newest registration first.
+ * stays. touchAccountLastActive bumps last_signed_in_at for a signed-in
+ * visit when the stored time is older than ACCOUNT_ACTIVITY_TOUCH_GAP_MS.
+ * listAccounts only selects, newest registration first.
  * This file does not call publishPriceVersion().
  */
 
@@ -19,6 +21,9 @@ type Schema = typeof schema;
 export type AccountDb =
   | PostgresJsDatabase<Schema>
   | PgTransaction<PostgresJsQueryResultHKT, Schema, ExtractTablesWithRelations<Schema>>;
+
+/** Minimum time between activity bumps from page visits. OAuth sign-in has no throttle. */
+export const ACCOUNT_ACTIVITY_TOUCH_GAP_MS = 60 * 1000;
 
 export type StoredAccount = {
   accountId: string;
@@ -56,6 +61,17 @@ export async function recordAccountSignIn(
         lastSignedInAt: signIn.signedInAt,
       },
     });
+}
+
+export async function touchAccountLastActive(
+  db: AccountDb,
+  input: { accountId: string; seenAt: Date },
+): Promise<void> {
+  const cutoff = new Date(input.seenAt.getTime() - ACCOUNT_ACTIVITY_TOUCH_GAP_MS);
+  await db
+    .update(accounts)
+    .set({ lastSignedInAt: input.seenAt })
+    .where(and(eq(accounts.accountId, input.accountId), lt(accounts.lastSignedInAt, cutoff)));
 }
 
 export async function listAccounts(db: AccountDb): Promise<StoredAccount[]> {

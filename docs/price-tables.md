@@ -392,7 +392,7 @@ A signed-in visitor can ask us to track a lab we do not have yet. That is one `r
 | google:123 | Ada Lovelace | ada@example.com | 2026-11-26T16:04:00Z | 2026-11-26T18:15:00Z |
 | github:42 |  |  | 2026-11-26T17:00:00Z | 2026-11-26T17:00:00Z |
 
-`account_id` is `google:<account id>` or `github:<numeric id>`. `display_name` and `email` are what that provider sent. A blank cell means the provider sent no name or no email. `registered_at` is the first stored sign-in and does not move. `last_signed_in_at` is the latest sign-in. Row 2 signed in once, so the two times match. A person who signed in before this table existed has no row until the next sign-in.
+`account_id` is `google:<account id>` or `github:<numeric id>`. `display_name` and `email` are what that provider sent. A blank cell means the provider sent no name or no email. `registered_at` is the first stored sign-in and does not move. `last_signed_in_at` is the latest OAuth sign-in and, while the session cookie is still valid, the last throttled signed-in page visit (at most once every minute). Row 2 signed in once, so the two times match. A person who signed in before this table existed has no row until the next sign-in.
 
 ## A follow is not a price
 
