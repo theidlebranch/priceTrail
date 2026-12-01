@@ -10,28 +10,24 @@ import type {
 import { FollowStar } from "@/components/follow-star";
 import { DirectionMark, TieredPrices } from "@/components/tiered-prices";
 
-export type ModelFollowControl = {
+type ModelFollowControl = {
   signedIn: boolean;
   followed: boolean;
   labSlug: string;
   modelSlug: string;
-  action: (previous: FollowFormState, formData: FormData) => Promise<FollowFormState>;
+  action: (
+    previous: FollowFormState,
+    formData: FormData,
+  ) => Promise<FollowFormState>;
 };
 
-/**
- * The checked detail. The view already decided the current price, the
- * wording, the official link, and the history. This component only
- * renders that. An empty price is a successful read that found no open
- * version. An empty history is a successful read that found no chartable
- * period. The review banner is a sentence, not a second price.
- */
 export function ModelDetail({
   view,
   follow,
-}: {
+}: Readonly<{
   view: ModelDetailView;
   follow?: ModelFollowControl;
-}) {
+}>) {
   return (
     <div className="space-y-10">
       <header>
@@ -73,12 +69,15 @@ export function ModelDetail({
         ) : null}
         {view.versionCount > 0 && view.sinceDay !== null ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            {view.versionCount} price {view.versionCount === 1 ? "version" : "versions"} since{" "}
+            {view.versionCount} price{" "}
+            {view.versionCount === 1 ? "version" : "versions"} since{" "}
             {view.sinceDay}
           </p>
         ) : null}
         {view.tokenLimit === null ? null : (
-          <p className="mt-3 text-sm text-muted-foreground">{view.tokenLimit}</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {view.tokenLimit}
+          </p>
         )}
         {view.changeUnderReview ? (
           <div className="mt-4 rounded-md border border-border border-l-2 border-l-status-warning bg-secondary">
@@ -88,10 +87,14 @@ export function ModelDetail({
           </div>
         ) : null}
         {view.price === null ? (
-          <p className="mt-4 text-sm text-muted-foreground">No current price is published.</p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            No current price is published.
+          </p>
         ) : (
           <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-            <span className="font-mono text-xs text-foreground">{view.price.dateLine}</span>
+            <span className="font-mono text-xs text-foreground">
+              {view.price.dateLine}
+            </span>
             <a
               href={view.price.sourceUrl}
               className="text-primary hover:underline"
@@ -105,7 +108,11 @@ export function ModelDetail({
         )}
       </header>
 
-      <TieredPrices tiers={view.tiers} skipped={view.history.skipped} notes={view.history.notes} />
+      <TieredPrices
+        tiers={view.tiers}
+        skipped={view.history.skipped}
+        notes={view.history.notes}
+      />
       <ChangeLog
         events={view.events}
         sinceDay={view.sinceDay}
@@ -119,14 +126,14 @@ function ChangeLog({
   events,
   sinceDay,
   startingPrice,
-}: {
-  events: readonly ModelDetailChangeEvent[];
+}: Readonly<{
+  events: ModelDetailChangeEvent[];
   sinceDay: string | null;
   startingPrice: ModelDetailStartingPrice | null;
-}) {
+}>) {
   return (
     <section>
-      <h2 className="text-base font-medium">Change log</h2>
+      <h2 className="text-base font-medium">Change Log</h2>
       {events.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           {sinceDay === null
@@ -144,13 +151,16 @@ function ChangeLog({
                 aria-hidden="true"
                 className="absolute top-1 left-0 size-2 -translate-x-1/2 rounded-full border border-border bg-background"
               />
-              <p className="font-mono text-xs text-foreground">{event.dateLine}</p>
+              <p className="font-mono text-xs text-foreground">
+                {event.dateLine}
+              </p>
               <p className="mt-1 text-sm">
                 <SnapshotProof proof={event.proof} />
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {event.changes.length}{" "}
-                {event.changes.length === 1 ? "component" : "components"} changed
+                {event.changes.length === 1 ? "component" : "components"}{" "}
+                changed
               </p>
               <ul className="mt-3 space-y-2">
                 {event.changes.map((change) => (
@@ -168,7 +178,10 @@ function ChangeLog({
                     </span>
                     <span className="flex flex-wrap items-baseline gap-x-2 font-mono text-xs">
                       <span>{moveText(change)}</span>
-                      <DirectionMark direction={change.direction} pctText={change.pctText} />
+                      <DirectionMark
+                        direction={change.direction}
+                        pctText={change.pctText}
+                      />
                     </span>
                   </li>
                 ))}
@@ -182,7 +195,9 @@ function ChangeLog({
                 className="absolute top-1 left-0 size-2 -translate-x-1/2 rounded-full border border-border bg-background"
               />
               <p className="text-sm text-muted-foreground">Starting price</p>
-              <p className="mt-1 font-mono text-xs text-foreground">{startingPrice.dateLine}</p>
+              <p className="mt-1 font-mono text-xs text-foreground">
+                {startingPrice.dateLine}
+              </p>
               <p className="mt-1 text-sm">
                 <SnapshotProof proof={startingPrice.proof} />
               </p>
@@ -194,7 +209,7 @@ function ChangeLog({
   );
 }
 
-function SnapshotProof({ proof }: { proof: ModelDetailProof }) {
+function SnapshotProof({ proof }: Readonly<{ proof: ModelDetailProof }>) {
   if (proof.kind === "link") {
     return (
       <a

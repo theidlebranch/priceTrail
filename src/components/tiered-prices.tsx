@@ -10,28 +10,28 @@ import type {
 } from "@/app/models/model-detail-view";
 import { PriceHistoryChart } from "@/components/price-history-chart";
 
-/**
- * One tab selects a context tier. The cards, the component table, and
- * the chart all follow that choice. A model with one price has no tab
- * row. The change log stays outside this component.
- */
 export function TieredPrices({
   tiers,
   skipped,
   notes,
-}: {
-  tiers: readonly ModelDetailTier[];
+}: Readonly<{
+  tiers: ModelDetailTier[];
   skipped: ModelDetailView["history"]["skipped"];
-  notes: readonly string[];
-}) {
+  notes: string[];
+}>) {
   const [selected, setSelected] = useState(0);
   const tier = tiers[selected] ?? tiers[0];
-  const showTabs = tiers.length > 1 && tiers.every((item) => item.label !== null);
+  const showTabs =
+    tiers.length > 1 && tiers.every((item) => item.label !== null);
 
   return (
     <div className="space-y-10">
       {showTabs ? (
-        <div role="tablist" aria-label="Context tier" className="flex flex-wrap gap-2">
+        <div
+          role="tablist"
+          aria-label="Context tier"
+          className="flex flex-wrap gap-2"
+        >
           {tiers.map((item, index) => {
             const isSelected = item === tier;
             return (
@@ -56,17 +56,28 @@ export function TieredPrices({
       {tier !== undefined && tier.headlines.length > 0 ? (
         <HeadlinePrices headlines={tier.headlines} />
       ) : null}
-      {tier !== undefined && tier.rows.length > 0 ? <ComponentRows rows={tier.rows} /> : null}
-      <PriceHistorySection series={tier?.series ?? []} skipped={skipped} notes={notes} />
+      {tier !== undefined && tier.rows.length > 0 ? (
+        <ComponentRows rows={tier.rows} />
+      ) : null}
+      <PriceHistorySection
+        series={tier?.series ?? []}
+        skipped={skipped}
+        notes={notes}
+      />
     </div>
   );
 }
 
-function HeadlinePrices({ headlines }: { headlines: readonly ModelDetailHeadline[] }) {
+function HeadlinePrices({
+  headlines,
+}: Readonly<{ headlines: ModelDetailHeadline[] }>) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {headlines.map((headline) => (
-        <article key={headline.label} className="rounded-xl border border-border bg-card p-4">
+        <article
+          key={headline.label}
+          className="rounded-xl border border-border bg-card p-4"
+        >
           <p className="text-meta text-muted-foreground">{headline.label}</p>
           <p className="mt-2 font-mono text-4xl font-semibold tabular-nums text-foreground">
             {headline.amountText}
@@ -74,9 +85,13 @@ function HeadlinePrices({ headlines }: { headlines: readonly ModelDetailHeadline
           <p className="text-meta text-muted-foreground">/ 1M tokens</p>
           {headline.change === null ? null : (
             <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground">
-              <DirectionMark direction={headline.change.direction} pctText={headline.change.pctText} />
+              <DirectionMark
+                direction={headline.change.direction}
+                pctText={headline.change.pctText}
+              />
               <span>
-                was {headline.change.previousAmountText} · {headline.change.previousDateLine}
+                was {headline.change.previousAmountText} ·{" "}
+                {headline.change.previousDateLine}
               </span>
             </p>
           )}
@@ -86,10 +101,12 @@ function HeadlinePrices({ headlines }: { headlines: readonly ModelDetailHeadline
   );
 }
 
-function ComponentRows({ rows }: { rows: readonly ModelDetailPriceRow[] }) {
+function ComponentRows({
+  rows,
+}: Readonly<{ rows: readonly ModelDetailPriceRow[] }>) {
   return (
     <section>
-      <h2 className="text-base font-medium">Price components</h2>
+      <h2 className="text-base font-medium">Price Components</h2>
       <p className="mt-1 text-sm text-muted-foreground">USD per 1M tokens.</p>
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
         <table className="w-full border-collapse text-sm">
@@ -107,20 +124,27 @@ function ComponentRows({ rows }: { rows: readonly ModelDetailPriceRow[] }) {
   );
 }
 
-function PriceRow({ row }: { row: ModelDetailPriceRow }) {
+function PriceRow({ row }: Readonly<{ row: ModelDetailPriceRow }>) {
   return (
     <tr className="border-b border-border last:border-b-0">
       <td className="px-4 py-3 align-baseline">
         <p className="text-foreground">{row.dimensionLabel}</p>
         {row.conditionLabel.length > 0 ? (
-          <p className="font-mono text-xs text-muted-foreground">{row.conditionLabel}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {row.conditionLabel}
+          </p>
         ) : null}
         {row.multiplierText !== null ? (
-          <p className="font-mono text-xs text-muted-foreground">{row.multiplierText}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {row.multiplierText}
+          </p>
         ) : null}
         {row.lastChange === null ? null : (
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <DirectionMark direction={row.lastChange.direction} pctText={row.lastChange.pctText} />
+            <DirectionMark
+              direction={row.lastChange.direction}
+              pctText={row.lastChange.pctText}
+            />
             <span>{row.lastChange.dateLine}</span>
           </p>
         )}
@@ -136,19 +160,21 @@ function PriceHistorySection({
   series,
   skipped,
   notes,
-}: {
+}: Readonly<{
   series: ModelDetailTier["series"];
   skipped: ModelDetailView["history"]["skipped"];
-  notes: readonly string[];
-}) {
+  notes: string[];
+}>) {
   const hasSeries = series.length > 0;
   const empty = !hasSeries && skipped.length === 0 && notes.length === 0;
 
   return (
     <section>
-      <h2 className="text-base font-medium">Price history</h2>
+      <h2 className="text-base font-medium">Price History</h2>
       {empty ? (
-        <p className="mt-3 text-sm text-muted-foreground">No price history is published.</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          No price history is published.
+        </p>
       ) : (
         <div className="mt-4 space-y-3">
           {hasSeries ? (
@@ -175,10 +201,10 @@ function PriceHistorySection({
 export function DirectionMark({
   direction,
   pctText,
-}: {
+}: Readonly<{
   direction: ModelDetailLastChange["direction"];
   pctText: string | null;
-}) {
+}>) {
   if (direction === null) {
     return null;
   }
@@ -187,5 +213,7 @@ export function DirectionMark({
   const tone = direction === "down" ? "text-primary" : "text-chart-3";
   const label = pctText === null ? arrow : `${arrow} ${pctText}%`;
 
-  return <span className={`font-mono text-xs font-medium ${tone}`}>{label}</span>;
+  return (
+    <span className={`font-mono text-xs font-medium ${tone}`}>{label}</span>
+  );
 }
