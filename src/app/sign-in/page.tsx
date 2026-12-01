@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInChoicesSkeleton } from "@/components/page-skeletons";
+import { SignInProviderButton } from "@/components/sign-in-provider-button";
 import { buttonVariants } from "@/components/ui/button";
 import { configuredReviewProviders, reviewAuthSecretConfigured } from "@/core/auth/review-access";
 import { readHeaderViewer } from "@/server/auth/header-session";
@@ -60,22 +61,16 @@ async function SignInChoices() {
     return <p className="text-sm text-muted-foreground">Sign-in is not configured.</p>;
   }
 
+  const signInFor = {
+    google: signInAccount.bind(null, "google"),
+    github: signInAccount.bind(null, "github"),
+  };
+
   return (
     <div className="flex flex-col items-start gap-3">
-      {providers.includes("google") ? (
-        <form action={signInAccount.bind(null, "google")}>
-          <button type="submit" className={buttonVariants()}>
-            Sign in with Google
-          </button>
-        </form>
-      ) : null}
-      {providers.includes("github") ? (
-        <form action={signInAccount.bind(null, "github")}>
-          <button type="submit" className={buttonVariants()}>
-            Sign in with GitHub
-          </button>
-        </form>
-      ) : null}
+      {providers.map((provider) => (
+        <SignInProviderButton key={provider} provider={provider} action={signInFor[provider]} />
+      ))}
     </div>
   );
 }

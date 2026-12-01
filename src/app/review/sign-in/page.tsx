@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInChoicesSkeleton } from "@/components/page-skeletons";
+import { SignInProviderButton } from "@/components/sign-in-provider-button";
 import { buttonVariants } from "@/components/ui/button";
 import {
   configuredReviewProviders,
@@ -45,22 +46,16 @@ async function SignInChoices() {
     return <p className="text-sm text-muted-foreground">Review sign-in is not configured.</p>;
   }
 
+  const signInFor = {
+    google: signInReviewer.bind(null, "google"),
+    github: signInReviewer.bind(null, "github"),
+  };
+
   return (
     <div className="flex flex-col items-start gap-3">
-      {providers.includes("google") ? (
-        <form action={signInReviewer.bind(null, "google")}>
-          <button type="submit" className={buttonVariants()}>
-            Sign in with Google
-          </button>
-        </form>
-      ) : null}
-      {providers.includes("github") ? (
-        <form action={signInReviewer.bind(null, "github")}>
-          <button type="submit" className={buttonVariants()}>
-            Sign in with GitHub
-          </button>
-        </form>
-      ) : null}
+      {providers.map((provider) => (
+        <SignInProviderButton key={provider} provider={provider} action={signInFor[provider]} />
+      ))}
       <form action={signOutReviewer}>
         <button type="submit" className={buttonVariants({ variant: "outline" })}>
           Sign out

@@ -256,8 +256,8 @@ export function RequestsPageSkeleton() {
 export function SignInChoicesSkeleton() {
   return (
     <div className="flex flex-wrap gap-3" aria-busy="true">
-      <Skeleton className="h-10 w-40" />
-      <Skeleton className="h-10 w-40" />
+      <Skeleton className="h-10 w-48" />
+      <Skeleton className="h-10 w-48" />
     </div>
   );
 }
