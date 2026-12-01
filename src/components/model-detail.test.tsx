@@ -257,7 +257,7 @@ describe("ModelDetail", () => {
     expect(screen.queryByText("$12")).toBeNull();
     expect(screen.getByRole("table", { name: "Input price history" }).textContent).toContain("$4");
 
-    const log = screen.getByRole("heading", { name: "Change log" }).closest("section");
+    const log = screen.getByRole("heading", { name: "Change Log" }).closest("section");
     expect(log?.textContent).toContain("≤272K");
     expect(log?.textContent).toContain(">272K");
     expect(log?.textContent).toContain("$1 → $2");
@@ -284,7 +284,7 @@ describe("ModelDetail", () => {
       />,
     );
 
-    const section = screen.getByRole("heading", { name: "Price components" }).closest("section");
+    const section = screen.getByRole("heading", { name: "Price Components" }).closest("section");
     expect(section?.textContent).toMatch(
       /Cache write \(5 minutes\)[\s\S]*> 200,000 tokens[\s\S]*\$1\.25[\s\S]*Cache write \(5 minutes\)[\s\S]*≤ 200,000 tokens[\s\S]*\$1\.00[\s\S]*Cache write \(1 hour\)[\s\S]*\$2/,
     );
@@ -387,7 +387,7 @@ describe("ModelDetail", () => {
       />,
     );
 
-    const log = screen.getByRole("heading", { name: "Change log" }).closest("section");
+    const log = screen.getByRole("heading", { name: "Change Log" }).closest("section");
     expect(log?.textContent).toContain("2 components changed");
     expect(log?.textContent).toContain("↑ 50%");
     expect(log?.textContent).toContain("↓ 20%");
@@ -431,7 +431,7 @@ describe("ModelDetail", () => {
       />,
     );
 
-    const log = screen.getByRole("heading", { name: "Change log" }).closest("section");
+    const log = screen.getByRole("heading", { name: "Change Log" }).closest("section");
     expect(log?.textContent).toContain("Starting price");
     expect(log?.textContent).toContain("Changed on or before 2026-01-15.");
     expect(log?.textContent).toContain("No archived snapshot.");
@@ -528,7 +528,7 @@ describe("ModelDetail", () => {
     expect(screen.getByText("No current price is published.")).toBeTruthy();
     expect(screen.getByText("No price history is published.")).toBeTruthy();
     expect(screen.getByText("No price changes are published.")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Price components" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Price Components" })).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("link", { name: "Official pricing page" })).toBeNull();
     expect(screen.queryByText("All prices shown on this page are examples.")).toBeNull();
