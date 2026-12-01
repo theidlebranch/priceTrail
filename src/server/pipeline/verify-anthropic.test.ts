@@ -45,6 +45,7 @@ import type { FetchLike, ProviderSource } from "@/server/sources/provider-source
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const FIRST_SEEN = new Date("2026-06-02T16:00:00.000Z");
 const NEXT_SEEN = new Date("2026-06-03T16:00:00.000Z");
+const THIRD_SEEN = new Date("2026-06-04T16:00:00.000Z");
 const JOB_ID = "spn2-eb689466aaf95d8a0a9e21c7b715f7caf3a5b380";
 const TIMESTAMP = "20261019182706";
 const KEYS = {
@@ -262,24 +263,33 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
     });
   });
 
-  it("opens a gone card on the second good visit that still misses the model", async () => {
+  it("opens a gone card after two good visits miss a model that was on the page before", async () => {
     await withEvidence(async (tx) => {
       const planted = await plantTracked(tx, { modelSlug: uniqueSlug("gone-model") });
       const network = pageFetch(planted.pageUrl, { body: fixture, wayback: "success" });
-      const source = rowsSource(planted, [officialRow("claude-other", "Claude Other")]);
+      const onPage = rowsSource(planted, [
+        officialRow(planted.modelSlug, "Example Model"),
+        officialRow("claude-other", "Claude Other"),
+      ]);
+      const offPage = rowsSource(planted, [officialRow("claude-other", "Claude Other")]);
 
       await verifyOfficialSource(tx, {
         ...visit(planted, network.fetchImpl),
-        source,
+        source: onPage,
         fetchedAt: FIRST_SEEN,
       });
-      const second = await verifyOfficialSource(tx, {
+      await verifyOfficialSource(tx, {
         ...visit(planted, network.fetchImpl),
-        source,
+        source: offPage,
         fetchedAt: NEXT_SEEN,
       });
+      const third = await verifyOfficialSource(tx, {
+        ...visit(planted, network.fetchImpl),
+        source: offPage,
+        fetchedAt: THIRD_SEEN,
+      });
 
-      expect(second).toEqual({
+      expect(third).toEqual({
         kind: "unchanged",
         cards: [{ kind: "absence", modelName: "Example Model", modelSlug: planted.modelSlug }],
       });

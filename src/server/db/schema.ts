@@ -423,8 +423,9 @@ export const witnessDisagreements = pgTable("witness_disagreements", {
  *
  * kind untracked_model is a model we do not track. kind retirement is a
  * shutdown date, a retired lifecycle, or a pricing-page note that the
- * model is ending. kind absence is a tracked model missing from two
- * good pricing visits. hint is the sentence the review page shows. An
+ * model is ending. kind absence is a tracked model that was on the
+ * pricing page on an earlier good visit and is missing on two later good
+ * visits. hint is the sentence the review page shows. An
  * Untracked model leaves hint empty.
  *
  * Price change and Unreadable amount Review items stay on

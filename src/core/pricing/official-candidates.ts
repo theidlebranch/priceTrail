@@ -5,9 +5,10 @@ import type { NormalizedPrice } from "@/core/pricing/shape";
  *
  * A new-model card is an untracked slug whose note does not say retired
  * or deprecated. A retirement card is any slug whose note does say that.
- * Only that note counts. A gone card is a tracked model missing from two
- * good visits. A failed download or a suspect parse does not count and
- * does not reset the previous good miss. An approved new-name card does
+ * Only that note counts. A gone card is a tracked model that was on the
+ * page on an earlier good visit and is missing from two later good visits.
+ * A failed download or a suspect parse does not count and does not reset
+ * the miss streak. An approved new-name card does
  * not block a later retirement or gone card. A pending new-name card
  * becomes the retirement card. A rejected new-name card blocks a
  * retirement card. This file does not open a database and does not
@@ -94,9 +95,10 @@ export function pricingRetirementCards(input: {
 }
 
 /**
- * Visits are newest first. A suspect or failed visit is skipped. A good
- * visit that includes the model ends the streak. Two misses in a row,
- * with bad visits allowed between them, open one card.
+ * Visits are newest first. A slug that never appeared on a good visit does
+ * not open a card. After at least one sighting, a suspect or failed visit
+ * is skipped. A good visit that includes the model ends the streak. Two
+ * misses in a row, with bad visits allowed between them, open one card.
  */
 export function absenceModelCards(input: {
   visits: readonly PricingVisit[];
@@ -228,6 +230,9 @@ function uniqueSlugs(slugs: readonly string[]): string[] {
 }
 
 function missStreak(visits: readonly PricingVisit[], slug: string): number {
+  if (!wasEverOnOfficialPricingPage(visits, slug)) {
+    return 0;
+  }
   let streak = 0;
   for (const visit of visits) {
     if (visit.outcome === "parser_suspect" || visit.outcome === "fetch_error") {
@@ -239,6 +244,18 @@ function missStreak(visits: readonly PricingVisit[], slug: string): number {
     streak += 1;
   }
   return streak;
+}
+
+function wasEverOnOfficialPricingPage(visits: readonly PricingVisit[], slug: string): boolean {
+  for (const visit of visits) {
+    if (visit.outcome === "parser_suspect" || visit.outcome === "fetch_error") {
+      continue;
+    }
+    if (visit.presentSlugs.includes(slug)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function indexOfficialRows(

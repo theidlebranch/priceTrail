@@ -99,7 +99,7 @@ A **Review item** opened because a source says a model is ending, by a pricing-p
 _Avoid_: Deprecation, retirement hint, gone, absence
 
 **Absence**:
-A **Review item** for a tracked model missing from the official pricing page on two visits that could be read. A visit that could not be read does not count. Accepting it makes the model **Retired**, and the published price stays.
+A **Review item** for a tracked model that was on the official pricing page on an earlier good visit and is missing on two later good visits. A visit that could not be read does not count. Accepting it makes the model **Retired**, and the published price stays.
 _Avoid_: Gone, left the pricing page
 
 **Retired**:

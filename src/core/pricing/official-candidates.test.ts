@@ -148,9 +148,13 @@ describe("pricingRetirementCards", () => {
 describe("absenceModelCards", () => {
   const tracked = [{ slug: "claude-fable-5.1", name: "Claude Fable 5.1" }];
 
-  it("waits for a second good miss", () => {
+  it("waits for a second good miss after a prior sighting", () => {
+    const sighting = { outcome: "changed" as const, presentSlugs: ["claude-fable-5.1"] };
     const once = absenceModelCards({
-      visits: [{ outcome: "changed", presentSlugs: [] }],
+      visits: [
+        { outcome: "changed", presentSlugs: [] },
+        sighting,
+      ],
       tracked,
       existingCandidateSlugs: [],
     });
@@ -158,6 +162,7 @@ describe("absenceModelCards", () => {
       visits: [
         { outcome: "unchanged", presentSlugs: [] },
         { outcome: "changed", presentSlugs: [] },
+        sighting,
       ],
       tracked,
       existingCandidateSlugs: [],
@@ -173,13 +178,27 @@ describe("absenceModelCards", () => {
     ]);
   });
 
+  it("does not open when the parser never listed the slug", () => {
+    const cards = absenceModelCards({
+      visits: [
+        { outcome: "unchanged", presentSlugs: [] },
+        { outcome: "changed", presentSlugs: [] },
+      ],
+      tracked,
+      existingCandidateSlugs: [],
+    });
+
+    expect(cards).toEqual([]);
+  });
+
   it("lets a bad visit sit between two misses without resetting them", () => {
     const cards = absenceModelCards({
       visits: [
-        { outcome: "changed", presentSlugs: ["other"] },
+        { outcome: "changed", presentSlugs: [] },
         { outcome: "parser_suspect", presentSlugs: ["claude-fable-5.1"] },
         { outcome: "fetch_error", presentSlugs: ["claude-fable-5.1"] },
         { outcome: "changed", presentSlugs: [] },
+        { outcome: "changed", presentSlugs: ["claude-fable-5.1"] },
       ],
       tracked,
       existingCandidateSlugs: [],
@@ -192,6 +211,7 @@ describe("absenceModelCards", () => {
     const cards = absenceModelCards({
       visits: [
         { outcome: "changed", presentSlugs: [] },
+        { outcome: "changed", presentSlugs: ["claude-fable-5.1"] },
         { outcome: "changed", presentSlugs: ["claude-fable-5.1"] },
         { outcome: "changed", presentSlugs: [] },
       ],
@@ -207,6 +227,7 @@ describe("absenceModelCards", () => {
       visits: [
         { outcome: "unchanged", presentSlugs: [] },
         { outcome: "changed", presentSlugs: [] },
+        { outcome: "changed", presentSlugs: ["claude-fable-5.1"] },
       ],
       tracked,
       existingCandidateSlugs: ["claude-fable-5.1"],
@@ -217,9 +238,10 @@ describe("absenceModelCards", () => {
 });
 
 describe("planOfficialCandidateChanges", () => {
-  const twoMisses = [
+  const twoMissesAfterSighting = [
     { outcome: "unchanged" as const, presentSlugs: [] as string[] },
     { outcome: "changed" as const, presentSlugs: [] as string[] },
+    { outcome: "changed" as const, presentSlugs: ["claude-haiku-4.5"] },
   ];
 
   function stored(overrides: Partial<StoredOfficialCard> = {}): StoredOfficialCard {
@@ -256,7 +278,7 @@ describe("planOfficialCandidateChanges", () => {
     const plan = planOfficialCandidateChanges({
       rows: [row({ modelName: "Claude Other", modelSlug: "claude-other" })],
       tracked: [{ slug: "claude-haiku-4.5", name: "Claude Haiku 4.5" }],
-      visits: twoMisses,
+      visits: twoMissesAfterSighting,
       goodVisit: true,
       stored: [stored()],
     });
@@ -328,7 +350,7 @@ describe("planOfficialCandidateChanges", () => {
         row({ modelName: "Claude Other", modelSlug: "claude-other" }),
       ],
       tracked: [{ slug: "claude-haiku-4.5", name: "Claude Haiku 4.5" }],
-      visits: twoMisses,
+      visits: twoMissesAfterSighting,
       goodVisit: true,
       stored: [
         stored({ id: 1, kind: "retirement", status: "rejected" }),
