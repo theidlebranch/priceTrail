@@ -755,4 +755,63 @@ describe("toPriceHistories", () => {
   it("throws when asOf is not a real time", () => {
     expect(() => toPriceHistories([], new Date("not-a-date"))).toThrow(/asOf/);
   });
+
+  it("draws a same-day gap when last seen and next first seen share a UTC day", () => {
+    const asOf = new Date("2026-12-01T20:00:00.000Z");
+    expect(
+      toPriceHistories(
+        [
+          period({
+            firstSeenAt: new Date("2026-11-17T16:00:00.000Z"),
+            lastSeenAt: new Date("2026-12-01T10:00:00.000Z"),
+            components: [input("2")],
+          }),
+          period({
+            firstSeenAt: new Date("2026-12-01T16:00:00.000Z"),
+            lastSeenAt: null,
+            components: [input("4")],
+          }),
+        ],
+        asOf,
+      ),
+    ).toEqual({
+      series: [
+        series(
+          "input",
+          "Input",
+          "4",
+          [
+            {
+              kind: "known",
+              from: "2026-11-17",
+              to: "2026-12-01",
+              amountText: "2",
+              amount: 2,
+              label: "Changed on or before 2026-11-17.",
+            },
+            {
+              kind: "gap",
+              from: "2026-12-01",
+              to: "2026-12-01",
+              fromAmountText: "2",
+              toAmountText: "4",
+              fromAmount: 2,
+              toAmount: 4,
+            },
+            {
+              kind: "known",
+              from: "2026-12-01",
+              to: "2026-12-01",
+              amountText: "4",
+              amount: 4,
+              label: "Changed on or before 2026-12-01.",
+            },
+          ],
+          1,
+        ),
+      ],
+      skipped: [],
+      bounds: [],
+    });
+  });
 });

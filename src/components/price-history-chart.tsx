@@ -19,8 +19,9 @@ import type { PriceHistorySegment, PriceHistorySeries } from "@/core/pricing/pri
  *
  * A known period is a flat line. A step that stayed up across the days
  * we never saw would pretend we still knew the old price. The dashed
- * line is that gap. Recharts needs a number to place a point. The
- * caption, the tooltip, and the hidden table keep the stored decimal.
+ * line is that gap. A gap on one UTC day is a vertical dashed step.
+ * Recharts needs a number to place a point. The caption, the tooltip,
+ * and the hidden table keep the stored decimal.
  */
 
 type ChartPoint = {
@@ -277,16 +278,19 @@ function PriceTooltip({ active, payload, label }: TooltipContentProps) {
 function segmentPoints(segment: PriceHistorySegment): ChartPoint[] {
   if (segment.kind === "known") {
     const start = point(segment.from, segment.amount, segment.amountText, "known");
+    const end = point(segment.to, segment.amount, segment.amountText, "known");
     if (segment.from === segment.to) {
-      return [start];
+      end.date = dayToUtc(segment.to) + DAY_MS - 1;
     }
-    return [start, point(segment.to, segment.amount, segment.amountText, "known")];
+    return [start, end];
   }
 
-  return [
-    point(segment.from, segment.fromAmount, segment.fromAmountText, "gap"),
-    point(segment.to, segment.toAmount, segment.toAmountText, "gap"),
-  ];
+  const fromPoint = point(segment.from, segment.fromAmount, segment.fromAmountText, "gap");
+  const toPoint = point(segment.to, segment.toAmount, segment.toAmountText, "gap");
+  if (segment.from === segment.to) {
+    toPoint.date = fromPoint.date;
+  }
+  return [fromPoint, toPoint];
 }
 
 function point(

@@ -20,7 +20,9 @@ import { pricePrecisionLabel } from "@/core/pricing/precision";
  * The solid stretch runs from the chart start through the last day we
  * still saw that price. The dashed gap runs from that day to the next
  * fetch that published the same dimension, even when a source named an
- * earlier start. A period that omits the dimension is not a point. The
+ * earlier start. When last seen and next first seen share a UTC day but
+ * the amount changed, the gap still connects the two prices on that day.
+ * A period that omits the dimension is not a point. The
  * gap connects the periods that have it. Drawing follows the chart day,
  * and the open-period check follows publication order. changeCount is
  * how many times that amount actually changed. "1.0" and "1" are one
@@ -451,7 +453,7 @@ function segmentsFor(periods: readonly PricedPeriod[], asOfDay: string): PriceHi
     if (gapTo < gapFrom) {
       throw new Error("next first seen is before the previous last seen");
     }
-    if (gapTo === gapFrom) {
+    if (gapTo === gapFrom && new Decimal(current.amountText).eq(next.amountText)) {
       continue;
     }
 

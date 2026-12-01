@@ -122,6 +122,8 @@ The ordered checklist is [docs/build-plan.md](docs/build-plan.md). Do not copy t
 - ADR pass for follow/account integrity: added `docs/adr/0003-account-foreign-keys-for-follows.md`. The decision now uses foreign keys from follows and personal alert webhooks to accounts, and records that this reverses the earlier no-FK direction.
 - ADR coverage pass: added `docs/adr/0004` through `docs/adr/0010` for price writing, retirement decisions, Absence threshold, wrong-price correction, sealed webhook storage, sign-in write behavior, and review-login evolution. `docs/adr/0010-review-login-evolution.md` records the stale step boundary from `0001` as an explicit evolution note.
 
+- Price history chart: when `last_seen_at` and the next `first_seen_at` share a UTC day, `toPriceHistories()` now keeps a gap segment and `PriceHistoryChart` draws a vertical dashed step plus a short end cap on one-day known spans. `price-history` and `price-history-chart` tests cover the path. Lint and typecheck pass. Full `pnpm check` still fails on unrelated `page-shell` tests (Create account link).
+
 ## In progress
 
 <!-- /coderabbit-ai-generated:v1 -->

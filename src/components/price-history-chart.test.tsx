@@ -131,6 +131,57 @@ describe("PriceHistoryChart", () => {
     expect(shortUtcDay(Date.UTC(2026, 9, 18))).toBe("Oct 18");
   });
 
+  it("lists a same-day gap and both known amounts in the accessibility table", () => {
+    render(
+      <PriceHistoryChart
+        series={[
+          {
+            id: "input",
+            dimension: "input",
+            label: "Input",
+            note: null,
+            latestAmountText: "4",
+            changeCount: 1,
+            segments: [
+              {
+                kind: "known",
+                from: "2026-11-17",
+                to: "2026-12-01",
+                amountText: "2",
+                amount: 2,
+                label: "Changed on or before 2026-11-17.",
+              },
+              {
+                kind: "gap",
+                from: "2026-12-01",
+                to: "2026-12-01",
+                fromAmountText: "2",
+                toAmountText: "4",
+                fromAmount: 2,
+                toAmount: 4,
+              },
+              {
+                kind: "known",
+                from: "2026-12-01",
+                to: "2026-12-01",
+                amountText: "4",
+                amount: 4,
+                label: "Changed on or before 2026-12-01.",
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    const table = screen.getByRole("table", { name: "Input price history" });
+    expect(table.textContent).toContain("$2");
+    expect(table.textContent).toContain("$4");
+    expect(table.textContent).toContain("$2 to $4");
+    expect(table.textContent).toContain("Not observed between checks.");
+    expect(screen.getByText("1 change · Input")).toBeTruthy();
+  });
+
   it("throws when there is no point to draw", () => {
     expect(() =>
       render(
