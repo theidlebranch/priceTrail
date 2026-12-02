@@ -10,31 +10,32 @@ import { SummaryCards } from "@/components/source-health/summary-cards";
 
 const FILTERS = [
   { filter: "all", href: "/review/sources", label: "All" },
-  { filter: "attention", href: "/review/sources?status=attention", label: "Needs attention" },
-  { filter: "healthy", href: "/review/sources?status=healthy", label: "Healthy" },
+  {
+    filter: "attention",
+    href: "/review/sources?status=attention",
+    label: "Needs attention",
+  },
+  {
+    filter: "healthy",
+    href: "/review/sources?status=healthy",
+    label: "Healthy",
+  },
 ] as const;
 
 /**
  * The source list. An empty catalog and a filter with no rows are different
  * sentences. A missing checker line sits above the table and is not a source.
  */
-export function SourcesBoard({ view }: { view: SourceBoardView }) {
+export function SourcesBoard({ view }: Readonly<{ view: SourceBoardView }>) {
   return (
     <div>
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Sources</h1>
         <p className="mt-2 max-w-2xl text-sm leading-snug text-muted-foreground">
-          Official pricing pages are checked every 6 hours, parsed, and archived on Wayback. A
-          warning here never publishes a price. Model lists and witnesses live under Signals.
+          Official pricing pages are checked every 6 hours, parsed, and archived
+          on Wayback. A warning here never publishes a price. Model lists and
+          witnesses live under Signals.
         </p>
-        <div className="mt-2">
-          <Link
-            href="/review"
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Review queue
-          </Link>
-        </div>
       </header>
       <SummaryCards summary={view.summary} />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -76,7 +77,9 @@ export function SourcesBoard({ view }: { view: SourceBoardView }) {
       )}
       {view.entries.length === 0 ? (
         <p className="mt-8 text-muted-foreground">
-          {view.counts.all === 0 ? "No sources are tracked yet." : "No sources match this filter."}
+          {view.counts.all === 0
+            ? "No sources are tracked yet."
+            : "No sources match this filter."}
         </p>
       ) : (
         <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">

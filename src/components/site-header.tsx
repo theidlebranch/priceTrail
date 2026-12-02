@@ -15,7 +15,6 @@ import {
   Bookmark,
   Boxes,
   Building2,
-  ClipboardList,
   Database,
   Flag,
   Inbox,
@@ -34,7 +33,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { homeHref, type HeaderViewer } from "@/core/auth/header-viewer";
-import { isProtectedReviewPath } from "@/core/auth/review-access";
 import {
   ThemeToggle,
   toggleStoredTheme,
@@ -59,7 +57,7 @@ const memberLinks: RailLink[] = [
 ];
 
 const reviewTabs: RailLink[] = [
-  { label: "Queue", href: "/review", icon: ListTodo },
+  { label: "Review queue", href: "/review", icon: ListTodo },
   { label: "Sources", href: "/review/sources", icon: Database },
   { label: "Signals", href: "/review/signals", icon: Radio },
   { label: "Requests", href: "/review/requests", icon: Inbox },
@@ -107,12 +105,12 @@ function GuestHeaderBar({
   menuOpen,
   onToggleMenu,
   onNavigate,
-}: {
+}: Readonly<{
   pathname: string;
   menuOpen: boolean;
   onToggleMenu?: () => void;
   onNavigate?: () => void;
-}) {
+}>) {
   const links = guestPageLinks;
 
   return (
@@ -120,7 +118,7 @@ function GuestHeaderBar({
       className="sticky top-0 z-50 border-b-2 border-border backdrop-blur-[6px]"
       style={{ background: "var(--topbar-bg)" }}
     >
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-4 px-[22px]">
+      <div className="mx-auto flex h-16 max-w-295 items-center gap-4 px-5.5">
         <Logo href={homeHref("guest")} />
         <nav
           aria-label="Primary"
@@ -162,7 +160,7 @@ function GuestHeaderBar({
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="flex flex-col gap-1 border-t-2 border-border px-[22px] py-3 lg:hidden"
+          className="flex flex-col gap-1 border-t-2 border-border px-5.5 py-3 lg:hidden"
         >
           {links.map((link) => (
             <NavLink
@@ -197,7 +195,7 @@ function SignedInRail({
   onToggleAccount,
   onOpenPalette,
   onNavigate,
-}: {
+}: Readonly<{
   viewer: SignedInViewer;
   pathname: string;
   menuOpen: boolean;
@@ -208,7 +206,7 @@ function SignedInRail({
   onToggleAccount?: () => void;
   onOpenPalette?: () => void;
   onNavigate?: () => void;
-}) {
+}>) {
   return (
     <div className={cn("signed-rail", railOpen ? "" : "rail-closed")}>
       <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border bg-card px-4 lg:hidden">
@@ -279,7 +277,7 @@ function RailLinks({
   onOpenPalette,
   onToggleAccount,
   onNavigate,
-}: {
+}: Readonly<{
   viewer: SignedInViewer;
   pathname: string;
   accountOpen: boolean;
@@ -289,7 +287,7 @@ function RailLinks({
   onOpenPalette?: () => void;
   onToggleAccount?: () => void;
   onNavigate?: () => void;
-}) {
+}>) {
   const accountMenuId = useId();
   const roleLabel = viewer.role === "reviewer" ? "Reviewer" : "Member";
 
@@ -331,20 +329,11 @@ function RailLinks({
             />
           ))}
           {viewer.role === "reviewer" ? (
-            <>
-              <ReviewLink
-                pathname={pathname}
-                waiting={viewer.waiting}
-                mobile
-                iconsOnly={iconsOnly}
-                onClick={onNavigate}
-              />
-              <ReviewTabs
-                pathname={pathname}
-                iconsOnly={iconsOnly}
-                onNavigate={onNavigate}
-              />
-            </>
+            <ReviewTabs
+              pathname={pathname}
+              iconsOnly={iconsOnly}
+              onNavigate={onNavigate}
+            />
           ) : null}
         </div>
       </div>
@@ -379,10 +368,10 @@ function RailLinks({
 export function SiteHeader({
   viewer,
   signOut,
-}: {
+}: Readonly<{
   viewer: HeaderViewer;
   signOut?: () => Promise<void>;
-}) {
+}>) {
   const pathname = usePathname() ?? "";
   const [railOpen, setRailOpen] = useState(true);
   const toggleRail = useCallback(() => {
@@ -405,7 +394,7 @@ export function SiteHeader({
   );
 }
 
-function GuestHeaderControls({ pathname }: { pathname: string }) {
+function GuestHeaderControls({ pathname }: Readonly<{ pathname: string }>) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -424,13 +413,13 @@ function SignedInControls({
   pathname,
   railOpen,
   onToggleRail,
-}: {
+}: Readonly<{
   viewer: SignedInViewer;
   signOut?: () => Promise<void>;
   pathname: string;
   railOpen: boolean;
   onToggleRail: () => void;
-}) {
+}>) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -545,7 +534,10 @@ function SignedInHeaderFallback() {
   );
 }
 
-function Logo({ href, compact = false }: { href: string; compact?: boolean }) {
+function Logo({
+  href,
+  compact = false,
+}: Readonly<{ href: string; compact?: boolean }>) {
   return (
     <Link
       href={href}
@@ -568,13 +560,13 @@ function NavLink({
   mobile = false,
   iconsOnly = false,
   onClick,
-}: {
+}: Readonly<{
   link: HeaderLink & { icon?: LucideIcon };
   pathname: string;
   mobile?: boolean;
   iconsOnly?: boolean;
   onClick?: () => void;
-}) {
+}>) {
   const active = linkIsCurrent(link.href, pathname);
   const Icon = link.icon;
   return (
@@ -590,54 +582,21 @@ function NavLink({
   );
 }
 
-function ReviewLink({
-  pathname,
-  waiting,
-  mobile = false,
-  iconsOnly = false,
-  onClick,
-}: {
-  pathname: string;
-  waiting: number | null;
-  mobile?: boolean;
-  iconsOnly?: boolean;
-  onClick?: () => void;
-}) {
-  const active = isProtectedReviewPath(pathname);
-  const showCount = waiting !== null && waiting > 0 && !iconsOnly;
-  return (
-    <Link
-      href="/review"
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={cn(navClass(active, mobile), iconsOnly && "justify-center")}
-    >
-      <ClipboardList aria-hidden="true" className="size-4 shrink-0" />
-      <span className={iconsOnly ? "sr-only" : undefined}>Review</span>
-      {showCount ? (
-        <span className="ml-auto rounded-full border border-border px-1.5 text-xs tabular-nums text-foreground">
-          {waiting}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
 function ReviewTabs({
   pathname,
   iconsOnly = false,
   onNavigate,
-}: {
+}: Readonly<{
   pathname: string;
   iconsOnly?: boolean;
   onNavigate?: () => void;
-}) {
+}>) {
   return (
     <nav
       aria-label="Review"
       className={cn(
-        "flex flex-col gap-0.5",
-        iconsOnly ? "" : "ml-4 border-l border-border pl-1",
+        "flex flex-col gap-0.5 border-t border-border pt-2 mt-1",
+        iconsOnly && "items-center",
       )}
     >
       {reviewTabs.map((tab) => {
@@ -668,10 +627,10 @@ function ReviewTabs({
 function PageSearchButton({
   onOpen,
   iconsOnly = false,
-}: {
+}: Readonly<{
   onOpen?: () => void;
   iconsOnly?: boolean;
-}) {
+}>) {
   if (iconsOnly) {
     return (
       <button
@@ -706,11 +665,11 @@ function PageSearchDialog({
   pages,
   onClose,
   onNavigate,
-}: {
+}: Readonly<{
   pages: readonly RailLink[];
   onClose: () => void;
   onNavigate: () => void;
-}) {
+}>) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const appearance = useThemeAppearance();
@@ -860,13 +819,13 @@ function AccountMenu({
   signOut,
   onToggle,
   onNavigate,
-}: {
+}: Readonly<{
   open: boolean;
   menuId: string;
   signOut?: () => Promise<void>;
   onToggle?: () => void;
   onNavigate?: () => void;
-}) {
+}>) {
   useEffect(() => {
     if (!open) {
       return;

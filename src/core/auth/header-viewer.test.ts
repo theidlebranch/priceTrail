@@ -8,13 +8,11 @@ function view(overrides: {
   secretConfigured?: boolean;
   session?: HeaderAuthSession;
   allowlist?: ReadonlySet<string>;
-  waiting?: number | null;
 }) {
   return headerViewer({
     secretConfigured: true,
     session: google,
     allowlist: new Set(),
-    waiting: null,
     ...overrides,
   });
 }
@@ -41,7 +39,6 @@ describe("headerViewer", () => {
           reviewer: { provider: "github", accountId: "42" },
         },
         allowlist: allow,
-        waiting: 4,
       }),
     ).toEqual({ role: "member", label: "ada@example.com" });
   });
@@ -59,23 +56,16 @@ describe("headerViewer", () => {
     ).toEqual({ role: "member", label: "Signed in" });
   });
 
-  it("marks an allowlisted account as a reviewer and keeps the waiting count", () => {
+  it("marks an allowlisted account as a reviewer", () => {
     expect(
       view({
         session: { user: { email: "you@example.com" }, ...google },
         allowlist: allow,
-        waiting: 3,
       }),
-    ).toEqual({ role: "reviewer", label: "you@example.com", waiting: 3 });
-    expect(view({ allowlist: allow, waiting: 0 })).toEqual({
+    ).toEqual({ role: "reviewer", label: "you@example.com" });
+    expect(view({ allowlist: allow })).toEqual({
       role: "reviewer",
       label: "Signed in",
-      waiting: 0,
-    });
-    expect(view({ allowlist: allow, waiting: null })).toEqual({
-      role: "reviewer",
-      label: "Signed in",
-      waiting: null,
     });
   });
 
@@ -85,7 +75,7 @@ describe("headerViewer", () => {
     expect(homeHref("reviewer")).toBe("/following");
   });
 
-  it("keeps a guest on / and sends a real account to Following without a waiting count", () => {
+  it("keeps a guest on / and sends a real account to Following", () => {
     expect(visitorHomePath({ secretConfigured: false, session: google })).toBe("/");
     expect(visitorHomePath({ secretConfigured: true, session: null })).toBe("/");
     expect(
@@ -104,11 +94,6 @@ describe("headerViewer", () => {
       }),
     ).toBe("/following");
     expect(visitorHomePath({ secretConfigured: true, session: google })).toBe("/following");
-  });
-
-  it("throws when a reviewer waiting count is not a whole number", () => {
-    expect(() => view({ allowlist: allow, waiting: -1 })).toThrow(/whole number/);
-    expect(() => view({ allowlist: allow, waiting: 1.5 })).toThrow(/whole number/);
   });
 });
 

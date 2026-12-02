@@ -19,7 +19,7 @@ export type HeaderAuthSession = {
 export type HeaderViewer =
   | { role: "guest" }
   | { role: "member"; label: string }
-  | { role: "reviewer"; label: string; waiting: number | null };
+  | { role: "reviewer"; label: string };
 
 /**
  * Where the logo and the home URL send this person.
@@ -39,8 +39,8 @@ export function homeHref(role: HeaderViewer["role"]): "/" | "/following" {
  * that shell has already gone out cannot change the response, and
  * reading the cookie inside the page stops Next.js from prerendering
  * the marketing page. A missing secret, a missing cookie, or a cookie
- * with no account id stays on `/`. The allowlist and the waiting count
- * do not matter here: both a member and a reviewer go to Following.
+ * with no account id stays on `/`. The allowlist does not matter here:
+ * both a member and a reviewer go to Following.
  */
 export function visitorHomePath(input: {
   secretConfigured: boolean;
@@ -51,7 +51,6 @@ export function visitorHomePath(input: {
       secretConfigured: input.secretConfigured,
       session: input.session,
       allowlist: new Set(),
-      waiting: null,
     }).role,
   );
 }
@@ -60,7 +59,6 @@ export function headerViewer(input: {
   secretConfigured: boolean;
   session: HeaderAuthSession;
   allowlist: ReadonlySet<string>;
-  waiting: number | null;
 }): HeaderViewer {
   if (!input.secretConfigured || input.session == null) {
     return { role: "guest" };
@@ -81,11 +79,7 @@ export function headerViewer(input: {
     return { role: "member", label };
   }
 
-  if (input.waiting !== null && (!Number.isInteger(input.waiting) || input.waiting < 0)) {
-    throw new Error("Waiting count must be a whole number or empty.");
-  }
-
-  return { role: "reviewer", label, waiting: input.waiting };
+  return { role: "reviewer", label };
 }
 
 /**

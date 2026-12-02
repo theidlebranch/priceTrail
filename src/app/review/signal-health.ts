@@ -7,19 +7,25 @@ import {
   type TimedLabel,
 } from "@/app/review/source-health";
 import { tally, witnessCopyForUrl } from "@/app/review/signals-view";
-import type { SourceCheckRow, SourceHealthRow, SourceHealthStats, SourceSummary } from "@/server/db/repositories/source-health";
-import { SIGNAL_JOB_URLS, type SignalJobRow } from "@/server/db/repositories/litellm-signals";
-import type { SourceObservationRef } from "@/server/db/repositories/source-health";
-import { isOfficialModelListUrl, sourceUsesWitnessReads } from "@/server/sources/official-model-list";
+import type {
+  SourceCheckRow,
+  SourceHealthRow,
+  SourceHealthStats,
+  SourceSummary,
+  SourceObservationRef,
+} from "@/server/db/repositories/source-health";
+import {
+  SIGNAL_JOB_URLS,
+  type SignalJobRow,
+} from "@/server/db/repositories/litellm-signals";
+import {
+  isOfficialModelListUrl,
+  sourceUsesWitnessReads,
+} from "@/server/sources/official-model-list";
 
-/**
- * View builders for /review/signals. Pricing pages stay on /review/sources.
- * This file does not open a database.
- */
+type SignalTab = "lists" | "witnesses";
 
-export type SignalTab = "lists" | "witnesses";
-
-export type SignalListEntry = BoardEntry & {
+type SignalListEntry = BoardEntry & {
   title: string;
   countsLine: string | null;
 };
@@ -54,10 +60,12 @@ export function parseSignalTab(raw: string | undefined): SignalTab {
 
 /** Job URLs for the open tab. The list page loads only these. */
 export function signalTabUrls(tab: SignalTab): readonly string[] {
-  return tab === "witnesses" ? SIGNAL_JOB_URLS.slice(0, 2) : SIGNAL_JOB_URLS.slice(2);
+  return tab === "witnesses"
+    ? SIGNAL_JOB_URLS.slice(0, 2)
+    : SIGNAL_JOB_URLS.slice(2);
 }
 
-export function signalTabForSource(type: string, url: string): SignalTab | null {
+function signalTabForSource(type: string, url: string): SignalTab | null {
   if (type === "witness") {
     return "witnesses";
   }
@@ -67,11 +75,14 @@ export function signalTabForSource(type: string, url: string): SignalTab | null 
   return null;
 }
 
-export function filterSignalHealthRows(rows: readonly SourceHealthRow[], tab: SignalTab): SourceHealthRow[] {
+function filterSignalHealthRows(
+  rows: readonly SourceHealthRow[],
+  tab: SignalTab,
+): SourceHealthRow[] {
   return rows.filter((row) => signalTabForSource(row.type, row.url) === tab);
 }
 
-export function isSignalHealthRow(row: SourceHealthRow): boolean {
+function isSignalHealthRow(row: SourceHealthRow): boolean {
   return sourceUsesWitnessReads(row.type, row.url);
 }
 
@@ -98,7 +109,8 @@ export function toSignalsBoardView(
       pausedCount: base.summary.pausedCount,
       attentionCount: base.summary.attentionCount,
       attentionNames: base.summary.attentionNames,
-      successText: held.total === 0 ? "—" : `${Math.round((held.ok / held.total) * 100)}%`,
+      successText:
+        held.total === 0 ? "—" : `${Math.round((held.ok / held.total) * 100)}%`,
       okCount: held.ok,
       checkCount: held.total,
       newestCheck: base.summary.newestCheck,
@@ -113,7 +125,7 @@ export function toSignalsBoardView(
   };
 }
 
-export type SignalDetailStats = {
+type SignalDetailStats = {
   checkCount: number;
   firstCheck: TimedLabel | null;
   holdsText: string;
@@ -161,7 +173,14 @@ export function toSignalDetailShell(
   },
 ): SignalDetailShell {
   const observations: SourceObservationRef[] = [];
-  const detail = toSourceDetailView(source, stats, recent, recent, observations, now);
+  const detail = toSourceDetailView(
+    source,
+    stats,
+    recent,
+    recent,
+    observations,
+    now,
+  );
   const tab = signalTabForSource(source.type, source.url);
   if (tab === null) {
     throw new Error("source is not a signal job");
@@ -187,7 +206,9 @@ export function toSignalDetailShell(
       untrackedModels: counts.untrackedModels,
       retirements: tab === "lists" ? counts.retirements : null,
       latestRead:
-        counts.latestRead === null ? null : `${formatUtcCompact(counts.latestRead).short} UTC`,
+        counts.latestRead === null
+          ? null
+          : `${formatUtcCompact(counts.latestRead).short} UTC`,
     },
     strip: detail.strip,
     stripLabel: detail.stripLabel,
@@ -196,7 +217,10 @@ export function toSignalDetailShell(
   };
 }
 
-function readsHeldInWindow(rows: readonly SourceHealthRow[]): { ok: number; total: number } {
+function readsHeldInWindow(rows: readonly SourceHealthRow[]): {
+  ok: number;
+  total: number;
+} {
   let ok = 0;
   let total = 0;
   for (const row of rows) {
@@ -213,7 +237,10 @@ function readsHeldInWindow(rows: readonly SourceHealthRow[]): { ok: number; tota
   return { ok, total };
 }
 
-function formatSignalCounts(job: SignalJobRow | undefined, tab: SignalTab): string | null {
+function formatSignalCounts(
+  job: SignalJobRow | undefined,
+  tab: SignalTab,
+): string | null {
   if (job === undefined || !job.hasSuccessfulRead) {
     return null;
   }

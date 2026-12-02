@@ -28,30 +28,29 @@ function tabHref(tab: SignalsBoardView["tab"], filter: string): string {
   return query === "" ? "/review/signals" : `/review/signals?${query}`;
 }
 
-/** Model lists and witnesses on one board. */
-export function SignalsSourcesBoard({ view }: { view: SignalsBoardView }) {
+export function SignalsSourcesBoard({
+  view,
+}: Readonly<{ view: SignalsBoardView }>) {
   return (
     <div>
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Signals</h1>
         <p className="mt-2 max-w-2xl text-sm leading-snug text-muted-foreground">
-          Official model lists name models and retirements. Witnesses are third-party price lists.
-          None of these publish a price.
+          Official model lists name models and retirements. Witnesses are
+          third-party price lists. None of these publish a price.
         </p>
-        <div className="mt-2">
-          <Link
-            href="/review"
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Review queue
-          </Link>
-        </div>
       </header>
       <nav className="mt-4 flex flex-wrap gap-2" aria-label="Signal kind">
-        <TabLink href={tabHref("lists", view.filter)} selected={view.tab === "lists"}>
+        <TabLink
+          href={tabHref("lists", view.filter)}
+          selected={view.tab === "lists"}
+        >
           Model lists
         </TabLink>
-        <TabLink href={tabHref("witnesses", view.filter)} selected={view.tab === "witnesses"}>
+        <TabLink
+          href={tabHref("witnesses", view.filter)}
+          selected={view.tab === "witnesses"}
+        >
           Witnesses
         </TabLink>
       </nav>
@@ -86,7 +85,9 @@ export function SignalsSourcesBoard({ view }: { view: SignalsBoardView }) {
       </div>
       {view.entries.length === 0 ? (
         <p className="mt-8 text-muted-foreground">
-          {view.counts.all === 0 ? "No sources match this tab yet." : "No sources match this filter."}
+          {view.counts.all === 0
+            ? "No sources match this tab yet."
+            : "No sources match this filter."}
         </p>
       ) : (
         <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
@@ -112,11 +113,11 @@ function TabLink({
   href,
   selected,
   children,
-}: {
+}: Readonly<{
   href: string;
   selected: boolean;
   children: ReactNode;
-}) {
+}>) {
   return (
     <Link
       href={href}
@@ -132,7 +133,9 @@ function TabLink({
   );
 }
 
-function SignalRow({ entry }: { entry: SignalsBoardView["entries"][number] }) {
+function SignalRow({
+  entry,
+}: Readonly<{ entry: SignalsBoardView["entries"][number] }>) {
   return (
     <div
       className={`relative isolate grid gap-2 border-b border-border px-3 py-2 last:border-b-0 hover:bg-muted lg:items-center lg:gap-3 ${SIGNAL_ROW_COLUMNS}`}
@@ -148,19 +151,28 @@ function SignalRow({ entry }: { entry: SignalsBoardView["entries"][number] }) {
             className="block after:absolute after:inset-0 after:z-0"
           >
             <span className="font-medium text-foreground">{entry.title}</span>
-            <span className="mt-0.5 block font-mono text-sm text-muted-foreground">{entry.path}</span>
+            <span className="mt-0.5 block font-mono text-sm text-muted-foreground">
+              {entry.path}
+            </span>
           </Link>
-          <span className={`block truncate text-sm ${textToneClass(entry.tone)}`} title={entry.reason}>
+          <span
+            className={`block truncate text-sm ${textToneClass(entry.tone)}`}
+            title={entry.reason}
+          >
             {entry.reason}
           </span>
         </span>
       </span>
       <span>
-        <span className="mb-1 block text-muted-foreground lg:hidden">Last 24 reads</span>
+        <span className="mb-1 block text-muted-foreground lg:hidden">
+          Last 24 reads
+        </span>
         <CheckStrip slots={entry.strip} label={entry.stripLabel} />
       </span>
       <span>
-        <span className="mb-1 block text-muted-foreground lg:hidden">Last read</span>
+        <span className="mb-1 block text-muted-foreground lg:hidden">
+          Last read
+        </span>
         {entry.lastCheck === null ? (
           <span className="text-muted-foreground">—</span>
         ) : (
@@ -176,7 +188,11 @@ function SignalRow({ entry }: { entry: SignalsBoardView["entries"][number] }) {
   );
 }
 
-function SignalSummaryCards({ summary }: { summary: SignalsBoardView["summary"] }) {
+function SignalSummaryCards({
+  summary,
+}: Readonly<{
+  summary: SignalsBoardView["summary"];
+}>) {
   return (
     <div className="mt-4">
       <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-4">
@@ -191,15 +207,22 @@ function SignalSummaryCards({ summary }: { summary: SignalsBoardView["summary"] 
         </article>
         <article
           className={`rounded-xl border bg-card p-3 ${
-            summary.attentionCount > 0 ? "border-status-warning" : "border-border"
+            summary.attentionCount > 0
+              ? "border-status-warning"
+              : "border-border"
           }`}
         >
           <h2 className="text-sm text-muted-foreground">Needs attention</h2>
           <p className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">
             {summary.attentionCount}
           </p>
-          <p className="mt-1 truncate text-sm text-muted-foreground" title={summary.attentionNames.join(", ")}>
-            {summary.attentionNames.length === 0 ? "None" : summary.attentionNames.join(", ")}
+          <p
+            className="mt-1 truncate text-sm text-muted-foreground"
+            title={summary.attentionNames.join(", ")}
+          >
+            {summary.attentionNames.length === 0
+              ? "None"
+              : summary.attentionNames.join(", ")}
           </p>
         </article>
         <article className="rounded-xl border border-border bg-card p-3">
@@ -212,7 +235,10 @@ function SignalSummaryCards({ summary }: { summary: SignalsBoardView["summary"] 
           <p className="mt-1 text-2xl leading-none font-semibold tracking-tight tabular-nums">
             {summary.successText}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground" title="Paused sources are left out.">
+          <p
+            className="mt-1 text-sm text-muted-foreground"
+            title="Paused sources are left out."
+          >
             {summary.checkCount === 0
               ? "No reads yet"
               : `${summary.okCount} of ${summary.checkCount} reads`}
@@ -227,7 +253,9 @@ function SignalSummaryCards({ summary }: { summary: SignalsBoardView["summary"] 
               <p className="mt-1 text-2xl leading-none font-semibold tracking-tight">
                 <TimeLabel time={summary.newestCheck} display="clock" />
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">{summary.nextText}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {summary.nextText}
+              </p>
             </>
           )}
         </article>

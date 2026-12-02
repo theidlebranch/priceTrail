@@ -151,7 +151,7 @@ describe("SiteHeader", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
     const dialog = screen.getByRole("dialog", { name: "Search pages" });
-    expect(within(dialog).queryByRole("link", { name: "Queue" })).toBeNull();
+    expect(within(dialog).queryByRole("link", { name: "Review queue" })).toBeNull();
     expect(within(dialog).queryByRole("link", { name: "Accounts" })).toBeNull();
     fireEvent.change(
       within(dialog).getByRole("textbox", { name: "Search pages" }),
@@ -223,7 +223,7 @@ describe("SiteHeader", () => {
         .getByRole("link", { name: "Receipts" })
         .getAttribute("href"),
     ).toBe("/receipts");
-    expect(within(dialog).queryByRole("link", { name: "Queue" })).toBeNull();
+    expect(within(dialog).queryByRole("link", { name: "Review queue" })).toBeNull();
 
     fireEvent.change(search, { target: { value: "zzzz" } });
     expect(within(dialog).getByText("No pages match.")).toBeTruthy();
@@ -284,26 +284,20 @@ describe("SiteHeader", () => {
     );
   });
 
-  it("adds Review and the review links for a reviewer, and hides an empty count", () => {
+  it("adds review links for a reviewer, separated by a horizontal rule", () => {
     pathname.current = "/review/sources";
     const { rerender } = render(
-      <SiteHeader
-        viewer={{ role: "reviewer", label: "you@example.com", waiting: 0 }}
-      />,
+      <SiteHeader viewer={{ role: "reviewer", label: "you@example.com" }} />,
     );
 
-    const review = screen.getByRole("link", { name: "Review" });
-    expect(review.getAttribute("href")).toBe("/review");
-    expect(review.getAttribute("aria-current")).toBe("page");
-    expect(review.textContent).toBe("Review");
-    expect(review.className).toContain("bg-primary/10");
+    expect(screen.queryByRole("link", { name: "Review" })).toBeNull();
     expect(screen.getByText("you@example.com")).toBeTruthy();
     expect(screen.getByText("Reviewer").className).toContain("bg-primary");
     expect(screen.queryByText("Member")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Search pages" }));
     const pages = screen.getByRole("dialog", { name: "Search pages" });
     expect(
-      within(pages).getByRole("link", { name: "Queue" }).getAttribute("href"),
+      within(pages).getByRole("link", { name: "Review queue" }).getAttribute("href"),
     ).toBe("/review");
     expect(
       within(pages)
@@ -319,8 +313,9 @@ describe("SiteHeader", () => {
     expect(screen.queryByRole("dialog", { name: "Search pages" })).toBeNull();
 
     const tabs = screen.getByRole("navigation", { name: "Review" });
-    expect(tabs.className).toContain("border-l");
-    expect(tabs.textContent).toContain("Queue");
+    expect(tabs.className).toContain("border-t");
+    expect(tabs.className).not.toContain("border-l");
+    expect(tabs.textContent).toContain("Review queue");
     expect(tabs.textContent).toContain("Sources");
     expect(tabs.textContent).toContain("Signals");
     expect(tabs.textContent).toContain("Requests");
@@ -331,20 +326,18 @@ describe("SiteHeader", () => {
         .getByRole("link", { name: "Sources" })
         .getAttribute("aria-current"),
     ).toBe("page");
+    expect(
+      screen.getByRole("link", { name: "Review queue" }).getAttribute("aria-current"),
+    ).toBeNull();
     expect(screen.getByRole("link", { name: "Requests" }).textContent).toBe(
       "Requests",
     );
 
     pathname.current = "/models";
     rerender(
-      <SiteHeader
-        viewer={{ role: "reviewer", label: "you@example.com", waiting: 3 }}
-      />,
+      <SiteHeader viewer={{ role: "reviewer", label: "you@example.com" }} />,
     );
 
-    const counted = screen.getByRole("link", { name: /^Review/ });
-    expect(counted.getAttribute("aria-current")).toBeNull();
-    expect(counted.textContent?.replace(/\s+/g, "")).toBe("Review3");
     expect(screen.getByRole("navigation", { name: "Review" })).toBeTruthy();
     expect(
       screen
