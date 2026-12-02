@@ -390,11 +390,9 @@ describe("SiteHeaderFallback", () => {
 });
 
 describe("FinalCtaSection", () => {
-  it("keeps the example-data label on the landing page", () => {
+  it("does not label landing prices as examples", () => {
     render(<FinalCtaSection />);
 
-    expect(
-      screen.getByText("All prices shown on this page are examples."),
-    ).toBeTruthy();
+    expect(screen.queryByText("All prices shown on this page are examples.")).toBeNull();
   });
 });

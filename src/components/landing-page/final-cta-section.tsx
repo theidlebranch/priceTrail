@@ -33,9 +33,6 @@ export function FinalCtaSection() {
               How verification works <ArrowRight className="ml-1 size-4" />
             </a>
           </div>
-          <p className="pt-8 font-mono text-xs text-muted-foreground">
-            All prices shown on this page are examples.
-          </p>
         </div>
       </div>
     </section>

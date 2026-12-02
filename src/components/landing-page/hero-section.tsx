@@ -1,9 +1,10 @@
 import { Clock3, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import type { LandingPriceView } from "@/app/landing/landing-price-view";
 import { buttonVariants } from "@/components/ui/button";
 import { PricePreviewCard } from "@/components/landing-page/price-preview-card";
 
-export function HeroSection() {
+export function HeroSection({ view }: { view: LandingPriceView }) {
   return (
     <section className="border-b border-border bg-card">
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-16">
@@ -12,8 +13,7 @@ export function HeroSection() {
             AI model pricing, with receipts.
           </h1>
           <p className="mb-8 max-w-xl text-base leading-7 text-muted-foreground">
-            See what AI models actually cost, what they used to cost, and the
-            proof behind both.
+            See what AI models actually cost, what they used to cost, and the proof behind both.
           </p>
           <div className="mb-8 flex flex-wrap items-center gap-3">
             <Link href="/models" className={buttonVariants({ size: "lg" })}>
@@ -33,12 +33,12 @@ export function HeroSection() {
             </div>
             <div className="flex items-center gap-2">
               <Clock3 className="size-4" />
-              <span>Provider pricing pages checked every 6 hours</span>
+              <span>Lab pricing pages checked every 6 hours</span>
             </div>
           </div>
         </div>
         <div className="w-full lg:col-span-5">
-          <PricePreviewCard />
+          <PricePreviewCard view={view} />
         </div>
       </div>
     </section>

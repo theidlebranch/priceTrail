@@ -14,7 +14,7 @@ export function ReviewSection() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Nothing goes live until it passes the source check or a person signs
-            off.
+            off. The dollars below are not a real price.
           </p>
         </div>
 
@@ -26,7 +26,7 @@ export function ReviewSection() {
                 Review queue · example item
               </span>
               <span className="rounded border border-status-warning/40 bg-status-warning/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-status-warning">
-                FLAGGED: WRONG COLUMN
+                ILLUSTRATION ONLY
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
