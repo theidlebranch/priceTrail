@@ -81,4 +81,4 @@ pnpm check
 - [docs/code-map.md](docs/code-map.md) — what each top-level code area may do
 - [docs/price-tables.md](docs/price-tables.md) — table shapes and example rows
 - [docs/build-plan.md](docs/build-plan.md) — ordered checklist
-- [docs/architecture.md](docs/architecture.md) — longer design notes; this README is the current picture for what a **Visit** does. That file still describes a cell check the visit does not run yet
+- [docs/architecture.md](docs/architecture.md) — longer design notes aligned with this README; includes a **Not built yet** list for deferred ideas
