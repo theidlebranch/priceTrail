@@ -45,7 +45,7 @@ export function toModelListEntries(rows: readonly ModelListRow[]): ModelListEntr
   return entries;
 }
 
-function modelHref(labSlug: string, modelSlug: string): string {
+export function modelHref(labSlug: string, modelSlug: string): string {
   const lab = publicSlug(labSlug, "lab");
   const model = publicSlug(modelSlug, "model");
   return `/models/${lab}/${model}`;

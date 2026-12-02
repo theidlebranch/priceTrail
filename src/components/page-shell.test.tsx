@@ -78,11 +78,7 @@ describe("SiteHeader", () => {
       screen.getByRole("link", { name: "Labs" }).getAttribute("aria-current"),
     ).toBeNull();
 
-    expect(
-      screen
-        .getByRole("link", { name: "Receipts" })
-        .getAttribute("aria-current"),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "Receipts" })).toBeNull();
     expect(screen.queryByRole("link", { name: "How it works" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Honest by design" })).toBeNull();
   });
@@ -156,14 +152,14 @@ describe("SiteHeader", () => {
     fireEvent.change(
       within(dialog).getByRole("textbox", { name: "Search pages" }),
       {
-        target: { value: "receipt" },
+        target: { value: "alert" },
       },
     );
     expect(
       within(dialog)
-        .getByRole("link", { name: "Receipts" })
+        .getByRole("link", { name: "Alerts" })
         .getAttribute("href"),
-    ).toBe("/receipts");
+    ).toBe("/alerts");
     expect(
       within(dialog).queryByRole("link", { name: "Following" }),
     ).toBeNull();
@@ -218,11 +214,7 @@ describe("SiteHeader", () => {
         .getByRole("link", { name: "Following" })
         .getAttribute("href"),
     ).toBe("/following");
-    expect(
-      within(dialog)
-        .getByRole("link", { name: "Receipts" })
-        .getAttribute("href"),
-    ).toBe("/receipts");
+    expect(within(dialog).queryByRole("link", { name: "Receipts" })).toBeNull();
     expect(within(dialog).queryByRole("link", { name: "Review queue" })).toBeNull();
 
     fireEvent.change(search, { target: { value: "zzzz" } });

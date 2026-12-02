@@ -13,7 +13,7 @@ import { SiteHeaderSlot } from "@/components/site-header-slot";
  * the footer sit in Suspense. The header fallback draws both the guest
  * bar and a quiet signed-in waiting rail. A before-paint script marks a
  * signed-in Account so the matching shape shows (no Sign in flash). The
- * footer fallback shows Receipts and How it works.
+ * footer fallback shows the footer bar without landing-only links.
  *
  * A signed-in visit replaces that waiting chrome with the real rail. The
  * rail is out of the page flow, and `.shell:has(.signed-rail)` adds the
