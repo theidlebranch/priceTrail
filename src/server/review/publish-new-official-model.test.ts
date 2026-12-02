@@ -256,7 +256,7 @@ async function plantCandidate(
   input: {
     rows: ReturnType<typeof priceRow>[];
     sourceType?: "official" | "witness";
-    kind?: "untracked_model" | "retirement" | "absence";
+    kind?: "untracked_model" | "retirement";
   },
 ) {
   const catalog = createCatalogRepository(tx);

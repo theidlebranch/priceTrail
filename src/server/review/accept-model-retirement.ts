@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { PRICING_PAGE_MISS_HINT } from "@/core/pricing/official-candidates";
 import { reviewerId } from "@/core/auth/review-access";
 import { ReviewRefusal } from "@/core/review/confirm-price";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
@@ -7,16 +8,16 @@ import type { SignalDb } from "@/server/pipeline/read-litellm-signal";
 import { isOfficialModelListUrl } from "@/server/sources/official-model-list";
 
 /**
- * Accept a retirement hint or a gone card.
+ * Accept a retirement review item.
  *
  * The card, and the model when a retirement is not tracked yet, share
  * one transaction. Accept sets retired_at to the review time passed
  * in. A retirement from a model list or a pricing page creates one
- * global official-api offering when the model is new. A gone card only
- * stamps a model we already track. Reject is a separate function and
- * leaves the model as it is. A blank note writes nothing. A second
- * decision throws. This file does not call publishPriceVersion() and
- * does not call new Date().
+ * global official-api offering when the model is new. A pricing-page
+ * miss hint only stamps a model we already track. Reject is a separate
+ * function and leaves the model as it is. A blank note writes nothing.
+ * A second decision throws. This file does not call publishPriceVersion()
+ * and does not call new Date().
  */
 
 const LABS = new Set(["anthropic", "openai", "google"]);
@@ -52,15 +53,16 @@ export async function acceptModelRetirement(
     if (card.status !== "pending_review") {
       throw new ReviewRefusal(`review item ${card.id} is not pending`);
     }
-    if (card.kind !== "retirement" && card.kind !== "absence") {
+    if (card.kind !== "retirement") {
       throw new ReviewRefusal("Untracked model rows are not accepted here");
     }
+    const pricingPageMiss = card.hint === PRICING_PAGE_MISS_HINT;
     const pricingPage = card.sourceType === "official";
     const modelList = card.sourceType === "platform_api" && isOfficialModelListUrl(card.sourceUrl);
-    if (card.kind === "absence" && !pricingPage) {
-      throw new ReviewRefusal("Absence rows come from an official pricing page");
+    if (pricingPageMiss && !pricingPage) {
+      throw new ReviewRefusal("A pricing-page miss retirement must come from an official pricing page");
     }
-    if (card.kind === "retirement" && !pricingPage && !modelList) {
+    if (!pricingPageMiss && !pricingPage && !modelList) {
       throw new ReviewRefusal("source url is not an official model list or pricing page");
     }
     if (!LABS.has(card.labSlug)) {
@@ -70,8 +72,8 @@ export async function acceptModelRetirement(
 
     const catalog = createCatalogRepository(tx);
     const existing = await catalog.findModelByLabAndSlug(card.labId, card.rawSlug);
-    if (card.kind === "absence" && existing === null) {
-      throw new ReviewRefusal("Absence model is not tracked");
+    if (pricingPageMiss && existing === null) {
+      throw new ReviewRefusal("This retirement needs a model we already track");
     }
     const modelId = existing?.id ?? (await createRetiredModel(tx, card, reviewedAt)).id;
     if (existing !== null) {
@@ -125,6 +127,7 @@ async function loadCard(db: SignalDb, candidateId: number) {
       id: reviewItems.id,
       status: reviewItems.status,
       kind: reviewItems.kind,
+      hint: reviewItems.hint,
       labId: reviewItems.labId,
       labSlug: labs.slug,
       rawName: reviewItems.rawName,

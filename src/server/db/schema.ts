@@ -409,24 +409,23 @@ export const witnessDisagreements = pgTable("witness_disagreements", {
 });
 
 /**
- * A Review item for an Untracked model, a Retirement, or an Absence.
+ * A Review item for an Untracked model or a Retirement.
  * One row per source, slug, and kind. An approved Untracked model can
- * sit beside a later Retirement or Absence. A rejected row of that
+ * sit beside a later Retirement. A rejected row of that
  * kind does not come back. A rejected Untracked model also blocks a
  * Retirement, so Accept cannot create a model the reviewer already
  * refused. A pending Untracked model becomes the Retirement when the
  * page note says the model is ending. An official pricing-page
  * Untracked model can be added and published. Approve on a witness or
  * model-list Untracked model adds the model and does not publish a
- * price. Accept on a Retirement or Absence sets retired_at and does
- * not publish a price.
+ * price. Accept on a Retirement sets retired_at and does not publish a
+ * price.
  *
  * kind untracked_model is a model we do not track. kind retirement is a
- * shutdown date, a retired lifecycle, or a pricing-page note that the
- * model is ending. kind absence is a tracked model that was on the
- * pricing page on an earlier good visit and is missing on two later good
- * visits. hint is the sentence the review page shows. An
- * Untracked model leaves hint empty.
+ * shutdown date, a retired lifecycle, a pricing-page note that the model
+ * is ending, or a tracked model missing from two good pricing visits.
+ * hint is the sentence the review page shows. An Untracked model leaves
+ * hint empty.
  *
  * Price change and Unreadable amount Review items stay on
  * observation_items, not here.
@@ -440,7 +439,6 @@ export const reviewItemStatus = pgEnum("review_item_status", [
 export const reviewItemKind = pgEnum("review_item_kind", [
   "untracked_model",
   "retirement",
-  "absence",
 ]);
 
 export const reviewItems = pgTable(

@@ -25,6 +25,7 @@ export type OfficialCandidateListRead = {
   id: number;
   status: string;
   kind: string;
+  hint: string | null;
   labName: string;
   modelName: string;
   sourceUrl: string;
@@ -107,6 +108,7 @@ export async function listPendingOfficialCandidates(
       id: reviewItems.id,
       status: reviewItems.status,
       kind: reviewItems.kind,
+      hint: reviewItems.hint,
       labName: labs.name,
       labSlug: labs.slug,
       modelName: reviewItems.rawName,
@@ -132,6 +134,7 @@ export async function listPendingOfficialCandidates(
     id: row.id,
     status: row.status,
     kind: row.kind,
+    hint: row.hint,
     labName: row.labName,
     modelName: row.modelName,
     sourceUrl: row.sourceUrl,

@@ -183,7 +183,7 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
       const model = await plantModel(tx, slug);
       const planted = await plantCard(tx, {
         rawSlug: slug,
-        kind: "absence",
+        kind: "retirement",
         hint: "Missing from two good pricing visits.",
         sourceUrl: `https://example.test/pricing/${slug}`,
         sourceType: "official",
@@ -203,7 +203,7 @@ describe.skipIf(databaseUrl.length === 0)("platform model review", () => {
       const slug = uniqueSlug("gone-missing");
       const planted = await plantCard(tx, {
         rawSlug: slug,
-        kind: "absence",
+        kind: "retirement",
         hint: "Missing from two good pricing visits.",
         sourceUrl: `https://example.test/pricing/${slug}`,
         sourceType: "official",
@@ -283,7 +283,7 @@ async function plantCard(
   tx: SignalDb,
   input: {
     rawSlug: string;
-    kind: "untracked_model" | "retirement" | "absence";
+    kind: "untracked_model" | "retirement";
     hint?: string;
     rawName?: string;
     sourceUrl?: string;

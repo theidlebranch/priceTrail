@@ -87,7 +87,7 @@ _Avoid_: Suggestion, proposal, contribution
 ### Review
 
 **Review item**:
-A decision waiting for a reviewer. An **Untracked model**, a **Retirement**, an **Absence**, and a **Price change** are review items, and so is an **Unreadable amount**.
+A decision waiting for a reviewer. An **Untracked model**, a **Retirement**, a **Price change**, and an **Unreadable amount** are review items.
 _Avoid_: Card, candidate, candidate row, flagged row
 
 **Untracked model**:
@@ -95,15 +95,11 @@ A **Review item** for a model this catalog does not track yet. The model may hav
 _Avoid_: New name, new model
 
 **Retirement**:
-A **Review item** opened because a source says a model is ending, by a pricing-page note, a lifecycle, or a shutdown date. The model may or may not be in the catalog yet. Accepting it makes the model **Retired** and publishes no price.
-_Avoid_: Deprecation, retirement hint, gone, absence
-
-**Absence**:
-A **Review item** for a tracked model that was on the official pricing page on an earlier good visit and is missing on two later good visits. A visit that could not be read does not count. Accepting it makes the model **Retired**, and the published price stays.
-_Avoid_: Gone, left the pricing page
+A **Review item** for a model that may have ended. It opens when a source says the model is ending (pricing-page note, lifecycle, or shutdown date), or when a tracked model was on the official pricing page on an earlier good visit and is missing on two later good visits. A visit that could not be read does not count toward the two misses. The review page shows a **hint** sentence that says which case opened the item. The model may or may not be in the catalog yet. Accepting it makes the model **Retired** and publishes no price. Published prices that were already published stay.
+_Avoid_: Deprecation, retirement hint, gone, absence, Absence
 
 **Retired**:
-A model a reviewer has accepted as ended, through a **Retirement** or an **Absence**. It may never have been current in this catalog. Published prices stay.
+A model a reviewer has accepted as ended through a **Retirement**. It may never have been current in this catalog. Published prices stay.
 _Avoid_: Deprecated, deprecation
 
 **Price change**:
@@ -117,7 +113,7 @@ A third-party price list we compare against as a hint. A **Witness** never publi
 _Avoid_: Aggregator, signal source, third-party list, external list
 
 **Missing**:
-A tracked model a **Witness** named on its previous readable list and did not name on this one. This is not an **Absence**, which is about the official pricing page.
+A tracked model a **Witness** named on its previous readable list and did not name on this one. A silent removal from the official pricing page is a **Retirement**, not Missing.
 _Avoid_: Witness gap, gap, gone, absence
 
 **Not linked**:

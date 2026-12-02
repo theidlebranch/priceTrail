@@ -250,6 +250,7 @@ describe("planOfficialCandidateChanges", () => {
       rawSlug: "claude-haiku-4.5",
       kind: "untracked_model",
       status: "approved",
+      hint: null,
       ...overrides,
     };
   }
@@ -264,6 +265,7 @@ describe("planOfficialCandidateChanges", () => {
     });
 
     expect(plan.conversions).toEqual([]);
+    expect(plan.hintUpdates).toEqual([]);
     expect(plan.inserts).toEqual([
       {
         rawName: "Claude Haiku 4.5",
@@ -293,7 +295,7 @@ describe("planOfficialCandidateChanges", () => {
       {
         rawName: "Claude Haiku 4.5",
         rawSlug: "claude-haiku-4.5",
-        kind: "absence",
+        kind: "retirement",
         hint: "Missing from two good pricing visits.",
       },
     ]);
@@ -328,7 +330,7 @@ describe("planOfficialCandidateChanges", () => {
       stored: [stored({ status: "pending_review" })],
     });
 
-    expect(plan).toEqual({ inserts: [], conversions: [] });
+    expect(plan).toEqual({ inserts: [], conversions: [], hintUpdates: [] });
   });
 
   it("does not open a retirement card after the new name was rejected", () => {
@@ -340,7 +342,7 @@ describe("planOfficialCandidateChanges", () => {
       stored: [stored({ status: "rejected" })],
     });
 
-    expect(plan).toEqual({ inserts: [], conversions: [] });
+    expect(plan).toEqual({ inserts: [], conversions: [], hintUpdates: [] });
   });
 
   it("does not open a second retirement or gone card after reject", () => {
@@ -354,7 +356,7 @@ describe("planOfficialCandidateChanges", () => {
       goodVisit: true,
       stored: [
         stored({ id: 1, kind: "retirement", status: "rejected" }),
-        stored({ id: 2, kind: "absence", status: "rejected" }),
+        stored({ id: 2, kind: "retirement", status: "rejected", hint: "Missing from two good pricing visits." }),
       ],
     });
 
@@ -367,5 +369,34 @@ describe("planOfficialCandidateChanges", () => {
       },
     ]);
     expect(plan.conversions).toEqual([]);
+    expect(plan.hintUpdates).toEqual([]);
+  });
+
+  it("updates a pending miss retirement when a note appears", () => {
+    const plan = planOfficialCandidateChanges({
+      rows: [row({ note: "retired" })],
+      tracked: [{ slug: "claude-haiku-4.5", name: "Claude Haiku 4.5" }],
+      visits: [],
+      goodVisit: true,
+      stored: [
+        stored({
+          id: 9,
+          kind: "retirement",
+          status: "pending_review",
+          hint: "Missing from two good pricing visits.",
+        }),
+      ],
+    });
+
+    expect(plan.inserts).toEqual([]);
+    expect(plan.conversions).toEqual([]);
+    expect(plan.hintUpdates).toEqual([
+      {
+        id: 9,
+        rawName: "Claude Haiku 4.5",
+        rawSlug: "claude-haiku-4.5",
+        hint: "retired",
+      },
+    ]);
   });
 });

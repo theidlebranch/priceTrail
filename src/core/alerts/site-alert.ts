@@ -16,12 +16,11 @@ const LAB_LABELS: Record<string, string> = {
 export type SiteAlertEvent =
   | { kind: "new_model"; lab: string; model: string }
   | { kind: "retirement"; lab: string; model: string }
-  | { kind: "absence"; lab: string; model: string }
   | { kind: "parser_suspect"; lab: string }
   | { kind: "price_published"; lab: string; model: string };
 
 export type VisitAlertCard = {
-  kind: "untracked_model" | "retirement" | "absence";
+  kind: "untracked_model" | "retirement";
   modelName: string;
   modelSlug: string;
 };
@@ -35,10 +34,10 @@ export function siteAlertLines(events: readonly SiteAlertEvent[]): string {
 /**
  * Events from one filed pricing visit.
  *
- * A page that could not be read is one event. A new model, a retirement
- * note, and a model missing twice are events too. A failed download and
- * an unchanged page stay quiet unless a card opened. A card with no name
- * and no slug is skipped so the other lines can still be sent.
+ * A page that could not be read is one event. A new model and a
+ * retirement are events too. A failed download and an unchanged page stay
+ * quiet unless a card opened. A card with no name and no slug is skipped
+ * so the other lines can still be sent.
  */
 export function eventsFromVisit(
   lab: string,
@@ -56,10 +55,8 @@ export function eventsFromVisit(
     }
     if (card.kind === "untracked_model") {
       events.push({ kind: "new_model", lab, model });
-    } else if (card.kind === "retirement") {
-      events.push({ kind: "retirement", lab, model });
     } else {
-      events.push({ kind: "absence", lab, model });
+      events.push({ kind: "retirement", lab, model });
     }
   }
   return events;
@@ -87,8 +84,6 @@ function siteAlertLine(event: SiteAlertEvent): string {
       return `${lab}: ${modelLabel(event.model)} is an untracked model waiting for review.`;
     case "retirement":
       return `${lab}: ${modelLabel(event.model)} may be retired and is waiting for review.`;
-    case "absence":
-      return `Absence: ${modelLabel(event.model)} is no longer on the ${lab} pricing page.`;
     case "parser_suspect":
       return `${lab}: the pricing page could not be read.`;
     case "price_published":

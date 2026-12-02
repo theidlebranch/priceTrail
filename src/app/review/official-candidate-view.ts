@@ -15,7 +15,7 @@ import type { ReviewItemSourceType } from "@/server/db/repositories/official-can
  * open a database and does not call new Date().
  */
 
-export type OfficialCandidateKind = "untracked_model" | "retirement" | "absence";
+export type OfficialCandidateKind = "untracked_model" | "retirement";
 
 export type ReviewItemDecisionMode = "publish" | "approve" | "accept";
 
@@ -23,6 +23,7 @@ export type OfficialCandidateListRow = {
   id: number;
   status: string;
   kind: string;
+  hint: string | null;
   labName: string;
   modelName: string;
   sourceUrl: string;
@@ -33,6 +34,7 @@ export type OfficialCandidateListRow = {
 export type OfficialCandidateListEntry = {
   href: string;
   kind: OfficialCandidateKind;
+  hint: string | null;
   labName: string;
   modelName: string;
   sourceUrl: string;
@@ -94,6 +96,7 @@ export function toOfficialCandidateEntries(
     return {
       href: `/review/candidates/${id}`,
       kind: readKind(row.kind),
+      hint: row.hint,
       labName: row.labName,
       modelName: row.modelName,
       sourceUrl: row.sourceUrl,
@@ -306,14 +309,11 @@ function decisionText(kind: OfficialCandidateKind, decision: ReviewItemDecisionM
   if (kind === "untracked_model") {
     return "Approve adds this model with no price. Reject leaves it off the catalog. If this name is not on the lab pricing page, the next visit for that lab is treated as a broken page until the name appears.";
   }
-  if (kind === "retirement") {
-    return "Accept marks this model retired and does not publish a price. Reject leaves it as it is.";
-  }
-  return "Accept marks this model retired. The published price stays. Reject leaves it current.";
+  return "Accept marks this model retired and does not publish a price. Reject leaves it as it is. A published price stays.";
 }
 
 function readKind(kind: string): OfficialCandidateKind {
-  if (kind === "untracked_model" || kind === "retirement" || kind === "absence") {
+  if (kind === "untracked_model" || kind === "retirement") {
     return kind;
   }
   throw new Error(`candidate kind ${kind} is unknown`);

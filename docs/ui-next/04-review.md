@@ -1,12 +1,12 @@
 # Group 4 — Review queue and one Witness page
 
-Look only. Confirm, Reject, Add and publish, and the review lock stay as they are. Use glossary words: **Review item**, **Untracked model**, **Retirement**, **Absence**, **Price change**, **Witness**. Do not say “card” for a **Review item**, and do not say “aggregator”.
+Look only. Confirm, Reject, Add and publish, and the review lock stay as they are. Use glossary words: **Review item**, **Untracked model**, **Retirement**, **Price change**, **Witness**. Do not say “card” for a **Review item**, and do not say “aggregator”.
 
 ## Queue
 
 [`/review`](../../src/app/review/page.tsx) and [`src/components/review-list.tsx`](../../src/components/review-list.tsx) (plus the official-candidate list on the same page).
 
-Same quiet treatment as Alerts: a short title, a count of what is waiting, and tabs or a single segmented control for the kinds already on the page (waiting **Review item**s vs **Untracked model** / **Retirement** / **Absence** rows, if those lists are already separate). Do not invent a new queue. Do not merge two queries.
+Same quiet treatment as Alerts: a short title, a count of what is waiting, and tabs or a single segmented control for the kinds already on the page (waiting **Review item**s vs **Untracked model** / **Retirement** rows, if those lists are already separate). Retirements show each row’s hint. Do not invent a new queue. Do not merge two queries.
 
 Rows stay links to the existing detail routes. Search and lab chips, if they already exist, keep their current filter behavior.
 

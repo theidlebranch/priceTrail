@@ -631,7 +631,7 @@ describe("witness tables", () => {
     const config = getTableConfig(reviewItems);
     expect(config.name).toBe("review_items");
     expect(reviewItemStatus.enumValues).toEqual(["pending_review", "approved", "rejected"]);
-    expect(reviewItemKind.enumValues).toEqual(["untracked_model", "retirement", "absence"]);
+    expect(reviewItemKind.enumValues).toEqual(["untracked_model", "retirement"]);
     expect(column(config.columns, "status").default).toBe("pending_review");
     expect(column(config.columns, "kind").default).toBe("untracked_model");
     expect(column(config.columns, "hint").notNull).toBe(false);

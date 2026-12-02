@@ -20,6 +20,7 @@ const fable: ReviewListEntry = {
 const argon: OfficialCandidateListEntry = {
   href: "/review/candidates/4",
   kind: "untracked_model",
+  hint: null,
   labName: "Google",
   modelName: "Gemini 4 Argon",
   sourceUrl: "https://aistudio.google.com/docs/pricing.md?hl=en",
@@ -29,6 +30,7 @@ const argon: OfficialCandidateListEntry = {
 const sonnet: OfficialCandidateListEntry = {
   href: "/review/candidates/5",
   kind: "retirement",
+  hint: "retired",
   labName: "Anthropic",
   modelName: "Claude Sonnet",
   sourceUrl: "https://docs.anthropic.com/en/docs/about-claude/pricing",
@@ -37,7 +39,8 @@ const sonnet: OfficialCandidateListEntry = {
 
 const mythos: OfficialCandidateListEntry = {
   href: "/review/candidates/6",
-  kind: "absence",
+  kind: "retirement",
+  hint: "Missing from two good pricing visits.",
   labName: "Anthropic",
   modelName: "Claude Mythos 5.1",
   sourceUrl: "https://docs.anthropic.com/en/docs/about-claude/pricing",
@@ -82,16 +85,13 @@ describe("ReviewQueue", () => {
     render(<ReviewQueue priceChanges={[]} candidates={[sonnet, mythos]} />);
 
     expect(screen.getByText("2 waiting")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Retirements 1" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Retirements 2" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("link", { name: /Claude Sonnet/ })).toBeTruthy();
-    expect(screen.getByText("Accept marks the Model Retired and does not publish a price.")).toBeTruthy();
-    expect(screen.queryByText("Nothing is waiting for review.")).toBeNull();
-
-    fireEvent.click(screen.getByRole("tab", { name: "Absences 1" }));
-
     expect(screen.getByRole("link", { name: /Claude Mythos 5\.1/ })).toBeTruthy();
-    expect(screen.getByText("Accept marks the Model Retired. The published price stays.")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Claude Sonnet/ })).toBeNull();
+    expect(screen.getByText("retired")).toBeTruthy();
+    expect(screen.getByText("Missing from two good pricing visits.")).toBeTruthy();
+    expect(screen.getByText(/Accept marks the Model Retired/)).toBeTruthy();
+    expect(screen.queryByText("Nothing is waiting for review.")).toBeNull();
   });
 
   it("stays on Price changes when every list is empty", () => {

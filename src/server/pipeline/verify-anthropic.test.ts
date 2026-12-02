@@ -291,7 +291,7 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
 
       expect(third).toEqual({
         kind: "unchanged",
-        cards: [{ kind: "absence", modelName: "Example Model", modelSlug: planted.modelSlug }],
+        cards: [{ kind: "retirement", modelName: "Example Model", modelSlug: planted.modelSlug }],
       });
       const cards = await tx
         .select({
@@ -304,7 +304,7 @@ describe.skipIf(databaseUrl.length === 0)("verifyOfficialSource", () => {
       expect(cards).toEqual([
         {
           rawSlug: planted.modelSlug,
-          kind: "absence",
+          kind: "retirement",
           hint: "Missing from two good pricing visits.",
         },
       ]);
@@ -871,7 +871,7 @@ async function plantCandidate(
     rawSlug: string;
     rawName: string;
     status: "pending_review" | "approved" | "rejected";
-    kind: "untracked_model" | "retirement" | "absence";
+    kind: "untracked_model" | "retirement";
     firstSeenAt?: Date;
   },
 ): Promise<void> {

@@ -10,18 +10,18 @@ import { ReviewPageHeader } from "@/components/review-page-header";
 import { cn } from "@/lib/utils";
 
 /**
- * One queue, four kinds. The two lists stay separate: Price changes
- * come from one read, and the other three kinds come from the other.
- * The open tab is client state only and does not add a route.
+ * One queue, three model tabs plus price changes. The two lists stay
+ * separate: Price changes come from one read, and the other kinds come
+ * from the other. The open tab is client state only and does not add a
+ * route.
  */
 
-type TabId = "price_change" | "untracked_model" | "retirement" | "absence";
+type TabId = "price_change" | "untracked_model" | "retirement";
 
 const tabs: readonly { id: TabId; label: string }[] = [
   { id: "price_change", label: "Price changes" },
   { id: "untracked_model", label: "Untracked models" },
   { id: "retirement", label: "Retirements" },
-  { id: "absence", label: "Absences" },
 ];
 
 export function ReviewQueue({
@@ -33,15 +33,12 @@ export function ReviewQueue({
 }) {
   const untracked = candidates.filter((entry) => entry.kind === "untracked_model");
   const retirements = candidates.filter((entry) => entry.kind === "retirement");
-  const absences = candidates.filter((entry) => entry.kind === "absence");
   const counts: Record<TabId, number> = {
     price_change: priceChanges.length,
     untracked_model: untracked.length,
     retirement: retirements.length,
-    absence: absences.length,
   };
-  const waitingTotal =
-    priceChanges.length + untracked.length + retirements.length + absences.length;
+  const waitingTotal = priceChanges.length + untracked.length + retirements.length;
   const [tab, setTab] = useState<TabId>(() => firstOpenTab(counts));
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -89,14 +86,8 @@ export function ReviewQueue({
             <KindList
               entries={retirements}
               empty="No Retirements are waiting."
-              note="Accept marks the Model Retired and does not publish a price."
-            />
-          ) : null}
-          {tab === "absence" ? (
-            <KindList
-              entries={absences}
-              empty="No Absences are waiting."
-              note="Accept marks the Model Retired. The published price stays."
+              note="Accept marks the Model Retired and does not publish a price. Each row shows why it opened."
+              showHint
             />
           ) : null}
         </div>
@@ -151,10 +142,12 @@ function KindList({
   entries,
   empty,
   note,
+  showHint = false,
 }: {
   entries: readonly OfficialCandidateListEntry[];
   empty: string;
   note: string;
+  showHint?: boolean;
 }) {
   if (entries.length === 0) {
     return <p className="p-4 text-sm text-muted-foreground">{empty}</p>;
@@ -175,6 +168,9 @@ function KindList({
                   <span className="font-medium text-foreground">{entry.modelName}</span>
                   <span className="text-muted-foreground">{entry.labName}</span>
                 </span>
+                {showHint && entry.hint !== null ? (
+                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">{entry.hint}</span>
+                ) : null}
                 <span className="mt-1 block font-mono text-sm text-tertiary-foreground">{entry.firstSeenText}</span>
                 <span className="mt-1 block font-mono text-sm break-all text-muted-foreground">{entry.sourceUrl}</span>
               </span>

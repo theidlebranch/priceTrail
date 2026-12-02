@@ -340,7 +340,7 @@ describe("respondToSchedule", () => {
       },
       runVisit: async () => ({
         kind: "unchanged" as const,
-        cards: [{ kind: "absence" as const, modelName: "Missing Model", modelSlug: "missing-model" }],
+        cards: [{ kind: "retirement" as const, modelName: "Missing Model", modelSlug: "missing-model" }],
       }),
     });
 

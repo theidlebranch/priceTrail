@@ -2,6 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { VisitAlertCard } from "@/core/alerts/site-alert";
 import {
+  PRICING_PAGE_MISS_HINT,
   planOfficialCandidateChanges,
   type OfficialCandidatePlan,
   type PricingVisit,
@@ -16,9 +17,9 @@ import { reviewItems, fetchLog, labs, models, observations } from "@/server/db/s
  *
  * A new name is an untracked slug whose note does not say retired or
  * deprecated. That note opens a retirement card instead. A tracked model
- * missing from two good visits opens a gone card. A bad visit does not
+ * missing from two good visits opens a retirement card. A bad visit does not
  * open either of those, and it does not reset a miss. An approved
- * new-name card stays, and a later retirement or gone card is a new
+ * new-name card stays, and a later retirement card is a new
  * row. A pending new-name card becomes the retirement card. A rejected
  * card does not come back. A rejected new-name card also blocks a
  * retirement card. An observation that is not a price list is skipped
@@ -52,12 +53,29 @@ export async function syncOfficialCandidates(
     goodVisit,
     stored,
   });
-  if (plan.inserts.length === 0 && plan.conversions.length === 0) {
+  if (plan.inserts.length === 0 && plan.conversions.length === 0 && plan.hintUpdates.length === 0) {
     return [];
   }
 
   const openedAt = goodVisit ? await newestFetchedAt(db, input.sourceId) : snapshot.fetchedAt;
   const conversions: OfficialCandidatePlan["conversions"] = [];
+  for (const update of plan.hintUpdates) {
+    await db
+      .update(reviewItems)
+      .set({
+        hint: update.hint,
+        rawName: update.rawName,
+        firstSeenAt: snapshot.fetchedAt,
+      })
+      .where(
+        and(
+          eq(reviewItems.id, update.id),
+          eq(reviewItems.sourceId, input.sourceId),
+          eq(reviewItems.kind, "retirement"),
+          eq(reviewItems.status, "pending_review"),
+        ),
+      );
+  }
   for (const conversion of plan.conversions) {
     const updated = await db
       .update(reviewItems)
@@ -80,7 +98,7 @@ export async function syncOfficialCandidates(
       conversions.push(conversion);
     }
   }
-  const openedPlan = { inserts: plan.inserts, conversions };
+  const openedPlan = { inserts: plan.inserts, conversions, hintUpdates: [] as const };
   if (plan.inserts.length === 0) {
     return openedCards(openedPlan);
   }
@@ -91,15 +109,18 @@ export async function syncOfficialCandidates(
       rawName: card.rawName,
       rawSlug: card.rawSlug,
       sourceId: input.sourceId,
-      firstSeenAt: card.kind === "absence" ? openedAt : snapshot.fetchedAt,
+      firstSeenAt:
+        card.kind === "retirement" && card.hint === PRICING_PAGE_MISS_HINT ? openedAt : snapshot.fetchedAt,
       kind: card.kind,
       hint: card.hint,
     })),
   );
-  return openedCards(openedPlan);
+  return openedCards({ inserts: plan.inserts, conversions });
 }
 
-function openedCards(plan: OfficialCandidatePlan): VisitAlertCard[] {
+function openedCards(
+  plan: Pick<OfficialCandidatePlan, "inserts" | "conversions">,
+): VisitAlertCard[] {
   return [
     ...plan.conversions.map((conversion) => ({
       kind: "retirement" as const,
@@ -251,6 +272,7 @@ async function storedCards(db: EvidenceDb, sourceId: number): Promise<StoredOffi
       rawSlug: reviewItems.rawSlug,
       kind: reviewItems.kind,
       status: reviewItems.status,
+      hint: reviewItems.hint,
     })
     .from(reviewItems)
     .where(eq(reviewItems.sourceId, sourceId));

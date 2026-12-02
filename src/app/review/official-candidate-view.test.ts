@@ -47,6 +47,7 @@ describe("toOfficialCandidateEntries", () => {
           id: 4,
           status: "pending_review",
           kind: "untracked_model",
+          hint: null,
           labName: "Anthropic",
           modelName: "Claude Haiku 4.5",
           sourceUrl: "https://example.test/pricing",
@@ -58,6 +59,7 @@ describe("toOfficialCandidateEntries", () => {
       {
         href: "/review/candidates/4",
         kind: "untracked_model",
+        hint: null,
         labName: "Anthropic",
         modelName: "Claude Haiku 4.5",
         sourceUrl: "https://example.test/pricing",
@@ -73,6 +75,7 @@ describe("toOfficialCandidateEntries", () => {
           id: 4,
           status: "approved",
           kind: "untracked_model",
+          hint: null,
           labName: "Anthropic",
           modelName: "Claude Haiku 4.5",
           sourceUrl: "https://example.test/pricing",
@@ -136,7 +139,7 @@ describe("toOfficialCandidateDetail", () => {
     const later = new Date("2026-11-20T00:00:00.000Z");
     const view = toOfficialCandidateDetail(
       detail({
-        kind: "absence",
+        kind: "retirement",
         hint: "Missing from two good pricing visits.",
         fetchedAt: later,
       }),

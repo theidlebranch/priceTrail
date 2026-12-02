@@ -11,7 +11,7 @@ describe("siteAlertLines", () => {
     const lines = siteAlertLines([
       { kind: "new_model", lab: "anthropic", model: "Claude Example" },
       { kind: "retirement", lab: "openai", model: "gpt-6-sol" },
-      { kind: "absence", lab: "google", model: "Gemini Example" },
+      { kind: "retirement", lab: "google", model: "Gemini Example" },
       { kind: "parser_suspect", lab: "anthropic" },
       { kind: "price_published", lab: "OpenAI", model: "gpt-6-sol" },
     ]);
@@ -20,7 +20,7 @@ describe("siteAlertLines", () => {
       [
         "Anthropic: Claude Example is an untracked model waiting for review.",
         "OpenAI: gpt-6-sol may be retired and is waiting for review.",
-        "Absence: Gemini Example is no longer on the Google pricing page.",
+        "Google: Gemini Example may be retired and is waiting for review.",
         "Anthropic: the pricing page could not be read.",
         "OpenAI: gpt-6-sol has a new published price.",
       ].join("\n"),
@@ -47,13 +47,13 @@ describe("eventsFromVisit", () => {
       eventsFromVisit("anthropic", "parser_suspect", [
         { kind: "untracked_model", modelName: "Claude Example", modelSlug: "claude-example" },
         { kind: "retirement", modelName: "", modelSlug: "old-model" },
-        { kind: "absence", modelName: "Gone Model", modelSlug: "gone-model" },
+        { kind: "retirement", modelName: "Gone Model", modelSlug: "gone-model" },
       ]),
     ).toEqual([
       { kind: "parser_suspect", lab: "anthropic" },
       { kind: "new_model", lab: "anthropic", model: "Claude Example" },
       { kind: "retirement", lab: "anthropic", model: "old-model" },
-      { kind: "absence", lab: "anthropic", model: "Gone Model" },
+      { kind: "retirement", lab: "anthropic", model: "Gone Model" },
     ] satisfies SiteAlertEvent[]);
   });
 

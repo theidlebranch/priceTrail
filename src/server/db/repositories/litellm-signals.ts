@@ -58,7 +58,7 @@ export type LiteLLMSignalPage = {
     rawSlug: string;
     rawName: string;
     firstSeenAt: Date;
-    kind: "untracked_model" | "retirement" | "absence";
+    kind: "untracked_model" | "retirement";
     hint: string | null;
   }[];
   signals: {

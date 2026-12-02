@@ -4,18 +4,19 @@ import type { NormalizedPrice } from "@/core/pricing/shape";
  * Cards from one official pricing page.
  *
  * A new-model card is an untracked slug whose note does not say retired
- * or deprecated. A retirement card is any slug whose note does say that.
- * Only that note counts. A gone card is a tracked model that was on the
- * page on an earlier good visit and is missing from two later good visits.
- * A failed download or a suspect parse does not count and does not reset
- * the miss streak. An approved new-name card does
- * not block a later retirement or gone card. A pending new-name card
- * becomes the retirement card. A rejected new-name card blocks a
- * retirement card. This file does not open a database and does not
- * publish a price.
+ * or deprecated. A retirement card is any slug whose note does say that,
+ * or a tracked model missing from two good pricing visits. Only that note
+ * counts for the first case. A failed download or a suspect parse does not
+ * count and does not reset the miss streak. An approved new-name card does
+ * not block a later retirement card. A pending new-name card becomes the
+ * retirement card. A pending retirement opened for two misses gets its hint
+ * updated when a note appears. A rejected new-name card blocks a retirement
+ * card. This file does not open a database and does not publish a price.
  */
 
 const RETIREMENT_NOTE = /\b(?:retired|deprecated)\b/i;
+
+export const PRICING_PAGE_MISS_HINT = "Missing from two good pricing visits.";
 
 export type OfficialCandidateCard = {
   modelName: string;
@@ -39,19 +40,18 @@ export type GoneModelCard = {
   hint: string;
 };
 
-const GONE_HINT = "Missing from two good pricing visits.";
-
 export type StoredOfficialCard = {
   id: number;
   rawSlug: string;
-  kind: "untracked_model" | "retirement" | "absence";
+  kind: "untracked_model" | "retirement";
   status: "pending_review" | "approved" | "rejected";
+  hint: string | null;
 };
 
 export type PlannedCandidateInsert = {
   rawName: string;
   rawSlug: string;
-  kind: "untracked_model" | "retirement" | "absence";
+  kind: "untracked_model" | "retirement";
   hint: string | null;
 };
 
@@ -62,9 +62,17 @@ export type PlannedRetirementConversion = {
   hint: string;
 };
 
+export type PlannedRetirementHintUpdate = {
+  id: number;
+  rawName: string;
+  rawSlug: string;
+  hint: string;
+};
+
 export type OfficialCandidatePlan = {
   inserts: PlannedCandidateInsert[];
   conversions: PlannedRetirementConversion[];
+  hintUpdates: PlannedRetirementHintUpdate[];
 };
 
 export function officialCandidateCards(input: {
@@ -98,7 +106,7 @@ export function pricingRetirementCards(input: {
  * Visits are newest first. A slug that never appeared on a good visit does
  * not open a card. After at least one sighting, a suspect or failed visit
  * is skipped. A good visit that includes the model ends the streak. Two
- * misses in a row, with bad visits allowed between them, open one card.
+ * misses in a row, with bad visits allowed between them, open one retirement.
  */
 export function absenceModelCards(input: {
   visits: readonly PricingVisit[];
@@ -115,7 +123,7 @@ export function absenceModelCards(input: {
       throw new Error(`tracked model ${model.slug} has no name`);
     }
     if (missStreak(input.visits, model.slug) >= 2) {
-      cards.push({ modelName: model.name, modelSlug: model.slug, hint: GONE_HINT });
+      cards.push({ modelName: model.name, modelSlug: model.slug, hint: PRICING_PAGE_MISS_HINT });
     }
   }
   return cards;
@@ -124,8 +132,8 @@ export function absenceModelCards(input: {
 /**
  * Decide which cards to insert and which pending new-name card to turn
  * into a retirement card. A bad visit still opens new-name cards from
- * the latest good snapshot. It does not open a retirement or gone card,
- * and it does not convert a pending card.
+ * the latest good snapshot. It does not open a retirement card, and it
+ * does not convert a pending card or refresh a retirement hint.
  */
 export function planOfficialCandidateChanges(input: {
   rows: readonly NormalizedPrice[];
@@ -134,6 +142,8 @@ export function planOfficialCandidateChanges(input: {
   goodVisit: boolean;
   stored: readonly StoredOfficialCard[];
 }): OfficialCandidatePlan {
+  const blockedSlugs = retirementBlockedSlugs(input.stored);
+  const noteBlockedSlugs = noteRetirementBlockedSlugs(input.stored);
   const newNames = officialCandidateCards({
     rows: input.rows,
     trackedSlugs: input.tracked.map((model) => model.slug),
@@ -142,16 +152,18 @@ export function planOfficialCandidateChanges(input: {
   const retirements = input.goodVisit
     ? pricingRetirementCards({
         rows: input.rows,
-        existingCandidateSlugs: retirementBlockedSlugs(input.stored),
+        existingCandidateSlugs: noteBlockedSlugs,
       })
     : [];
   const conversions = pendingRetirementConversions(input.stored, retirements);
   const converting = new Set(conversions.map((card) => card.rawSlug));
-  const gone = input.goodVisit
+  const hintUpdates = pendingRetirementHintUpdates(input.stored, retirements);
+  const updatingHints = new Set(hintUpdates.map((update) => update.rawSlug));
+  const silentRemovals = input.goodVisit
     ? absenceModelCards({
         visits: input.visits,
         tracked: input.tracked,
-        existingCandidateSlugs: goneBlockedSlugs(input.stored),
+        existingCandidateSlugs: blockedSlugs,
       })
     : [];
 
@@ -164,21 +176,22 @@ export function planOfficialCandidateChanges(input: {
         hint: null,
       })),
       ...retirements
-        .filter((card) => !converting.has(card.modelSlug))
+        .filter((card) => !converting.has(card.modelSlug) && !updatingHints.has(card.modelSlug))
         .map((card) => ({
           rawName: card.modelName,
           rawSlug: card.modelSlug,
           kind: "retirement" as const,
           hint: card.hint,
         })),
-      ...gone.map((card) => ({
+      ...silentRemovals.map((card) => ({
         rawName: card.modelName,
         rawSlug: card.modelSlug,
-        kind: "absence" as const,
+        kind: "retirement" as const,
         hint: card.hint,
       })),
     ],
     conversions,
+    hintUpdates,
   };
 }
 
@@ -193,9 +206,22 @@ function retirementBlockedSlugs(stored: readonly StoredOfficialCard[]): string[]
   );
 }
 
-function goneBlockedSlugs(stored: readonly StoredOfficialCard[]): string[] {
+function noteRetirementBlockedSlugs(stored: readonly StoredOfficialCard[]): string[] {
   return uniqueSlugs(
-    stored.filter((card) => card.kind === "absence").map((card) => card.rawSlug),
+    stored
+      .filter((card) => {
+        if (card.kind === "untracked_model" && card.status === "rejected") {
+          return true;
+        }
+        if (card.kind !== "retirement") {
+          return false;
+        }
+        if (card.status === "approved" || card.status === "rejected") {
+          return true;
+        }
+        return card.hint !== PRICING_PAGE_MISS_HINT;
+      })
+      .map((card) => card.rawSlug),
   );
 }
 
@@ -211,6 +237,36 @@ function pendingRetirementConversions(
   }
   return retirements.flatMap((retirement) => {
     const pending = pendingBySlug.get(retirement.modelSlug);
+    if (pending === undefined) {
+      return [];
+    }
+    return [
+      {
+        id: pending.id,
+        rawName: retirement.modelName,
+        rawSlug: retirement.modelSlug,
+        hint: retirement.hint,
+      },
+    ];
+  });
+}
+
+function pendingRetirementHintUpdates(
+  stored: readonly StoredOfficialCard[],
+  retirements: readonly PricingRetirementCard[],
+): PlannedRetirementHintUpdate[] {
+  const pendingMiss = new Map<string, StoredOfficialCard>();
+  for (const card of stored) {
+    if (
+      card.kind === "retirement" &&
+      card.status === "pending_review" &&
+      card.hint === PRICING_PAGE_MISS_HINT
+    ) {
+      pendingMiss.set(card.rawSlug, card);
+    }
+  }
+  return retirements.flatMap((retirement) => {
+    const pending = pendingMiss.get(retirement.modelSlug);
     if (pending === undefined) {
       return [];
     }
