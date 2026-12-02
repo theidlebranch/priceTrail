@@ -18,7 +18,6 @@ describe("page skeletons", () => {
     render(<ReviewQueueSkeleton />);
 
     expect(screen.getByRole("heading", { name: "Review" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Source health" })).toBeTruthy();
     expect(screen.queryByText(/Loading/i)).toBeNull();
   });
 

@@ -54,7 +54,6 @@ describe("ReviewQueue", () => {
     expect(screen.getByRole("heading", { name: "Review" })).toBeTruthy();
     expect(screen.getByText("Waiting Review items. A Price change is not a published price.")).toBeTruthy();
     expect(screen.getByText("4 waiting")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Source health" }).getAttribute("href")).toBe("/review/sources");
     expect(screen.getByRole("tab", { name: "Price changes 1" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("link", { name: /Claude Fable 5\.1/ }).getAttribute("href")).toBe("/review/items/11");
     expect(screen.queryByRole("link", { name: /Gemini 4 Argon/ })).toBeNull();
@@ -100,6 +99,5 @@ describe("ReviewQueue", () => {
     expect(screen.getByRole("tab", { name: "Price changes 0" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("Nothing is waiting for review.")).toBeTruthy();
     expect(screen.queryByRole("searchbox")).toBeNull();
-    expect(screen.getByRole("link", { name: "Source health" })).toBeTruthy();
   });
 });

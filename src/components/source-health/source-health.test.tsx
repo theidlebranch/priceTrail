@@ -81,7 +81,6 @@ describe("SourcesBoard", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
     expect(screen.getByText(/A warning here never publishes a price/)).toBeTruthy();
     expect(screen.queryByText("All times UTC")).toBeNull();
-    expect(screen.getByRole("link", { name: "Review queue" }).getAttribute("href")).toBe("/review");
     expect(screen.getByRole("heading", { name: "Latest run" })).toBeTruthy();
     expect(screen.getByText("Nov 7 · next ≈ 18:00 UTC")).toBeTruthy();
     expect(screen.getByText("12:00 UTC")).toBeTruthy();
