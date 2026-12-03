@@ -10,3 +10,5 @@ The next channel is email, on the same two paths as those webhooks. Sentences st
 A missing address skips that send. A failed send is logged and does not undo the visit, the price, or the follow.
 
 The numbered checklist step is step 50 in [docs/build-plan.md](../build-plan.md). There is no on-site notification bubble in this plan.
+
+Status: `postSiteEmail()` and `postFollowEmails()` send through Resend. A missing address skips the send. A failed send is logged and does not undo the visit, the price, or the other channels.

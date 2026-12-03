@@ -233,13 +233,13 @@ alert_webhooks (sealed personal Slack/Discord URLs, not FK to accounts)
 - Three **Labs**: OpenAI, Anthropic, Google; hand-written pricing parsers; scheduled **Visits** and Wayback on change
 - **Witness** reads: LiteLLM, OpenRouter; official model lists; trigger-driven early visits on disagreement
 - Human **Review** for **Price change**, **Untracked model**, **Retirement**; same-price auto-stamp without publish
-- Public model list and detail with history chart, pending banner, accounts, **Follow**, personal and site Slack/Discord alerts
+- Public model list and detail with history chart, pending banner, accounts, **Follow**, personal and site Slack/Discord alerts, and email on those same two paths
 
 **Explicitly out of MVP (defer):**
 
 - Regional pricing, extra dimensions beyond what parsers emit, cloud marketplace APIs
 - Public REST API, npm package, cost calculator
-- Changelog/commit **fetch_triggers**, cell check, grounding auto-publish, email (build-plan step 50)
+- Changelog/commit **fetch_triggers**, cell check, grounding auto-publish
 
 **First things after the MVP (highest value):**
 

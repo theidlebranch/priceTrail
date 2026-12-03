@@ -13,6 +13,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { postSlackAlert } from "@/server/alerts/post-slack-alert";
 import {
   deliveriesAfterPublish,
+  emailsAfterPublish,
   postFollowAlerts,
   type FollowAlertDelivery,
 } from "@/server/alerts/follow-alerts";
@@ -21,6 +22,7 @@ import { createDb } from "@/server/db/client";
 import { saveAlertWebhook, type AlertWebhookDb } from "@/server/db/repositories/alert-webhooks";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
 import { followTarget } from "@/server/db/repositories/follows";
+import { accounts } from "@/server/db/schema";
 import { parseDatabaseEnv } from "@/server/env";
 import type { FetchLike } from "@/server/sources/provider-source";
 
@@ -183,12 +185,20 @@ describe("postFollowAlerts", () => {
     const publish = readFileSync("src/app/review/publish-candidate-action.ts", "utf8");
     expect(visit).not.toContain("postFollowAlerts");
     expect(visit).not.toContain("deliveriesAfterPublish");
+    expect(visit).not.toContain("postFollowEmails");
+    expect(visit).not.toContain("emailsAfterPublish");
     expect(drain).not.toContain("postFollowAlerts");
     expect(drain).not.toContain("deliveriesAfterPublish");
+    expect(drain).not.toContain("postFollowEmails");
+    expect(drain).not.toContain("emailsAfterPublish");
     expect(confirm).toContain("deliveriesAfterPublish");
     expect(confirm).toContain("postFollowAlerts");
+    expect(confirm).toContain("emailsAfterPublish");
+    expect(confirm).toContain("postFollowEmails");
     expect(publish).toContain("deliveriesAfterPublish");
     expect(publish).toContain("postFollowAlerts");
+    expect(publish).toContain("emailsAfterPublish");
+    expect(publish).toContain("postFollowEmails");
   });
 });
 
@@ -355,6 +365,92 @@ describe.skipIf(databaseUrl.length === 0)("deliveriesAfterPublish", () => {
       expect(stored).not.toContain("other-token");
       expect(stored).not.toContain("hooks.slack.com");
       expect(stored).not.toContain("discord.com");
+    });
+  });
+
+  it("returns one email for a lab follow and a model follow, and skips a blank address", async () => {
+    await withRollback(async (tx) => {
+      const planted = await plant(tx);
+      const both = planted.account;
+      const modelOnly = `google:model-${randomUUID()}`;
+      const quiet = `google:quiet-${randomUUID()}`;
+
+      await followTarget(tx, {
+        accountId: both,
+        kind: "lab",
+        labId: planted.labId,
+        followedAt: WHEN,
+      });
+      await followTarget(tx, {
+        accountId: both,
+        kind: "model",
+        modelId: planted.modelId,
+        followedAt: WHEN,
+      });
+      await followTarget(tx, {
+        accountId: modelOnly,
+        kind: "model",
+        modelId: planted.modelId,
+        followedAt: WHEN,
+      });
+      await followTarget(tx, {
+        accountId: quiet,
+        kind: "lab",
+        labId: planted.labId,
+        followedAt: WHEN,
+      });
+
+      await tx.insert(accounts).values([
+        {
+          accountId: both,
+          displayName: "Both",
+          email: "both@example.com",
+          registeredAt: WHEN,
+          lastSignedInAt: WHEN,
+        },
+        {
+          accountId: modelOnly,
+          displayName: "Model",
+          email: "model@example.com",
+          registeredAt: WHEN,
+          lastSignedInAt: WHEN,
+        },
+        {
+          accountId: quiet,
+          displayName: "Quiet",
+          email: null,
+          registeredAt: WHEN,
+          lastSignedInAt: WHEN,
+        },
+      ]);
+
+      await expect(
+        emailsAfterPublish(tx, {
+          published: false,
+          labSlug: planted.labSlug,
+          modelSlug: planted.modelSlug,
+        }),
+      ).resolves.toEqual([]);
+
+      const deliveries = await emailsAfterPublish(tx, {
+        published: true,
+        labSlug: planted.labSlug,
+        modelSlug: planted.modelSlug,
+      });
+      expect(deliveries).toEqual(
+        [
+          {
+            accountId: both,
+            email: "both@example.com",
+            line: `${planted.labSlug}: ${planted.modelSlug} has a new published price.`,
+          },
+          {
+            accountId: modelOnly,
+            email: "model@example.com",
+            line: `${planted.labSlug}: ${planted.modelSlug} has a new published price.`,
+          },
+        ].sort((left, right) => left.accountId.localeCompare(right.accountId)),
+      );
     });
   });
 

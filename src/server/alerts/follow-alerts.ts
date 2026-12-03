@@ -8,7 +8,7 @@ import { readDiscordWebhook, readSlackWebhook } from "@/core/alerts/webhook-url"
 import { openWebhookUrl } from "@/server/alerts/webhook-seal";
 import { redactSecrets } from "@/server/db/seed";
 import type { AlertWebhookDb } from "@/server/db/repositories/alert-webhooks";
-import { alertWebhooks, follows, labs, models } from "@/server/db/schema";
+import { accounts, alertWebhooks, follows, labs, models } from "@/server/db/schema";
 import type { FetchLike } from "@/server/sources/provider-source";
 
 /**
@@ -16,10 +16,12 @@ import type { FetchLike } from "@/server/sources/provider-source";
  *
  * followersForAlerts only selects. It returns the people who follow
  * that model or its lab, and the sealed text they saved. A missing
- * channel is left empty. postFollowAlerts opens each seal, checks the
- * host again, and posts the published-price line. A failed open or a
- * failed post is logged and does not throw. The URL is not logged.
- * This file does not call publishPriceVersion().
+ * channel is left empty. emailsAfterPublish selects the same people
+ * and the email stored on accounts. A blank email is left out. A
+ * person with no webhook is still included. postFollowAlerts opens
+ * each seal, checks the host again, and posts the published-price
+ * line. A failed open or a failed post is logged and does not throw.
+ * The URL is not logged. This file does not call publishPriceVersion().
  */
 
 const POST_TIMEOUT_MS = 10_000;
@@ -31,10 +33,16 @@ export type FollowAlertDelivery = {
   line: string;
 };
 
-async function followersForAlerts(
+export type FollowEmailDelivery = {
+  accountId: string;
+  email: string;
+  line: string;
+};
+
+async function publishedFollowerIds(
   db: AlertWebhookDb,
   input: { labSlug: string; modelSlug: string },
-): Promise<FollowAlertDelivery[]> {
+): Promise<{ accountIds: string[]; line: string }> {
   const labRows = await db
     .select({ id: labs.id })
     .from(labs)
@@ -73,6 +81,14 @@ async function followersForAlerts(
     modelId: model.id,
     follows: followRows satisfies readonly StoredFollow[],
   }).sort();
+  return { accountIds, line: publishedPriceLine(input.labSlug, input.modelSlug) };
+}
+
+async function followersForAlerts(
+  db: AlertWebhookDb,
+  input: { labSlug: string; modelSlug: string },
+): Promise<FollowAlertDelivery[]> {
+  const { accountIds, line } = await publishedFollowerIds(db, input);
   if (accountIds.length === 0) {
     return [];
   }
@@ -86,7 +102,6 @@ async function followersForAlerts(
     .from(alertWebhooks)
     .where(inArray(alertWebhooks.accountId, accountIds));
   const byAccount = new Map(hooks.map((row) => [row.accountId, row]));
-  const line = publishedPriceLine(input.labSlug, input.modelSlug);
 
   return accountIds.flatMap((accountId) => {
     const row = byAccount.get(accountId);
@@ -117,6 +132,39 @@ export async function deliveriesAfterPublish(
     return [];
   }
   return followersForAlerts(db, input);
+}
+
+/**
+ * Empty when this decision did not publish a price. A follower with a
+ * blank email is left out. Following the model and the lab still
+ * returns one row.
+ */
+export async function emailsAfterPublish(
+  db: AlertWebhookDb,
+  input: { published: boolean; labSlug: string; modelSlug: string },
+): Promise<FollowEmailDelivery[]> {
+  if (!input.published) {
+    return [];
+  }
+  const { accountIds, line } = await publishedFollowerIds(db, input);
+  if (accountIds.length === 0) {
+    return [];
+  }
+  const rows = await db
+    .select({
+      accountId: accounts.accountId,
+      email: accounts.email,
+    })
+    .from(accounts)
+    .where(inArray(accounts.accountId, accountIds));
+  const byAccount = new Map(rows.map((row) => [row.accountId, row.email]));
+  return accountIds.flatMap((accountId) => {
+    const email = byAccount.get(accountId)?.trim() ?? "";
+    if (email === "") {
+      return [];
+    }
+    return [{ accountId, email, line }];
+  });
 }
 
 export async function postFollowAlerts(input: {

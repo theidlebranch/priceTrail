@@ -60,7 +60,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 `pnpm seed` is optional. It inserts a few hand-checked **Models** and **Price version** rows. A second run throws if those **Labs** are already in the database.
 
-For local development, `DATABASE_URL` is enough to browse the public site. Other variables in [.env.schema](.env.schema) can stay empty until you need them: review sign-in (`AUTH_SECRET`, OAuth clients, `REVIEWER_ALLOWLIST`), scheduled **Visits** on Vercel (`CRON_SECRET`, `IA_ACCESS_KEY`, `IA_SECRET_KEY`), site or follow alerts (`DISCORD_WEBHOOK_URL`, `SLACK_WEBHOOK_URL`, `ALERT_WEBHOOK_KEY`), and lab API keys for official model lists. Do not commit real secrets.
+For local development, `DATABASE_URL` is enough to browse the public site. Other variables in [.env.schema](.env.schema) can stay empty until you need them: review sign-in (`AUTH_SECRET`, OAuth clients, `REVIEWER_ALLOWLIST`), scheduled **Visits** on Vercel (`CRON_SECRET`, `IA_ACCESS_KEY`, `IA_SECRET_KEY`), site or follow alerts (`DISCORD_WEBHOOK_URL`, `SLACK_WEBHOOK_URL`, `ALERT_WEBHOOK_KEY`, `RESEND_API_KEY`, `SITE_ALERT_FROM`, `SITE_ALERT_INBOX`), and lab API keys for official model lists. Do not commit real secrets.
 
 Optional: set `TEST_DATABASE_URL` to an empty-schema Neon branch URL if you want the seed database tests to run. Do not reuse `DATABASE_URL` after `pnpm seed`.
 

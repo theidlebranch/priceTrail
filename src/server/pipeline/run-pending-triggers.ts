@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { eventsFromVisit } from "@/core/alerts/site-alert";
 import { postDiscordAlert } from "@/server/alerts/post-discord-alert";
+import { postSiteEmail } from "@/server/alerts/post-site-email";
 import { postSlackAlert } from "@/server/alerts/post-slack-alert";
 import { redactDatabaseUrl } from "@/server/db/seed";
 import type { EvidenceDb } from "@/server/db/repositories/evidence";
@@ -84,6 +85,16 @@ export async function runPendingTriggers(
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Slack post failed";
+    console.error(redactDatabaseUrl(message));
+  }
+  try {
+    await postSiteEmail({
+      events,
+      env: input.env,
+      fetchImpl: input.fetchImpl,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Email post failed";
     console.error(redactDatabaseUrl(message));
   }
 
