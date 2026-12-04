@@ -5,9 +5,8 @@ import { toLabRequestEntries } from "@/app/labs/lab-request-view";
 import { ContributionList } from "@/components/contribution-list";
 import { ContributionsPageSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { listLabRequestsForAccount } from "@/server/db/repositories/lab-requests";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Requests · PriceTrail",
@@ -29,18 +28,13 @@ export default function ContributionsPage() {
 }
 
 async function ContributionLoader() {
-  await connection();
   const accountId = await readSignedInAccountId();
   if (accountId == null) {
     return <ContributionList entries={[]} signedIn={false} />;
   }
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
-  try {
-    const rows = await listLabRequestsForAccount(db, accountId);
-    return <ContributionList entries={toLabRequestEntries(rows)} signedIn />;
-  } finally {
-    await close();
-  }
+  await connection();
+  const db = getAppDb();
+  const rows = await listLabRequestsForAccount(db, accountId);
+  return <ContributionList entries={toLabRequestEntries(rows)} signedIn />;
 }

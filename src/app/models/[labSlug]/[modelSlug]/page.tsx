@@ -7,10 +7,9 @@ import { assertPublicSlug } from "@/app/models/model-list-entries";
 import { ModelDetail } from "@/components/model-detail";
 import { ModelDetailSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { listFollows } from "@/server/db/repositories/follows";
 import { findModelDetail } from "@/server/db/repositories/model-detail";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Model · PriceTrail",
@@ -39,9 +38,9 @@ export const metadata: Metadata = {
  */
 export default function ModelDetailPage({
   params,
-}: {
+}: Readonly<{
   params: Promise<{ labSlug: string; modelSlug: string }>;
-}) {
+}>) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
       <Suspense fallback={<ModelDetailSkeleton />}>
@@ -53,42 +52,40 @@ export default function ModelDetailPage({
 
 async function ModelDetailLoader({
   params,
-}: {
+}: Readonly<{
   params: Promise<{ labSlug: string; modelSlug: string }>;
-}) {
+}>) {
   const { labSlug, modelSlug } = await params;
   await connection();
   assertPublicSlug(labSlug, "lab");
   assertPublicSlug(modelSlug, "model");
   const accountId = await readSignedInAccountId();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
 
-  try {
-    const row = await findModelDetail(db, labSlug, modelSlug);
-    if (row === null) {
-      throw new Error("tracked model disappeared before the page could read it");
-    }
-    const followed =
-      accountId !== null &&
-      (await listFollows(db, accountId)).some(
-        (item) => item.kind === "model" && item.labSlug === labSlug && item.modelSlug === modelSlug,
-      );
-    // asOf is this request. The chart function does not read the clock itself,
-    // so a test can pass a fixed day and the open line still has an end.
-    return (
-      <ModelDetail
-        view={toModelDetailView(row, new Date())}
-        follow={{
-          signedIn: accountId !== null,
-          followed,
-          labSlug,
-          modelSlug,
-          action: setFollowAction,
-        }}
-      />
-    );
-  } finally {
-    await close();
+  const row = await findModelDetail(db, labSlug, modelSlug);
+  if (row === null) {
+    throw new Error("tracked model disappeared before the page could read it");
   }
+  const followed =
+    accountId !== null &&
+    (await listFollows(db, accountId)).some(
+      (item) =>
+        item.kind === "model" &&
+        item.labSlug === labSlug &&
+        item.modelSlug === modelSlug,
+    );
+  // asOf is this request. The chart function does not read the clock itself,
+  // so a test can pass a fixed day and the open line still has an end.
+  return (
+    <ModelDetail
+      view={toModelDetailView(row, new Date())}
+      follow={{
+        signedIn: accountId !== null,
+        followed,
+        labSlug,
+        modelSlug,
+        action: setFollowAction,
+      }}
+    />
+  );
 }

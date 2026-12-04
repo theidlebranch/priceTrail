@@ -6,64 +6,58 @@ import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { toReviewListEntries } from "@/app/review/review-list";
 import { ReviewQueue } from "@/components/review-queue";
 import { ReviewQueueSkeleton } from "@/components/page-skeletons";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { listPendingOfficialCandidates } from "@/server/db/repositories/official-candidates";
 import { listFlaggedReviewItems } from "@/server/db/repositories/review-queue";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Review · PriceTrail",
 };
 
-/**
- * The heading is in the Suspense fallback, so it shows before the
- * database returns. The loaded queue repeats that heading and adds the
- * Price change count. The queue sits in Suspense so this Next.js version
- * can render it on the request, not at build time.
- * There is no "use cache": a new flagged item should show up on the
- * next visit.
- *
- * connection() runs before the database client opens. The postgres
- * driver calls Math.random() while it starts, and Next.js refuses to
- * prerender that.
- *
- * The proxy already locked this path. requireAllowedReviewer() repeats
- * that check so a skipped proxy cannot show the queue. A missing
- * database URL or a failed query throws. The empty sentence is only
- * for a query that returned no waiting items. The two reads stay
- * separate. Tabs only choose which list is on screen.
- *
- * This page does not call publishPriceVersion(). Confirm and reject
- * are on the item page. Add and publish is on the new-model page.
- */
 export default function ReviewPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
       <Suspense fallback={<ReviewQueueSkeleton />}>
-        <ReviewListLoader />
+        <ReviewPriceChangesLoader />
       </Suspense>
     </section>
   );
 }
 
-async function ReviewListLoader() {
-  await connection();
+async function ReviewPriceChangesLoader() {
   await requireAllowedReviewer();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  await connection();
+  const db = getAppDb();
+  const rows = await listFlaggedReviewItems(db);
+  const priceChanges = toReviewListEntries(rows);
+  return (
+    <Suspense
+      fallback={
+        <ReviewQueue
+          key="review-candidates-loading"
+          priceChanges={priceChanges}
+          candidates={undefined}
+        />
+      }
+    >
+      <ReviewCandidatesLoader priceChanges={priceChanges} />
+    </Suspense>
+  );
+}
 
-  try {
-    const [rows, candidates] = await Promise.all([
-      listFlaggedReviewItems(db),
-      listPendingOfficialCandidates(db),
-    ]);
-    return (
-      <ReviewQueue
-        priceChanges={toReviewListEntries(rows)}
-        candidates={toOfficialCandidateEntries(candidates)}
-      />
-    );
-  } finally {
-    await close();
-  }
+async function ReviewCandidatesLoader({
+  priceChanges,
+}: Readonly<{
+  priceChanges: ReturnType<typeof toReviewListEntries>;
+}>) {
+  await connection();
+  const db = getAppDb();
+  const candidates = await listPendingOfficialCandidates(db);
+  return (
+    <ReviewQueue
+      key="review-candidates-ready"
+      priceChanges={priceChanges}
+      candidates={toOfficialCandidateEntries(candidates)}
+    />
+  );
 }

@@ -5,12 +5,11 @@ import { FollowRefusal } from "@/core/follows/follow";
 import { AlertWebhookRefusal } from "@/core/alerts/webhook-url";
 import { AlertWebhookKeyError, readAlertWebhookKey, WebhookSealError } from "@/server/alerts/webhook-seal";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import {
   saveAlertWebhook,
   type AlertChannel,
 } from "@/server/db/repositories/alert-webhooks";
-import { parseDatabaseEnv } from "@/server/env";
 
 /**
  * Save or remove one webhook for the signed-in account.
@@ -54,8 +53,7 @@ export async function saveWebhookAction(
     throw error;
   }
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
   try {
     await saveAlertWebhook(
       db,
@@ -79,8 +77,6 @@ export async function saveWebhookAction(
       return { ok: false, message: error.message };
     }
     throw error;
-  } finally {
-    await close();
   }
 }
 

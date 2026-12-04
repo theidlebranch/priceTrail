@@ -9,13 +9,6 @@ import { ReviewList } from "@/components/review-list";
 import { ReviewPageHeader } from "@/components/review-page-header";
 import { cn } from "@/lib/utils";
 
-/**
- * One queue, three model tabs plus price changes. The two lists stay
- * separate: Price changes come from one read, and the other kinds come
- * from the other. The open tab is client state only and does not add a
- * route.
- */
-
 type TabId = "price_change" | "untracked_model" | "retirement";
 
 const tabs: readonly { id: TabId; label: string }[] = [
@@ -27,18 +20,26 @@ const tabs: readonly { id: TabId; label: string }[] = [
 export function ReviewQueue({
   priceChanges,
   candidates,
-}: {
+}: Readonly<{
   priceChanges: readonly ReviewListEntry[];
-  candidates: readonly OfficialCandidateListEntry[];
-}) {
-  const untracked = candidates.filter((entry) => entry.kind === "untracked_model");
-  const retirements = candidates.filter((entry) => entry.kind === "retirement");
+  candidates: readonly OfficialCandidateListEntry[] | undefined;
+}>) {
+  const candidateRows = candidates ?? [];
+  const candidatesLoading = candidates === undefined;
+  const untracked = candidateRows.filter(
+    (entry) => entry.kind === "untracked_model",
+  );
+  const retirements = candidateRows.filter(
+    (entry) => entry.kind === "retirement",
+  );
   const counts: Record<TabId, number> = {
     price_change: priceChanges.length,
-    untracked_model: untracked.length,
-    retirement: retirements.length,
+    untracked_model: candidatesLoading ? 0 : untracked.length,
+    retirement: candidatesLoading ? 0 : retirements.length,
   };
-  const waitingTotal = priceChanges.length + untracked.length + retirements.length;
+  const waitingTotal =
+    priceChanges.length +
+    (candidatesLoading ? 0 : untracked.length + retirements.length);
   const [tab, setTab] = useState<TabId>(() => firstOpenTab(counts));
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -55,7 +56,9 @@ export function ReviewQueue({
             event.preventDefault();
             const index = tabs.findIndex((item) => item.id === tab);
             const next =
-              event.key === "ArrowRight" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+              event.key === "ArrowRight"
+                ? (index + 1) % tabs.length
+                : (index - 1 + tabs.length) % tabs.length;
             tabRefs.current[next]?.focus();
           }}
         >
@@ -73,22 +76,40 @@ export function ReviewQueue({
             />
           ))}
         </div>
-        <div role="tabpanel" id={`review-${tab}`} aria-labelledby={`review-${tab}-tab`}>
-          {tab === "price_change" ? <ReviewList entries={priceChanges} /> : null}
+        <div
+          role="tabpanel"
+          id={`review-${tab}`}
+          aria-labelledby={`review-${tab}-tab`}
+        >
+          {tab === "price_change" ? (
+            <ReviewList entries={priceChanges} />
+          ) : null}
           {tab === "untracked_model" ? (
-            <KindList
-              entries={untracked}
-              empty="No untracked models are waiting."
-              note="An official pricing page can Add and publish. A Witness or model list uses Approve and adds the model with no price."
-            />
+            candidatesLoading ? (
+              <p className="p-4 text-sm text-muted-foreground">
+                Loading untracked models…
+              </p>
+            ) : (
+              <KindList
+                entries={untracked}
+                empty="No untracked models are waiting."
+                note="An official pricing page can Add and publish. A Witness or model list uses Approve and adds the model with no price."
+              />
+            )
           ) : null}
           {tab === "retirement" ? (
-            <KindList
-              entries={retirements}
-              empty="No Retirements are waiting."
-              note="Accept marks the Model Retired and does not publish a price. Each row shows why it opened."
-              showHint
-            />
+            candidatesLoading ? (
+              <p className="p-4 text-sm text-muted-foreground">
+                Loading retirements…
+              </p>
+            ) : (
+              <KindList
+                entries={retirements}
+                empty="No Retirements are waiting."
+                note="Accept marks the Model Retired and does not publish a price. Each row shows why it opened."
+                showHint
+              />
+            )
           ) : null}
         </div>
       </div>
@@ -107,14 +128,14 @@ function QueueTab({
   selected,
   controls,
   onSelect,
-}: {
+}: Readonly<{
   ref: Ref<HTMLButtonElement>;
   label: string;
   count: number;
   selected: boolean;
   controls: string;
   onSelect: () => void;
-}) {
+}>) {
   return (
     <button
       ref={ref}
@@ -127,7 +148,9 @@ function QueueTab({
       tabIndex={selected ? 0 : -1}
       className={cn(
         "flex shrink-0 items-baseline gap-2 border-r border-border px-3 py-2 text-sm last:border-r-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        selected ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+        selected
+          ? "bg-primary text-primary-foreground"
+          : "text-muted-foreground",
       )}
       onClick={onSelect}
       onFocus={onSelect}
@@ -143,38 +166,54 @@ function KindList({
   empty,
   note,
   showHint = false,
-}: {
+}: Readonly<{
   entries: readonly OfficialCandidateListEntry[];
   empty: string;
   note: string;
   showHint?: boolean;
-}) {
+}>) {
   if (entries.length === 0) {
     return <p className="p-4 text-sm text-muted-foreground">{empty}</p>;
   }
 
   return (
     <div>
-      <p className="border-b border-border p-4 text-sm leading-6 text-muted-foreground">{note}</p>
+      <p className="border-b border-border p-4 text-sm leading-6 text-muted-foreground">
+        {note}
+      </p>
       <ul>
         {entries.map((entry) => (
-          <li key={entry.href} className="border-b border-border last:border-b-0">
+          <li
+            key={entry.href}
+            className="border-b border-border last:border-b-0"
+          >
             <Link
               href={entry.href}
               className="flex items-start justify-between gap-4 px-4 py-4 hover:bg-secondary"
             >
               <span className="min-w-0">
                 <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-medium text-foreground">{entry.modelName}</span>
+                  <span className="font-medium text-foreground">
+                    {entry.modelName}
+                  </span>
                   <span className="text-muted-foreground">{entry.labName}</span>
                 </span>
                 {showHint && entry.hint !== null ? (
-                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">{entry.hint}</span>
+                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+                    {entry.hint}
+                  </span>
                 ) : null}
-                <span className="mt-1 block font-mono text-sm text-tertiary-foreground">{entry.firstSeenText}</span>
-                <span className="mt-1 block font-mono text-sm break-all text-muted-foreground">{entry.sourceUrl}</span>
+                <span className="mt-1 block font-mono text-sm text-tertiary-foreground">
+                  {entry.firstSeenText}
+                </span>
+                <span className="mt-1 block font-mono text-sm break-all text-muted-foreground">
+                  {entry.sourceUrl}
+                </span>
               </span>
-              <ChevronRight className="mt-0.5 size-4 shrink-0 text-tertiary-foreground" aria-hidden="true" />
+              <ChevronRight
+                className="mt-0.5 size-4 shrink-0 text-tertiary-foreground"
+                aria-hidden="true"
+              />
             </Link>
           </li>
         ))}

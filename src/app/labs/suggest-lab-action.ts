@@ -4,9 +4,8 @@ import { refresh } from "next/cache";
 import type { SuggestLabState } from "@/components/lab-list";
 import { LabRequestRefusal } from "@/core/labs/suggest-lab";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { suggestLab } from "@/server/db/repositories/lab-requests";
-import { parseDatabaseEnv } from "@/server/env";
 
 /**
  * Store one lab suggestion for the signed-in account.
@@ -26,8 +25,7 @@ export async function suggestLabAction(
     return { ok: false, message: "Sign in to suggest a lab.", name };
   }
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
   try {
     await suggestLab(db, {
       labName: name,
@@ -39,8 +37,6 @@ export async function suggestLabAction(
       return { ok: false, message: suggestionMessage(error.message), name };
     }
     throw error;
-  } finally {
-    await close();
   }
 
   refresh();

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInChoicesSkeleton } from "@/components/page-skeletons";
 import { SignInProviderButton } from "@/components/sign-in-provider-button";
@@ -8,7 +7,8 @@ import {
   configuredReviewProviders,
   reviewAuthSecretConfigured,
 } from "@/core/auth/review-access";
-import { readHeaderViewer } from "@/server/auth/header-session";
+import { accountDisplayLabel, signedInAccountId } from "@/core/auth/header-viewer";
+import { readAuthSession } from "@/server/auth/read-auth-session";
 import { signInAccount, signOutAccount } from "@/server/auth/sign-in-reviewer";
 
 export const metadata: Metadata = {
@@ -33,7 +33,6 @@ export default function SignInPage() {
 }
 
 async function SignInChoices() {
-  await connection();
   if (!reviewAuthSecretConfigured(process.env)) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -42,12 +41,13 @@ async function SignInChoices() {
     );
   }
 
-  const viewer = await readHeaderViewer();
-  if (viewer.role !== "guest") {
+  const session = await readAuthSession();
+  const accountId = signedInAccountId(session);
+  if (accountId !== null) {
     return (
       <div className="flex flex-col items-start gap-3">
         <p className="text-sm text-foreground">
-          You are signed in as {viewer.label}.
+          You are signed in as {accountDisplayLabel(session)}.
         </p>
         <form action={signOutAccount}>
           <button

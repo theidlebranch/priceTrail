@@ -11,8 +11,7 @@ vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/server/auth/signed-in-account", () => ({
   readSignedInAccountId: async () => "google:follow-test",
 }));
-vi.mock("@/server/env", () => ({ parseDatabaseEnv: () => ({ databaseUrl: "unused" }) }));
-vi.mock("@/server/db/client", () => ({ createDb: () => ({ db: {}, close: async () => {} }) }));
+vi.mock("@/server/db/app-db", () => ({ getAppDb: () => ({}) }));
 vi.mock("@/server/db/repositories/catalog", () => ({
   createCatalogRepository: () => ({ findLabBySlug: async () => ({ id: 1, name: "Anthropic" }) }),
 }));

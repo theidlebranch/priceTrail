@@ -1,5 +1,5 @@
 import { reviewSessionFromAuthResult, type ReviewSession } from "@/core/auth/review-access";
-import { auth } from "@/server/auth/auth";
+import { readAuthSession } from "@/server/auth/read-auth-session";
 
 /**
  * Read the review cookie.
@@ -9,6 +9,6 @@ import { auth } from "@/server/auth/auth";
  * visitor. The proxy checks the secret first and does not call this.
  */
 export async function readReviewSession(): Promise<ReviewSession | null> {
-  const session = await auth();
+  const session = await readAuthSession();
   return reviewSessionFromAuthResult(session);
 }

@@ -1,6 +1,6 @@
-import { connection } from "next/server";
 import { reviewAuthSecretConfigured } from "@/core/auth/review-access";
 import { signedInAccountId } from "@/core/auth/header-viewer";
+import { readAuthSession } from "@/server/auth/read-auth-session";
 
 /**
  * The account id on a public page, or null when the visitor is signed out.
@@ -14,8 +14,6 @@ export async function readSignedInAccountId(): Promise<string | null> {
     return null;
   }
 
-  await connection();
-  const { auth } = await import("@/server/auth/auth");
-  const session = await auth();
+  const session = await readAuthSession();
   return signedInAccountId(session);
 }

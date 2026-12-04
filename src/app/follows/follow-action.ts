@@ -4,10 +4,9 @@ import { refresh } from "next/cache";
 import { followResultCopy, refusalSentence, signInToFollow, type FollowCopyKind } from "@/app/follows/follow-copy";
 import { FollowRefusal, type FollowTarget } from "@/core/follows/follow";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
 import { followTarget, unfollowTarget, type FollowDb } from "@/server/db/repositories/follows";
-import { parseDatabaseEnv } from "@/server/env";
 
 /**
  * Follow or unfollow the model or lab named by the form.
@@ -35,8 +34,7 @@ export async function setFollowAction(
     return { ok: false, message: "That follow could not be saved." };
   }
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
   try {
     const resolved = await resolveFollow(db, kind, labSlug, modelSlug);
     if (intent === "follow") {
@@ -71,8 +69,6 @@ export async function setFollowAction(
       return { ok: false, message: refusalSentence(error.message, kind) };
     }
     throw error;
-  } finally {
-    await close();
   }
 }
 

@@ -4,8 +4,7 @@ import { refresh } from "next/cache";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import type { DecideCandidateState } from "@/components/signal-candidate-form";
 import { ReviewRefusal } from "@/core/review/confirm-price";
-import { createDb } from "@/server/db/client";
-import { parseDatabaseEnv } from "@/server/env";
+import { getAppDb } from "@/server/db/app-db";
 import { acceptModelRetirement } from "@/server/review/accept-model-retirement";
 import { approveNewName } from "@/server/review/approve-platform-model";
 import { rejectCandidateModel } from "@/server/review/reject-candidate";
@@ -36,8 +35,7 @@ export async function decideCandidateAction(
   }
   const candidateId = Number(rawId);
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
   try {
     const review = {
       candidateId,
@@ -57,8 +55,6 @@ export async function decideCandidateAction(
       return { ok: false, message: error.message, note: typedNote };
     }
     throw error;
-  } finally {
-    await close();
   }
 
   refresh();

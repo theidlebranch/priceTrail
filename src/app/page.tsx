@@ -8,9 +8,8 @@ import { HowItWorksSection } from "@/components/landing-page/how-it-works-sectio
 import { ProblemStrip } from "@/components/landing-page/problem-strip";
 import { ReceiptsSection } from "@/components/landing-page/receipts-section";
 import { ReviewSection } from "@/components/landing-page/review-section";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { findLandingPrice } from "@/server/db/repositories/landing-price";
-import { parseDatabaseEnv } from "@/server/env";
 
 export default function HomePage() {
   return (
@@ -46,10 +45,8 @@ function LandingFallback() {
 
 async function LandingLoader() {
   await connection();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
 
-  try {
     const read = await findLandingPrice(db);
     const asOf = new Date();
     const view = toLandingPriceView(read, asOf);
@@ -65,7 +62,4 @@ async function LandingLoader() {
         <FinalCtaSection />
       </>
     );
-  } finally {
-    await close();
-  }
 }

@@ -10,7 +10,7 @@ import {
 } from "@/app/review/source-health";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { SourceDetail } from "@/components/source-health/source-detail";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import {
   findSource,
   listRecentSourceChecks,
@@ -18,7 +18,6 @@ import {
   listSourceObservationRefs,
   readSourceHealthStats,
 } from "@/server/db/repositories/source-health";
-import { parseDatabaseEnv } from "@/server/env";
 import { sourceUsesWitnessReads } from "@/server/sources/official-model-list";
 
 export const metadata: Metadata = {
@@ -64,10 +63,8 @@ async function SourceHistoryLoader({
   const sourceId = parseSourceId(id);
   const cursor = parseHistoryCursor(before, beforeId);
   await requireAllowedReviewer();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
 
-  try {
     const source = await findSource(db, sourceId);
     if (source === null) {
       throw new Error("source disappeared before the page could read it");
@@ -97,7 +94,4 @@ async function SourceHistoryLoader({
         )}
       />
     );
-  } finally {
-    await close();
-  }
 }

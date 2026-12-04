@@ -6,9 +6,8 @@ import { toFollowingEntries } from "@/app/following/following-entries";
 import { FollowingList } from "@/components/following-list";
 import { FollowingPageSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { listFollows } from "@/server/db/repositories/follows";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Following · PriceTrail",
@@ -34,18 +33,13 @@ export default function FollowingPage() {
 }
 
 async function FollowingLoader() {
-  await connection();
   const accountId = await readSignedInAccountId();
   if (accountId == null) {
     return <FollowingList entries={[]} signedIn={false} action={setFollowAction} />;
   }
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
-  try {
-    const rows = await listFollows(db, accountId);
-    return <FollowingList entries={toFollowingEntries(rows)} signedIn action={setFollowAction} />;
-  } finally {
-    await close();
-  }
+  await connection();
+  const db = getAppDb();
+  const rows = await listFollows(db, accountId);
+  return <FollowingList entries={toFollowingEntries(rows)} signedIn action={setFollowAction} />;
 }

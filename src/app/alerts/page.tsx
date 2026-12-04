@@ -5,9 +5,8 @@ import { saveWebhookAction } from "@/app/alerts/save-webhook-action";
 import { AlertChannels } from "@/components/alert-channels";
 import { AlertsPageSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { findAlertWebhookStatus } from "@/server/db/repositories/alert-webhooks";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Alerts · PriceTrail",
@@ -32,25 +31,20 @@ export default function AlertsPage() {
 }
 
 async function AlertsLoader() {
-  await connection();
   const accountId = await readSignedInAccountId();
   if (accountId == null) {
     return <AlertChannels signedIn={false} slackSaved={false} discordSaved={false} action={saveWebhookAction} />;
   }
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
-  try {
-    const status = await findAlertWebhookStatus(db, accountId);
-    return (
-      <AlertChannels
-        signedIn
-        slackSaved={status.slackSaved}
-        discordSaved={status.discordSaved}
-        action={saveWebhookAction}
-      />
-    );
-  } finally {
-    await close();
-  }
+  await connection();
+  const db = getAppDb();
+  const status = await findAlertWebhookStatus(db, accountId);
+  return (
+    <AlertChannels
+      signedIn
+      slackSaved={status.slackSaved}
+      discordSaved={status.discordSaved}
+      action={saveWebhookAction}
+    />
+  );
 }

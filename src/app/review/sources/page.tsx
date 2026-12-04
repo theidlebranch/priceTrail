@@ -8,9 +8,8 @@ import {
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { ReviewListPageSkeleton } from "@/components/page-skeletons";
 import { SourcesBoard } from "@/components/source-health/sources-board";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { listSourceHealth } from "@/server/db/repositories/source-health";
-import { parseDatabaseEnv } from "@/server/env";
 import { officialSourceUrls } from "@/server/pipeline/scheduled-visit";
 
 export const metadata: Metadata = {
@@ -40,10 +39,8 @@ async function SourceHealthLoader({
   const status = Array.isArray(query.status) ? query.status[0] : query.status;
   await connection();
   await requireAllowedReviewer();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
 
-  try {
     const rows = (await listSourceHealth(db)).filter(
       (row) => row.type === "official",
     );
@@ -58,7 +55,4 @@ async function SourceHealthLoader({
         )}
       />
     );
-  } finally {
-    await close();
-  }
 }

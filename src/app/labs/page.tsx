@@ -7,10 +7,9 @@ import { suggestLabAction } from "@/app/labs/suggest-lab-action";
 import { LabList } from "@/components/lab-list";
 import { LabsPageSkeleton } from "@/components/page-skeletons";
 import { readSignedInAccountId } from "@/server/auth/signed-in-account";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { listFollows } from "@/server/db/repositories/follows";
 import { listLabs } from "@/server/db/repositories/lab-requests";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Labs · PriceTrail",
@@ -41,12 +40,10 @@ export default function LabsPage() {
 }
 
 async function LabListLoader() {
-  await connection();
   const accountId = await readSignedInAccountId();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  await connection();
+  const db = getAppDb();
 
-  try {
     const rows = await listLabs(db);
     const followedSlugs =
       accountId === null
@@ -63,7 +60,4 @@ async function LabListLoader() {
         followAction={setFollowAction}
       />
     );
-  } finally {
-    await close();
-  }
 }

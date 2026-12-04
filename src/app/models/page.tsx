@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { modelListQuery, toModelListEntries } from "@/app/models/model-list-entries";
+import {
+  modelListQuery,
+  toModelListEntries,
+} from "@/app/models/model-list-entries";
 import { ModelList } from "@/components/model-list";
 import { ModelsPageSkeleton } from "@/components/page-skeletons";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Tracked models · PriceTrail",
@@ -32,9 +34,9 @@ export const metadata: Metadata = {
  */
 export default function ModelsPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ q?: string | string[] }>;
-}) {
+}>) {
   return (
     <section className="mx-auto max-w-[1180px] px-[22px] py-12">
       <Suspense fallback={<ModelsPageSkeleton />}>
@@ -46,18 +48,19 @@ export default function ModelsPage({
 
 async function ModelListLoader({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ q?: string | string[] }>;
-}) {
+}>) {
   const query = modelListQuery((await searchParams).q);
   await connection();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
 
-  try {
-    const rows = await createCatalogRepository(db).listModels();
-    return <ModelList key={query} entries={toModelListEntries(rows)} initialQuery={query} />;
-  } finally {
-    await close();
-  }
+  const rows = await createCatalogRepository(db).listModels();
+  return (
+    <ModelList
+      key={query}
+      entries={toModelListEntries(rows)}
+      initialQuery={query}
+    />
+  );
 }

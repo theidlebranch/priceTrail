@@ -10,10 +10,9 @@ import { parseBoardFilter } from "@/app/review/source-health";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { ReviewListPageSkeleton } from "@/components/page-skeletons";
 import { SignalsSourcesBoard } from "@/components/signals-sources-board";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { listSignalJobs } from "@/server/db/repositories/litellm-signals";
 import { listSignalSourceHealth } from "@/server/db/repositories/source-health";
-import { parseDatabaseEnv } from "@/server/env";
 
 export const metadata: Metadata = {
   title: "Signals · PriceTrail",
@@ -49,25 +48,20 @@ async function SignalsLoader({
   const status = Array.isArray(query.status) ? query.status[0] : query.status;
   await connection();
   await requireAllowedReviewer();
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
-  try {
-    const now = new Date();
-    const tab = parseSignalTab(tabRaw);
-    const urls = signalTabUrls(tab);
-    const [rows, jobs] = await Promise.all([
-      listSignalSourceHealth(db, urls),
-      listSignalJobs(db, urls),
-    ]);
-    const view = toSignalsBoardView(
-      rows,
-      jobs,
-      tab,
-      parseBoardFilter(status),
-      now,
-    );
-    return <SignalsSourcesBoard view={view} />;
-  } finally {
-    await close();
-  }
+  const db = getAppDb();
+  const now = new Date();
+  const tab = parseSignalTab(tabRaw);
+  const urls = signalTabUrls(tab);
+  const [rows, jobs] = await Promise.all([
+    listSignalSourceHealth(db, urls),
+    listSignalJobs(db, urls),
+  ]);
+  const view = toSignalsBoardView(
+    rows,
+    jobs,
+    tab,
+    parseBoardFilter(status),
+    now,
+  );
+  return <SignalsSourcesBoard view={view} />;
 }

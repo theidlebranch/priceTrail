@@ -1,6 +1,5 @@
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { recordAccountSignIn } from "@/server/db/repositories/accounts";
-import { parseDatabaseEnv } from "@/server/env";
 
 /**
  * Store one completed Google or GitHub sign-in.
@@ -17,11 +16,6 @@ export async function recordSignIn(input: {
   email?: string | null;
   signedInAt: Date;
 }): Promise<void> {
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
-  try {
-    await recordAccountSignIn(db, input);
-  } finally {
-    await close();
-  }
+  const db = getAppDb();
+  await recordAccountSignIn(db, input);
 }

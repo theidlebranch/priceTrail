@@ -4,9 +4,8 @@ import { refresh } from "next/cache";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import type { DecideLabRequestState } from "@/components/lab-request-list";
 import { LabRequestRefusal } from "@/core/labs/suggest-lab";
-import { createDb } from "@/server/db/client";
+import { getAppDb } from "@/server/db/app-db";
 import { decideLabRequest } from "@/server/db/repositories/lab-requests";
-import { parseDatabaseEnv } from "@/server/env";
 
 /**
  * Accept or decline one pending lab suggestion.
@@ -32,8 +31,7 @@ export async function decideLabRequestAction(
     return { ok: false, message: "Request id must be a whole number.", note: typedNote };
   }
 
-  const { databaseUrl } = parseDatabaseEnv(process.env);
-  const { db, close } = createDb(databaseUrl);
+  const db = getAppDb();
   try {
     await decideLabRequest(db, {
       requestId: Number(rawId),
@@ -47,8 +45,6 @@ export async function decideLabRequestAction(
       return { ok: false, message: decisionMessage(error.message), note: typedNote };
     }
     throw error;
-  } finally {
-    await close();
   }
 
   refresh();
