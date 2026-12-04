@@ -3,7 +3,7 @@ import { readHeaderViewer } from "@/server/auth/header-session";
 
 /**
  * The cookie is request data, so this sits inside Suspense. The fallback
- * picks guest or signed-in waiting chrome from the session cookie mark.
+ * picks guest or signed-in waiting chrome from the paint cookie mark.
  * A slow read never flashes Review or Sign out.
  *
  * Sign out is loaded only after a real session. A missing AUTH_SECRET

@@ -4,6 +4,11 @@ import { parseOfficialCandidateId, parseReviewItemId } from "@/app/review/review
 import { parseSourceId } from "@/app/review/source-health";
 import { visitorHomePath } from "@/core/auth/header-viewer";
 import {
+  paintCookieSyncAction,
+  SIGNED_IN_PAINT_COOKIE_NAME,
+  SIGNED_IN_PAINT_COOKIE_VALUE,
+} from "@/core/auth/signed-in-paint-cookie";
+import {
   isProtectedReviewPath,
   parseReviewerAllowlist,
   reviewAuthSecretConfigured,
@@ -49,8 +54,17 @@ import { parseDatabaseEnv } from "@/server/env";
  * is not a whole number throws. /review itself is not an item lookup,
  * /review/sources is not a source lookup, and /review/signals is not
  * a signal lookup, and /review/candidates is not a candidate lookup.
+ *
+ * Every page response also syncs price-trail-signed-in with the httpOnly
+ * session cookie so the header Suspense fallback can show the rail before
+ * Auth.js finishes. That check uses cookie names only.
  */
 export async function proxy(request: NextRequest) {
+  const response = await routeRequest(request);
+  return applySignedInPaintCookie(request, response);
+}
+
+async function routeRequest(request: NextRequest): Promise<NextResponse> {
   if (request.nextUrl.pathname === "/") {
     return signedInHomeResponse(request);
   }
@@ -87,8 +101,35 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/models/:labSlug/:modelSlug", "/review", "/review/:path*"],
+  matcher: [
+    "/((?!api/|_next/static|_next/image|favicon.ico|icon.png|mark/).*)",
+  ],
 };
+
+function applySignedInPaintCookie(
+  request: NextRequest,
+  response: NextResponse,
+): NextResponse {
+  const action = paintCookieSyncAction(request.headers.get("cookie") ?? "");
+  const secure = request.nextUrl.protocol === "https:";
+  if (action === "set") {
+    response.cookies.set(SIGNED_IN_PAINT_COOKIE_NAME, SIGNED_IN_PAINT_COOKIE_VALUE, {
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
+      secure,
+    });
+  } else if (action === "clear") {
+    response.cookies.set(SIGNED_IN_PAINT_COOKIE_NAME, "", {
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
+      secure,
+      maxAge: 0,
+    });
+  }
+  return response;
+}
 
 /**
  * Send a member or a reviewer to Following before `/` renders.

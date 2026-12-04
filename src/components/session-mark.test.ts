@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { SIGNED_IN_PAINT_COOKIE_NAME } from "@/core/auth/signed-in-paint-cookie";
 import { SESSION_MARK_ATTR, sessionCookiePresent, sessionInitScript } from "@/components/session-mark";
 
 describe("sessionCookiePresent", () => {
-  it("is true for the Auth.js session cookie and the secure form", () => {
-    expect(sessionCookiePresent("authjs.session-token=abc")).toBe(true);
-    expect(sessionCookiePresent("__Secure-authjs.session-token=abc")).toBe(true);
-    expect(sessionCookiePresent("authjs.session-token.0=chunk")).toBe(true);
+  it("is true when the paint cookie is set", () => {
+    expect(sessionCookiePresent(`${SIGNED_IN_PAINT_COOKIE_NAME}=1`)).toBe(true);
   });
 
-  it("is false when that cookie name is missing", () => {
-    expect(sessionCookiePresent("theme=light")).toBe(false);
+  it("is false when the paint cookie is missing", () => {
+    expect(sessionCookiePresent("authjs.session-token=abc")).toBe(false);
     expect(sessionCookiePresent("")).toBe(false);
   });
 });
 
 describe("sessionInitScript", () => {
-  it("embeds the session mark attribute name", () => {
+  it("embeds the session mark attribute and the paint cookie name", () => {
     expect(sessionInitScript).toContain(SESSION_MARK_ATTR);
-    expect(sessionInitScript).toContain("authjs\\.session-token");
+    expect(sessionInitScript).toContain(SIGNED_IN_PAINT_COOKIE_NAME);
+    expect(sessionInitScript).not.toContain("authjs.session-token");
   });
 });
