@@ -17,22 +17,6 @@ export const metadata: Metadata = {
   title: "Sources · PriceTrail",
 };
 
-/**
- * The heading is in the Suspense fallback, so it shows before the
- * database returns. searchParams is a Promise in this Next.js version.
- * It is awaited inside Suspense, not in this component.
- *
- * connection() runs before the database client opens. The postgres
- * driver calls Math.random() while it starts, and Next.js refuses to
- * prerender that. There is no "use cache".
- *
- * The proxy already locked this path. requireAllowedReviewer() repeats
- * that check so a skipped proxy cannot show the list. A missing
- * database URL or a failed query throws. The empty sentence is only
- * for a query that returned no sources.
- *
- * This page does not call publishPriceVersion(). It only reads.
- */
 export default function SourceHealthPage({
   searchParams,
 }: Readonly<{
@@ -40,7 +24,7 @@ export default function SourceHealthPage({
 }>) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-      <Suspense fallback={<ReviewListPageSkeleton title="Sources" compact />}>
+      <Suspense fallback={<ReviewListPageSkeleton title="Sources" />}>
         <SourceHealthLoader searchParams={searchParams} />
       </Suspense>
     </section>

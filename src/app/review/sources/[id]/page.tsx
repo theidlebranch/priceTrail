@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ReviewHistorySkeleton } from "@/components/page-skeletons";
-import { parseHistoryCursor, parseSourceId, toSourceDetailView } from "@/app/review/source-health";
+import {
+  parseHistoryCursor,
+  parseSourceId,
+  toSourceDetailView,
+} from "@/app/review/source-health";
 import { requireAllowedReviewer } from "@/app/review/require-reviewer";
 import { SourceDetail } from "@/components/source-health/source-detail";
 import { createDb } from "@/server/db/client";
@@ -21,29 +25,19 @@ export const metadata: Metadata = {
   title: "Source history · PriceTrail",
 };
 
-/**
- * params and searchParams are Promises in this Next.js version. They are
- * awaited inside Suspense, not in this component. Reading them here counts
- * as runtime data during prerender, and Next.js blocks the page.
- *
- * An id that is not a whole number throws before the database opens.
- * A missing source is an HTTP 404 from src/proxy.ts, before this page
- * renders. If that row is gone by the time this loader reads it, the
- * read failed and this function throws.
- *
- * connection() runs before the database client opens. There is no
- * "use cache". This page only reads. It does not call publishPriceVersion().
- */
 export default function SourceHistoryPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ before?: string | string[]; beforeId?: string | string[] }>;
-}) {
+  searchParams: Promise<{
+    before?: string | string[];
+    beforeId?: string | string[];
+  }>;
+}>) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-      <Suspense fallback={<ReviewHistorySkeleton title="Source history" compact />}>
+      <Suspense fallback={<ReviewHistorySkeleton title="Source history" />}>
         <SourceHistoryLoader params={params} searchParams={searchParams} />
       </Suspense>
     </section>
@@ -53,14 +47,19 @@ export default function SourceHistoryPage({
 async function SourceHistoryLoader({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ before?: string | string[]; beforeId?: string | string[] }>;
-}) {
+  searchParams: Promise<{
+    before?: string | string[];
+    beforeId?: string | string[];
+  }>;
+}>) {
   const { id } = await params;
   const query = await searchParams;
   const before = Array.isArray(query.before) ? query.before[0] : query.before;
-  const beforeId = Array.isArray(query.beforeId) ? query.beforeId[0] : query.beforeId;
+  const beforeId = Array.isArray(query.beforeId)
+    ? query.beforeId[0]
+    : query.beforeId;
   await connection();
   const sourceId = parseSourceId(id);
   const cursor = parseHistoryCursor(before, beforeId);
@@ -87,7 +86,16 @@ async function SourceHistoryLoader({
       listSourceObservationRefs(db, sourceId),
     ]);
     return (
-      <SourceDetail view={toSourceDetailView(source, stats, recent, page, observations, now)} />
+      <SourceDetail
+        view={toSourceDetailView(
+          source,
+          stats,
+          recent,
+          page,
+          observations,
+          now,
+        )}
+      />
     );
   } finally {
     await close();

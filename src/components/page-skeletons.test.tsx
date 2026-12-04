@@ -1,6 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ModelsPageSkeleton, ReviewQueueSkeleton, WitnessHistorySkeleton } from "@/components/page-skeletons";
+import {
+  ModelsPageSkeleton,
+  ReviewQueueSkeleton,
+  WitnessHistorySkeleton,
+} from "@/components/page-skeletons";
 
 afterEach(() => {
   cleanup();
@@ -11,6 +15,7 @@ describe("page skeletons", () => {
     render(<ModelsPageSkeleton />);
 
     expect(screen.getByRole("heading", { name: "Tracked models" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "model" })).toBeTruthy();
     expect(screen.queryByText(/Loading/i)).toBeNull();
   });
 
@@ -21,10 +26,11 @@ describe("page skeletons", () => {
     expect(screen.queryByText(/Loading/i)).toBeNull();
   });
 
-  it("shows the witness heading and no Loading sentence", () => {
+  it("shows the witness nav and history heading and no Loading sentence", () => {
     render(<WitnessHistorySkeleton />);
 
-    expect(screen.getByRole("heading", { name: "Witness history" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Signals" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "History" })).toBeTruthy();
     expect(screen.queryByText(/Loading/i)).toBeNull();
   });
 });

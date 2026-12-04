@@ -9,7 +9,14 @@ export const metadata: Metadata = {
 
 export default function PriceReportsPage() {
   return (
-    <Suspense fallback={<PlaceholderPageSkeleton title="Price reports" />}>
+    <Suspense
+      fallback={
+        <PlaceholderPageSkeleton
+          title="Price reports"
+          sentence="Price reports are claims that a published price is wrong."
+        />
+      }
+    >
       <ReviewPlaceholder
         title="Price reports"
         sentence="Price reports are claims that a published price is wrong."
