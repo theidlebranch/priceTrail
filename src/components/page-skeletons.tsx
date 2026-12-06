@@ -4,6 +4,7 @@ import { LabsPageHeader } from "@/components/labs-page-header";
 import { ReviewPageHeader } from "@/components/review-page-header";
 import { AccountsPageHeader } from "@/components/account-list";
 import { RequestsPageHeader } from "@/components/lab-request-list";
+import { PriceReportsPageHeader } from "@/components/price-report-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -321,7 +322,7 @@ export function ModelDetailSkeleton() {
         <p className="text-sm text-muted-foreground">
           <span>Models</span>
           <span> / </span>
-          <Skeleton className="inline-block h-4 w-24 align-middle" aria-hidden="true" />
+          <Skeleton as="span" className="inline-block h-4 w-24 align-middle" aria-hidden="true" />
         </p>
         <ModelTitleSkeleton />
         <Skeleton className="mt-3 h-4 w-40" aria-hidden="true" />
@@ -384,7 +385,7 @@ export function ReviewQueueSkeleton() {
               )}
             >
               {label}
-              <Skeleton className="inline-block h-3 w-4" aria-hidden="true" />
+              <Skeleton as="span" className="inline-block h-3 w-4" aria-hidden="true" />
             </span>
           ))}
         </div>
@@ -579,26 +580,20 @@ export function RequestsPageSkeleton() {
   );
 }
 
+export function PriceReportsPageSkeleton() {
+  return (
+    <div aria-busy="true">
+      <PriceReportsPageHeader />
+      <SkeletonList className="mt-8 rounded-xl" rowClassName="px-4 py-4" lines={3} />
+    </div>
+  );
+}
+
 export function SignInChoicesSkeleton() {
   return (
     <div className="flex flex-col items-start gap-3" aria-busy="true">
       <Skeleton className="h-9 w-48" aria-hidden="true" />
       <Skeleton className="h-9 w-48" aria-hidden="true" />
-    </div>
-  );
-}
-
-export function PlaceholderPageSkeleton({
-  title,
-  sentence,
-}: Readonly<{ title: string; sentence?: string }>) {
-  return (
-    <div aria-busy="true">
-      <h1 className="text-page-title font-semibold tracking-tight">{title}</h1>
-      {sentence === undefined ? null : (
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{sentence}</p>
-      )}
-      <p className="mt-3 text-sm text-muted-foreground">This page is not built yet.</p>
     </div>
   );
 }
