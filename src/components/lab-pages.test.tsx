@@ -79,10 +79,11 @@ describe("LabRequestList", () => {
 
 describe("ContributionList", () => {
   it("asks a guest to sign in and hides rows", () => {
-    render(<ContributionList entries={[]} signedIn={false} />);
+    render(<ContributionList entries={[]} priceReports={[]} signedIn={false} />);
 
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
     expect(screen.queryByText("You have not made a lab Request.")).toBeNull();
+    expect(screen.queryByText("You have not filed a Price report.")).toBeNull();
   });
 
   it("shows one account's suggestion and says an accepted lab is not tracked", () => {
@@ -99,12 +100,29 @@ describe("ContributionList", () => {
             reviewNote: "Worth a parser later.",
           },
         ]}
+        priceReports={[
+          {
+            id: 8,
+            labName: "Anthropic",
+            modelName: "Claude Fable 5.1",
+            dateLine: "Changed on or before 2026-10-18.",
+            note: "Input looks high.",
+            requestedBy: "google:123",
+            requestedAtText: "Dec 4 · 15:04 UTC",
+            statusLabel: "Accepted. The published price was not changed.",
+            reviewNote: "We will check the page.",
+          },
+        ]}
       />,
     );
 
     expect(screen.getByText("Mistral")).toBeTruthy();
     expect(screen.getByText("Accepted. This lab is not tracked yet.")).toBeTruthy();
     expect(screen.getByText("Worth a parser later.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Price reports" })).toBeTruthy();
+    expect(screen.getByText("Anthropic / Claude Fable 5.1")).toBeTruthy();
+    expect(screen.getByText("Accepted. The published price was not changed.")).toBeTruthy();
+    expect(screen.getByText("We will check the page.")).toBeTruthy();
   });
 });
 
