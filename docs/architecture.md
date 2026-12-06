@@ -58,7 +58,7 @@ flowchart TD
   person -->|Reject| noWrite[No price write]
 ```
 
-Tables in the database today are `labs`, `models`, `model_aliases`, `offerings`, `price_versions`, `price_components`, `price_version_evidence`, `sources`, `fetch_log`, `observations`, `observation_items`, `witness_reads`, `witness_disagreements`, `review_items`, `model_signals`, `model_limits`, `fetch_triggers`, `requests`, `accounts`, `follows`, and `alert_webhooks`. The row picture of the tables that exist is [price-tables.md](price-tables.md).
+Tables in the database today are `labs`, `models`, `model_aliases`, `offerings`, `price_versions`, `price_components`, `price_version_evidence`, `sources`, `fetch_log`, `observations`, `observation_items`, `witness_reads`, `witness_disagreements`, `review_items`, `model_signals`, `model_limits`, `fetch_triggers`, `requests`, `price_reports`, `accounts`, `follows`, and `alert_webhooks`. The row picture of the tables that exist is [price-tables.md](price-tables.md).
 
 ```mermaid
 flowchart TD
@@ -151,7 +151,7 @@ A **Reviewer** signs in with Google or GitHub. Only accounts in `REVIEWER_ALLOWL
 
 `/review/sources` lists official pricing **sources** only. **Witness** sources live under `/review/signals`.
 
-`/labs` lists tracked **Labs**. A signed-in **Account** can file a **Request**. `/review/requests` accepts or declines without inventing a parser.
+`/labs` lists tracked **Labs**. A signed-in **Account** can file a **Request**. `/review/requests` accepts or declines without inventing a parser. The same account can file a **Price report** from a model page. `/review/reports` accepts or declines that claim and does not call `publishPriceVersion()`.
 
 Every human decision records `reviewed_by`, `reviewed_at`, and a note.
 
@@ -206,6 +206,7 @@ witness_reads, witness_disagreements, model_signals
 review_items (kind: untracked_model | retirement, hint for Retirements)
 model_limits (per model, from official model list reads)
 requests (lab suggestions)
+price_reports (claim that one price version is wrong; accept does not publish)
 accounts (google:… or github:… ids)
 follows (account_id text, not FK to accounts — see adr/0003)
 alert_webhooks (sealed personal Slack/Discord URLs, not FK to accounts)
@@ -246,7 +247,7 @@ alert_webhooks (sealed personal Slack/Discord URLs, not FK to accounts)
 1. **Change feed** (RSS + JSON)
 2. **Wayback backfill** and announcement sources for coarse history (labeled **Observed**)
 3. Cloud platform catalog APIs as structured sources
-4. **Request a new source** and **Report a wrong price** (partially: lab **Request** exists; wrong-price report does not)
+4. **Request a new source** and **Report a wrong price** (lab **Request** exists; a **Price report** is an inbox only — Accept does not retract or publish)
 5. **Email alerts** — [adr/0002-personal-notifications.md](adr/0002-personal-notifications.md), build-plan step 50
 
 Rule of thumb: if a decision only matters once you have 6+ providers or regional pricing, don't make it yet.

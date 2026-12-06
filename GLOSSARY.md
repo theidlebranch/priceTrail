@@ -84,6 +84,10 @@ _Avoid_: Alert message, notice, sentence
 Something an **Account** asks PriceTrail to consider, such as a lab suggestion.
 _Avoid_: Suggestion, proposal, contribution
 
+**Price report**:
+A claim from an **Account** that one published **Price version** is wrong. Accepting it records the reviewer and does not change the price. It is not a **Review item**.
+_Avoid_: Wrong price ticket, price bug, correction request
+
 ### Review
 
 **Review item**:
