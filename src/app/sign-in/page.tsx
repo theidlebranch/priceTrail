@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInChoicesSkeleton } from "@/components/page-skeletons";
 import { SignInProviderButton } from "@/components/sign-in-provider-button";
@@ -41,6 +42,10 @@ async function SignInChoices() {
     );
   }
 
+  // Auth.js opens the cookie with crypto.getRandomValues(). connection()
+  // waits for the real request so Next.js does not prerender that call.
+  // The choices sit inside Suspense, so the fallback stays in the shell.
+  await connection();
   const session = await readAuthSession();
   const accountId = signedInAccountId(session);
   if (accountId !== null) {

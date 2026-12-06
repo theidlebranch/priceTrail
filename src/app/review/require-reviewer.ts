@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import {
   parseReviewerAllowlist,
   reviewAuthSecretConfigured,
@@ -13,9 +14,16 @@ import { readReviewSession } from "@/server/auth/review-session";
  * The path passed here is /review for every review page. The lock only
  * cares that the path is a locked review path, and that the session is
  * on the allowlist. The returned id is the stamp stored in reviewed_by.
+ *
+ * connection() runs before the cookie open when the secret is set.
+ * Auth.js uses crypto.getRandomValues(), and Next.js refuses to
+ * prerender that. A missing secret does not load the login library.
  */
 export async function requireAllowedReviewer(): Promise<string> {
   const secretConfigured = reviewAuthSecretConfigured(process.env);
+  if (secretConfigured) {
+    await connection();
+  }
   const session = secretConfigured ? await readReviewSession() : null;
   const lock = reviewLock({
     pathname: "/review",

@@ -1,6 +1,6 @@
 # Simpler session reads
 
-Brief: one cached Auth.js read per React render, `connection()` only before Postgres, a shared app database client, and `/review` streams candidate tabs after price changes.
+Brief: one cached Auth.js read per React render, `connection()` before Auth.js and before Postgres, a shared app database client, and `/review` streams candidate tabs after price changes.
 
 Words stay in [GLOSSARY.md](../../../GLOSSARY.md). The review lock in [src/proxy.ts](../../../src/proxy.ts) stays as it is. This does not call `publishPriceVersion()`.
 
@@ -8,7 +8,9 @@ Words stay in [GLOSSARY.md](../../../GLOSSARY.md). The review lock in [src/proxy
 
 Add `readAuthSession()` in `src/server/auth/read-auth-session.ts`. It wraps `auth()` in React `cache()`. Callers check `AUTH_SECRET` first and return early without importing Auth.js when the secret is missing.
 
-`readHeaderViewer()`, `readSignedInAccountId()`, `readReviewSession()`, and `/sign-in` use that helper. Remove duplicate `connection()` calls before cookie reads.
+`readHeaderViewer()`, `readSignedInAccountId()`, `readReviewSession()`, and `/sign-in` use that helper. Do not call `connection()` inside `readAuthSession()`. The proxy uses that helper outside a page render, and `connection()` throws when there is no render store.
+
+A page render awaits `connection()` before Auth.js. Opening the session cookie calls `crypto.getRandomValues()`, and Next.js treats that as unstable during prerender unless `connection()` has already run. The call sits in `readHeaderViewer()`, `readSignedInAccountId()`, `requireAllowedReviewer()`, and the sign-in choices, after the `AUTH_SECRET` check and before the cookie open. Those components already sit inside Suspense, so the fallback stays in the shell. `connection()` before Postgres stays as well. A second call is harmless.
 
 `/sign-in` reads the session only to show provider buttons versus “You are signed in.” It does not parse the reviewer allowlist or schedule `touchAccountActivity()`. The header keeps allowlist and activity bump.
 
