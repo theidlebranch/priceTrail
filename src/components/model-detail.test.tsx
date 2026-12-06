@@ -1,7 +1,11 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
 import type { ModelDetailView } from "@/app/models/model-detail-view";
 import { ModelDetail } from "@/components/model-detail";
+import type { FilePriceReportState } from "@/components/report-price-dialog";
+
+vi.mock("sonner", () => ({ toast: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -541,4 +545,201 @@ describe("ModelDetail", () => {
     expect(screen.getAllByText("$10").length).toBeGreaterThan(0);
     expect(screen.queryByText("999")).toBeNull();
   });
+
+  it("asks a guest to sign in before reporting a wrong price", () => {
+    render(<ModelDetail view={view()} report={report({ signedIn: false })} />);
+
+    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
+    expect(screen.getByText(/to report a wrong price/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Report a wrong price" })).toBeNull();
+  });
+
+  it("keeps the report button on the price-link row until it is opened", () => {
+    render(<ModelDetail view={view()} report={report({ signedIn: true })} />);
+
+    const trigger = screen.getByRole("button", { name: "Report a wrong price" });
+    const row = trigger.parentElement;
+    if (!(row instanceof HTMLElement)) {
+      throw new Error("report button is not in the price-link row");
+    }
+    expect(trigger.className).toContain("ml-auto");
+    expect(row.textContent).toContain("Changed on or before 2026-10-18.");
+    expect(within(row).getByRole("link", { name: "Official pricing page" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Details" })).toBeNull();
+
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Report a wrong price" });
+    expect(within(dialog).getByText("Claude Fable 5.1 · version since 2026-10-18")).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Input" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Cache read" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Other / not sure" })).toBeTruthy();
+    expect(
+      within(dialog).getByRole("button", { name: "Submit report" }).hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("uses the day inside the version line when sinceDay is missing", () => {
+    const base = view();
+    if (base.price === null) {
+      throw new Error("fixture price missing");
+    }
+    render(
+      <ModelDetail
+        view={view({
+          sinceDay: null,
+          price: { ...base.price, dateLine: "Changed on or before 2026-11-11." },
+        })}
+        report={report({ signedIn: true })}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Report a wrong price" }));
+    expect(screen.getByText("Claude Fable 5.1 · version since 2026-11-11")).toBeTruthy();
+  });
+
+  it("lists a conditioned price once, separately from the plain price", () => {
+    const base = view();
+    if (base.price === null) {
+      throw new Error("fixture price missing");
+    }
+    render(
+      <ModelDetail
+        view={view({
+          price: {
+            ...base.price,
+            components: [
+              row("Input", "$10"),
+              row("Input", "$20", "≤ 272,000 tokens"),
+              row("Input", "$20", "≤ 272,000 tokens"),
+              row("Output", "$50"),
+            ],
+          },
+        })}
+        report={report({ signedIn: true })}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Report a wrong price" }));
+    expect(screen.getAllByRole("button", { name: "Input" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Input · ≤ 272,000 tokens" })).toBeTruthy();
+  });
+
+  it("closes on escape and on the overlay, and restores focus", () => {
+    render(<ModelDetail view={view()} report={report({ signedIn: true })} />);
+    const trigger = screen.getByRole("button", { name: "Report a wrong price" });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Report a wrong price" });
+    fireEvent.mouseDown(dialog);
+    expect(screen.getByRole("dialog", { name: "Report a wrong price" })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    const again = screen.getByRole("dialog", { name: "Report a wrong price" });
+    const overlay = again.parentElement;
+    if (!(overlay instanceof HTMLElement)) {
+      throw new Error("report dialog overlay missing");
+    }
+    fireEvent.mouseDown(overlay);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("sends the selected price and shows a toast", async () => {
+    const action = vi.fn<
+      (previous: FilePriceReportState, formData: FormData) => Promise<FilePriceReportState>
+    >(async () => ({ ok: true }));
+    render(<ModelDetail view={view()} report={{ ...report({ signedIn: true }), action }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Report a wrong price" }));
+    fireEvent.click(screen.getByRole("button", { name: "Output" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Source link" }), {
+      target: { value: "https://example.com/pricing" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Details" }), {
+      target: { value: "Page says three." },
+    });
+    expect(screen.getByText("16/500")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(toast).toHaveBeenCalledWith("Thanks — your report was sent to our review queue.");
+    const formData = action.mock.calls[0]?.[1];
+    if (!(formData instanceof FormData)) {
+      throw new Error("report form was not submitted");
+    }
+    expect(formData.getAll("components")).toEqual(["Output"]);
+    expect(formData.get("sourceUrl")).toBe("https://example.com/pricing");
+    expect(formData.get("details")).toBe("Page says three.");
+  });
+
+  it("keeps a bad link in the dialog and does not send it", () => {
+    const action = vi.fn(async (): Promise<FilePriceReportState> => ({ ok: true }));
+    render(<ModelDetail view={view()} report={{ ...report({ signedIn: true }), action }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Report a wrong price" }));
+    fireEvent.click(screen.getByRole("button", { name: "Input" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Source link" }), {
+      target: { value: "notaurl" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
+
+    expect(screen.getByRole("dialog", { name: "Report a wrong price" })).toBeTruthy();
+    expect(screen.getByText("That link must start with http:// or https://.")).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Source link" })).toHaveProperty("value", "notaurl");
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("keeps the dialog open when the server refuses the report", async () => {
+    const action = vi.fn(
+      async (): Promise<FilePriceReportState> => ({
+        ok: false,
+        message: "You have sent too many Price reports this hour. Try again later.",
+        field: null,
+      }),
+    );
+    render(<ModelDetail view={view()} report={{ ...report({ signedIn: true }), action }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Report a wrong price" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Details" }), {
+      target: { value: "Still wrong." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
+
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      "You have sent too many Price reports this hour. Try again later. Try again",
+    );
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Report a wrong price" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Details" })).toHaveProperty("value", "Still wrong.");
+  });
+
+  it("says a price report is already waiting", () => {
+    render(<ModelDetail view={view()} report={report({ signedIn: true, pending: true })} />);
+
+    expect(screen.getByText("A Price report is already waiting for this price.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Report a wrong price" })).toBeNull();
+  });
 });
+
+function report(overrides: {
+  signedIn: boolean;
+  pending?: boolean;
+  priceVersionId?: number | null;
+}) {
+  return {
+    signedIn: overrides.signedIn,
+    labSlug: "anthropic",
+    modelSlug: "claude-fable-5-1",
+    priceVersionId: overrides.priceVersionId === undefined ? 4 : overrides.priceVersionId,
+    pending: overrides.pending ?? false,
+    action: unusedReport,
+  };
+}
+
+function unusedReport(): Promise<FilePriceReportState> {
+  return Promise.resolve(null);
+}

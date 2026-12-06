@@ -7,8 +7,22 @@ import type {
   ModelDetailStartingPrice,
   ModelDetailView,
 } from "@/app/models/model-detail-view";
+import { priceReportChoices } from "@/core/reports/price-report";
 import { FollowStar } from "@/components/follow-star";
+import { ReportPriceDialog, type FilePriceReportState } from "@/components/report-price-dialog";
 import { DirectionMark, TieredPrices } from "@/components/tiered-prices";
+
+type ModelReportControl = {
+  signedIn: boolean;
+  labSlug: string;
+  modelSlug: string;
+  priceVersionId: number | null;
+  pending: boolean;
+  action: (
+    previous: FilePriceReportState,
+    formData: FormData,
+  ) => Promise<FilePriceReportState>;
+};
 
 type ModelFollowControl = {
   signedIn: boolean;
@@ -24,9 +38,11 @@ type ModelFollowControl = {
 export function ModelDetail({
   view,
   follow,
+  report,
 }: Readonly<{
   view: ModelDetailView;
   follow?: ModelFollowControl;
+  report?: ModelReportControl;
 }>) {
   return (
     <div className="space-y-10">
@@ -91,7 +107,7 @@ export function ModelDetail({
             No current price is published.
           </p>
         ) : (
-          <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
             <span className="font-mono text-xs text-foreground">
               {view.price.dateLine}
             </span>
@@ -104,7 +120,22 @@ export function ModelDetail({
               {view.price.sourceLabel}
             </a>
             <SnapshotProof proof={view.price.proof} />
-          </p>
+            {report === undefined ? null : (
+              <ReportPriceDialog
+                className="ml-auto"
+                signedIn={report.signedIn}
+                pending={report.pending}
+                labSlug={report.labSlug}
+                modelSlug={report.modelSlug}
+                priceVersionId={report.priceVersionId}
+                action={report.action}
+                modelName={view.modelName}
+                sinceDay={view.sinceDay}
+                dateLine={view.price.dateLine}
+                choices={priceReportChoices(view.price.components)}
+              />
+            )}
+          </div>
         )}
       </header>
 

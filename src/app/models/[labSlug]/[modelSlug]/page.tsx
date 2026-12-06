@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { setFollowAction } from "@/app/follows/follow-action";
+import { filePriceReportAction } from "@/app/models/file-price-report-action";
 import { toModelDetailView } from "@/app/models/model-detail-view";
 import { assertPublicSlug } from "@/app/models/model-list-entries";
 import { ModelDetail } from "@/components/model-detail";
@@ -10,6 +11,7 @@ import { readSignedInAccountId } from "@/server/auth/signed-in-account";
 import { getAppDb } from "@/server/db/app-db";
 import { listFollows } from "@/server/db/repositories/follows";
 import { findModelDetail } from "@/server/db/repositories/model-detail";
+import { findOpenPriceReportTarget } from "@/server/db/repositories/price-reports";
 
 export const metadata: Metadata = {
   title: "Model · PriceTrail",
@@ -74,6 +76,7 @@ async function ModelDetailLoader({
         item.labSlug === labSlug &&
         item.modelSlug === modelSlug,
     );
+  const reportTarget = await findOpenPriceReportTarget(db, labSlug, modelSlug);
   // asOf is this request. The chart function does not read the clock itself,
   // so a test can pass a fixed day and the open line still has an end.
   return (
@@ -85,6 +88,14 @@ async function ModelDetailLoader({
         labSlug,
         modelSlug,
         action: setFollowAction,
+      }}
+      report={{
+        signedIn: accountId !== null,
+        labSlug,
+        modelSlug,
+        priceVersionId: reportTarget?.priceVersionId ?? null,
+        pending: reportTarget?.pending ?? false,
+        action: filePriceReportAction,
       }}
     />
   );
