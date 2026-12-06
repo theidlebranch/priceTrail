@@ -570,6 +570,47 @@ export const requests = pgTable(
 );
 
 /**
+ * One claim that a published price version is wrong.
+ *
+ * price_version_id is the open row the account saw. Accepting or
+ * declining records the reviewer and does not retract that version
+ * and does not insert a new one. status pending has no reviewer
+ * stamp. One pending row per version. A later claim is allowed after
+ * a decision. This table does not publish a price.
+ */
+export const priceReportStatus = pgEnum("price_report_status", ["pending", "accepted", "declined"]);
+
+export const priceReports = pgTable(
+  "price_reports",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    priceVersionId: bigint("price_version_id", { mode: "number" })
+      .notNull()
+      .references(() => priceVersions.id, { onDelete: "restrict" }),
+    note: text("note").notNull(),
+    requestedBy: text("requested_by").notNull(),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
+    status: priceReportStatus("status").notNull().default("pending"),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+  },
+  (table) => [
+    uniqueIndex("price_reports_one_pending_version")
+      .on(table.priceVersionId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      "price_reports_note_present",
+      sql`length(btrim(${table.note})) > 0 AND length(btrim(${table.requestedBy})) > 0`,
+    ),
+    check(
+      "price_reports_decision_matches_status",
+      sql`(${table.status} = 'pending' AND ${table.reviewedBy} IS NULL AND ${table.reviewedAt} IS NULL AND ${table.reviewNote} IS NULL) OR (${table.status} <> 'pending' AND ${table.reviewedBy} IS NOT NULL AND ${table.reviewedAt} IS NOT NULL AND ${table.reviewNote} IS NOT NULL AND length(btrim(${table.reviewNote})) > 0)`,
+    ),
+  ],
+);
+
+/**
  * The latest input and output token limits for one model we already track.
  *
  * One row per model. source_id is the platform_api list that said the

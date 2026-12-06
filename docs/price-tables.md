@@ -17,6 +17,7 @@ erDiagram
   price_versions ||--o{ price_components : "price_version_id"
   price_versions ||--o| price_versions : "replaces_version_id"
   price_versions ||--o{ price_version_evidence : "price_version_id"
+  price_versions ||--o{ price_reports : "price_version_id"
   observation_items ||--o{ price_version_evidence : "observation_item_id"
   sources ||--o{ observations : "source_id"
   sources ||--o{ fetch_log : "source_id"
@@ -56,6 +57,17 @@ erDiagram
     timestamptz reviewed_at
     text review_note
   }
+  price_reports {
+    bigint id PK
+    bigint price_version_id
+    text note
+    text requested_by
+    timestamptz requested_at
+    text status
+    text reviewed_by
+    timestamptz reviewed_at
+    text review_note
+  }
   accounts {
     text account_id PK
     text display_name
@@ -73,7 +85,7 @@ erDiagram
 
 One lab has many models. One model has many aliases and many offerings. One offering has many price versions. One version has many components. The self-link is only a fix row pointing at a retracted row. A normal price change has no link.
 
-One source is one page. It has many `fetch_log` rows, one per check. It has an `observations` row only when the parsed page changed. One observation has many items, one per tracked offering on that page. A `fetch_log` row points at an observation only when the outcome is `changed`, and only one log row may point at a given observation. A price version points at the observation item that opened it through `price_version_evidence`. The Wayback permalink stays on the observation. A version with no evidence row has no snapshot link yet. A witness source also has `witness_reads`, `witness_disagreements`, `review_items`, and `model_signals`. A disagreement also adds a `fetch_triggers` row that points at the official page, not at the witness. An official model list is a `platform_api` source. It can store `model_limits`, one current token-limit row per model. Those rows do not publish a price. A `requests` row is a lab suggestion. It does not point at `labs`. Accepting it does not insert a lab. An `accounts` row is one Google or GitHub sign-in. It does not point at the other tables. `requested_by` stores the same `account_id` string, and it is not a foreign key. A `follows` row is one account following one model or one lab. `account_id` is that same string, and it is not a foreign key. `kind` `model` points at `models`. `kind` `lab` points at `labs`. The other id stays empty. A follow does not publish a price. An `alert_webhooks` row stores that same account's sealed Slack value and sealed Discord value. It does not point at `accounts` or `follows`. A filled cell starts with `v1.`. A blank cell means that channel is not saved. Both cells blank is not a row.
+One source is one page. It has many `fetch_log` rows, one per check. It has an `observations` row only when the parsed page changed. One observation has many items, one per tracked offering on that page. A `fetch_log` row points at an observation only when the outcome is `changed`, and only one log row may point at a given observation. A price version points at the observation item that opened it through `price_version_evidence`. The Wayback permalink stays on the observation. A version with no evidence row has no snapshot link yet. A witness source also has `witness_reads`, `witness_disagreements`, `review_items`, and `model_signals`. A disagreement also adds a `fetch_triggers` row that points at the official page, not at the witness. An official model list is a `platform_api` source. It can store `model_limits`, one current token-limit row per model. Those rows do not publish a price. A `requests` row is a lab suggestion. It does not point at `labs`. Accepting it does not insert a lab. A `price_reports` row is a claim that one published price version is wrong. It points at `price_versions`. Accepting it does not retract that version and does not insert a new one. An `accounts` row is one Google or GitHub sign-in. It does not point at the other tables. `requested_by` stores the same `account_id` string, and it is not a foreign key. A `follows` row is one account following one model or one lab. `account_id` is that same string, and it is not a foreign key. `kind` `model` points at `models`. `kind` `lab` points at `labs`. The other id stays empty. A follow does not publish a price. An `alert_webhooks` row stores that same account's sealed Slack value and sealed Discord value. It does not point at `accounts` or `follows`. A filled cell starts with `v1.`. A blank cell means that channel is not saved. Both cells blank is not a row.
 
 How a visit moves through every table, including tables that are not created yet, is in [docs/architecture.md](architecture.md#how-a-check-is-filed).
 
@@ -371,6 +383,19 @@ One row per model. `source_id` 5 is the Anthropic model list, not the pricing pa
 | 1 | 1 | witness_disagreement | 2026-11-13T16:30:00Z |  |
 
 `source_id` 1 is the Anthropic pricing page from the first story, not the LiteLLM row. `reason` `witness_disagreement` means a witness amount differed from the open price. `created_at` is the witness read that stored the flag. `processed_at` is blank until that official visit is filed. A second pending row for source 1 is rejected.
+
+## A price report is not a price change
+
+A signed-in account can say the open price on a model page is wrong. That is one `price_reports` row. Accepting it records the reviewer. It does not set `retracted_at` and it does not insert a `price_versions` row. The rows below are a reading aid. They are not inserted.
+
+### price_reports
+
+| id | price_version_id | note | requested_by | requested_at | status | reviewed_by | reviewed_at | review_note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2 | Input looks high. | google:123 | 2026-12-04T15:00:00Z | pending |  |  |  |
+| 2 | 3 | Cache read does not match the page. | github:42 | 2026-12-04T15:10:00Z | accepted | google:9 | 2026-12-04T16:00:00Z | We will check the page. |
+
+`price_version_id` is the open price the account saw. `note` is the claim. `requested_by` is `google:<account id>` or `github:<numeric id>`. `status` `pending` has no reviewer stamp. One pending row per version. `accepted` and `declined` store `reviewed_by`, `reviewed_at`, and `review_note`. Row 2 is accepted and the price version it points at is unchanged.
 
 ## A lab suggestion is not a lab
 

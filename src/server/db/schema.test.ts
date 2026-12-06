@@ -22,6 +22,8 @@ import {
   offerings,
   priceComponents,
   priceDimension,
+  priceReportStatus,
+  priceReports,
   priceUnit,
   priceVersions,
   requestKind,
@@ -739,6 +741,53 @@ describe("requests", () => {
     expect(decisionText).toContain("status");
     expect(decisionText).toContain("pending");
     expect(decisionText).toContain("reviewed_by");
+    expect(decisionText).toContain("review_note");
+  });
+});
+
+describe("price reports", () => {
+  it("points one claim at a price version and keeps one pending row", () => {
+    const config = getTableConfig(priceReports);
+    expect(config.name).toBe("price_reports");
+    expect(config.columns.map((entry) => entry.name)).toEqual([
+      "id",
+      "price_version_id",
+      "note",
+      "requested_by",
+      "requested_at",
+      "status",
+      "reviewed_by",
+      "reviewed_at",
+      "review_note",
+    ]);
+    expect(priceReportStatus.enumValues).toEqual(["pending", "accepted", "declined"]);
+    expect(column(config.columns, "status").default).toBe("pending");
+    expect(column(config.columns, "note").notNull).toBe(true);
+    expect(column(config.columns, "reviewed_by").notNull).toBe(false);
+    expect(foreignKeyTo(config, "price_version_id").onDelete).toBe("restrict");
+
+    expect(config.indexes).toHaveLength(1);
+    const pending = config.indexes[0];
+    expect(pending).toBeDefined();
+    expect(pending!.config.name).toBe("price_reports_one_pending_version");
+    expect(pending!.config.unique).toBe(true);
+    expect(pending!.config.columns.map((entry) => ("name" in entry ? entry.name : ""))).toEqual([
+      "price_version_id",
+    ]);
+    expect(pending!.config.where).toBeDefined();
+    const where = checkText(pending!.config.where!).replace(/\s+/g, " ");
+    expect(where).toContain("status");
+    expect(where).toContain("pending");
+
+    const noteCheck = config.checks.find((entry) => entry.name === "price_reports_note_present");
+    const decisionCheck = config.checks.find(
+      (entry) => entry.name === "price_reports_decision_matches_status",
+    );
+    expect(noteCheck).toBeDefined();
+    expect(decisionCheck).toBeDefined();
+    expect(checkText(noteCheck!.value).replace(/\s+/g, " ")).toContain("note");
+    const decisionText = checkText(decisionCheck!.value).replace(/\s+/g, " ");
+    expect(decisionText).toContain("pending");
     expect(decisionText).toContain("review_note");
   });
 });
