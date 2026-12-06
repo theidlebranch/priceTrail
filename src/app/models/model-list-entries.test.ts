@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertPublicSlug,
+  modelFollowKey,
   modelListQuery,
   toModelListEntries,
   type ModelListRow,
@@ -22,7 +23,9 @@ describe("toModelListEntries", () => {
     expect(toModelListEntries([row()])).toEqual([
       {
         labName: "Anthropic",
+        labSlug: "anthropic",
         modelName: "Claude Fable 5.1",
+        modelSlug: "claude-fable-5.1",
         href: "/models/anthropic/claude-fable-5.1",
         retired: false,
       },
@@ -37,7 +40,9 @@ describe("toModelListEntries", () => {
     expect(entries).toEqual([
       {
         labName: "Anthropic",
+        labSlug: "anthropic",
         modelName: "Claude Fable 5.1",
+        modelSlug: "claude-fable-5.1",
         href: "/models/anthropic/claude-fable-5.1",
         retired: true,
       },
@@ -53,12 +58,13 @@ describe("toModelListEntries", () => {
   });
 
   it("encodes a hash or question mark so it stays one path segment", () => {
-    expect(toModelListEntries([row({ slug: "model#draft" })])[0]?.href).toBe(
-      "/models/anthropic/model%23draft",
-    );
-    expect(toModelListEntries([row({ labSlug: "lab?draft" })])[0]?.href).toBe(
-      "/models/lab%3Fdraft/claude-fable-5.1",
-    );
+    const hashed = toModelListEntries([row({ slug: "model#draft" })])[0];
+    expect(hashed?.href).toBe("/models/anthropic/model%23draft");
+    expect(hashed?.modelSlug).toBe("model#draft");
+    expect(modelFollowKey("anthropic", "model#draft")).toBe("anthropic/model#draft");
+    const drafted = toModelListEntries([row({ labSlug: "lab?draft" })])[0];
+    expect(drafted?.href).toBe("/models/lab%3Fdraft/claude-fable-5.1");
+    expect(drafted?.labSlug).toBe("lab?draft");
   });
 
   it('throws when a slug is "." or ".."', () => {

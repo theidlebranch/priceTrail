@@ -34,10 +34,12 @@ function SkeletonTable({
   columns,
   className,
   caption,
+  srOnlyColumns = [],
 }: Readonly<{
   columns: readonly string[];
   className?: string;
   caption?: string;
+  srOnlyColumns?: readonly string[];
 }>) {
   return (
     <div className={className}>
@@ -47,7 +49,7 @@ function SkeletonTable({
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead key={column} scope="col">
-                {column}
+                <span className={srOnlyColumns.includes(column) ? "sr-only" : undefined}>{column}</span>
               </TableHead>
             ))}
           </TableRow>
@@ -235,7 +237,8 @@ export function ModelsPageSkeleton() {
         />
       </div>
       <SkeletonTable
-        columns={["model", "lab", "status"]}
+        columns={["model", "lab", "status", "follow"]}
+        srOnlyColumns={["follow"]}
         className="mt-6"
         caption="Tracked models with their Lab — each row links to that model's record"
       />

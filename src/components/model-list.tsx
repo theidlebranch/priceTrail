@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { ModelListEntry } from "@/app/models/model-list-entries";
+import type { FollowFormState } from "@/app/follows/follow-action";
+import { modelFollowKey, type ModelListEntry } from "@/app/models/model-list-entries";
+import { FollowStar } from "@/components/follow-star";
 import { ModelsPageHeader } from "@/components/models-page-header";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,9 +26,15 @@ import { cn } from "@/lib/utils";
 export function ModelList({
   entries,
   initialQuery = "",
+  signedIn,
+  followedKeys,
+  followAction,
 }: {
   entries: readonly ModelListEntry[];
   initialQuery?: string;
+  signedIn: boolean;
+  followedKeys: readonly string[];
+  followAction: (previous: FollowFormState, formData: FormData) => Promise<FollowFormState>;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [lab, setLab] = useState<string | null>(null);
@@ -68,6 +76,9 @@ export function ModelList({
                     <TableHead scope="col">model</TableHead>
                     <TableHead scope="col">lab</TableHead>
                     <TableHead scope="col">status</TableHead>
+                    <TableHead scope="col" className="w-12 text-right">
+                      <span className="sr-only">follow</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -96,6 +107,17 @@ export function ModelList({
                           <span className="text-tertiary-foreground">tracked</span>
                         )}
                       </TableCell>
+                      <TableCell className="w-12 text-right">
+                        <FollowStar
+                          name={entry.modelName}
+                          kind="model"
+                          followed={followedKeys.includes(modelFollowKey(entry.labSlug, entry.modelSlug))}
+                          signedIn={signedIn}
+                          labSlug={entry.labSlug}
+                          modelSlug={entry.modelSlug}
+                          action={followAction}
+                        />
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -103,6 +125,14 @@ export function ModelList({
             </div>
           )}
         </>
+      )}
+      {signedIn ? null : (
+        <p className="mt-8 text-sm leading-6 text-muted-foreground">
+          <Link href="/sign-in" className="text-primary">
+            Sign in
+          </Link>{" "}
+          to follow a model.
+        </p>
       )}
     </div>
   );

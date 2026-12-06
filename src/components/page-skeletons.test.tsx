@@ -16,6 +16,7 @@ describe("page skeletons", () => {
 
     expect(screen.getByRole("heading", { name: "Tracked models" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "model" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "follow" })).toBeTruthy();
     expect(screen.queryByText(/Loading/i)).toBeNull();
   });
 

@@ -21,15 +21,30 @@ export type ModelListRow = {
 
 export type ModelListEntry = {
   labName: string;
+  labSlug: string;
   modelName: string;
+  modelSlug: string;
   href: string;
   retired: boolean;
 };
 
+/**
+ * One key for a model Follow on this list.
+ *
+ * The form needs the raw slugs. The public link encodes them, so a
+ * "#" in a slug must not be the key the page compares to listFollows.
+ * A slash cannot appear in a public slug, so this join stays one pair.
+ */
+export function modelFollowKey(labSlug: string, modelSlug: string): string {
+  return `${labSlug}/${modelSlug}`;
+}
+
 export function toModelListEntries(rows: readonly ModelListRow[]): ModelListEntry[] {
   const entries = rows.map((row) => ({
     labName: row.labName,
+    labSlug: row.labSlug,
     modelName: row.name,
+    modelSlug: row.slug,
     href: modelHref(row.labSlug, row.slug),
     retired: row.retiredAt !== null,
   }));

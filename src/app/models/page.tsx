@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { setFollowAction } from "@/app/follows/follow-action";
 import {
+  modelFollowKey,
   modelListQuery,
   toModelListEntries,
 } from "@/app/models/model-list-entries";
 import { ModelList } from "@/components/model-list";
 import { ModelsPageSkeleton } from "@/components/page-skeletons";
+import { readSignedInAccountId } from "@/server/auth/signed-in-account";
 import { getAppDb } from "@/server/db/app-db";
 import { createCatalogRepository } from "@/server/db/repositories/catalog";
+import { listFollows } from "@/server/db/repositories/follows";
 
 export const metadata: Metadata = {
   title: "Tracked models · PriceTrail",
@@ -31,6 +35,10 @@ export const metadata: Metadata = {
  * A missing database URL, a failed query, or a bad slug throws.
  * That is not an empty catalog. The empty sentence is only for a
  * query that returned no rows.
+ *
+ * A filled star is a model Follow only. Following a lab does not
+ * follow each of its models, and it does not fill a star here.
+ * This page does not call publishPriceVersion().
  */
 export default function ModelsPage({
   searchParams,
@@ -52,15 +60,25 @@ async function ModelListLoader({
   searchParams: Promise<{ q?: string | string[] }>;
 }>) {
   const query = modelListQuery((await searchParams).q);
+  const accountId = await readSignedInAccountId();
   await connection();
   const db = getAppDb();
 
   const rows = await createCatalogRepository(db).listModels();
+  const followedKeys =
+    accountId === null
+      ? []
+      : (await listFollows(db, accountId))
+          .filter((row) => row.kind === "model")
+          .map((row) => modelFollowKey(row.labSlug, row.modelSlug));
   return (
     <ModelList
       key={query}
       entries={toModelListEntries(rows)}
       initialQuery={query}
+      signedIn={accountId !== null}
+      followedKeys={followedKeys}
+      followAction={setFollowAction}
     />
   );
 }
