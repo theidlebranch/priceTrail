@@ -8,7 +8,7 @@ import {
   parseSourceId,
   toSourceDetailView,
 } from "@/app/review/source-health";
-import { requireAllowedReviewer } from "@/app/review/require-reviewer";
+import { requireSignedInAccount } from "@/server/auth/signed-in-account";
 import { SourceDetail } from "@/components/source-health/source-detail";
 import { getAppDb } from "@/server/db/app-db";
 import {
@@ -62,7 +62,7 @@ async function SourceHistoryLoader({
   await connection();
   const sourceId = parseSourceId(id);
   const cursor = parseHistoryCursor(before, beforeId);
-  await requireAllowedReviewer();
+  await requireSignedInAccount();
   const db = getAppDb();
 
     const source = await findSource(db, sourceId);

@@ -111,6 +111,13 @@ describe("SiteHeader", () => {
     ).toBe("/labs");
     const alerts = screen.getByRole("link", { name: "Alerts" });
     expect(alerts.getAttribute("href")).toBe("/alerts");
+    expect(
+      screen.getByRole("link", { name: "Sources" }).getAttribute("href"),
+    ).toBe("/review/sources");
+    expect(
+      screen.getByRole("link", { name: "Signals" }).getAttribute("href"),
+    ).toBe("/review/signals");
+    expect(screen.queryByRole("navigation", { name: "Review" })).toBeNull();
     expect(screen.getByRole("button", { name: "Search pages" })).toBeTruthy();
     expect(screen.getByText("Member").className).toContain("bg-primary");
     expect(screen.queryByRole("link", { name: "Create account" })).toBeNull();
@@ -149,6 +156,12 @@ describe("SiteHeader", () => {
     const dialog = screen.getByRole("dialog", { name: "Search pages" });
     expect(within(dialog).queryByRole("link", { name: "Review queue" })).toBeNull();
     expect(within(dialog).queryByRole("link", { name: "Accounts" })).toBeNull();
+    expect(
+      within(dialog).getByRole("link", { name: "Sources" }).getAttribute("href"),
+    ).toBe("/review/sources");
+    expect(
+      within(dialog).getByRole("link", { name: "Signals" }).getAttribute("href"),
+    ).toBe("/review/signals");
     fireEvent.change(
       within(dialog).getByRole("textbox", { name: "Search pages" }),
       {
@@ -269,6 +282,8 @@ describe("SiteHeader", () => {
     const mobile = screen.getByRole("navigation", { name: "Mobile" });
     expect(mobile.textContent).toContain("Following");
     expect(mobile.textContent).toContain("Models");
+    expect(mobile.textContent).toContain("Sources");
+    expect(mobile.textContent).toContain("Signals");
     expect(mobile.textContent).not.toContain("Create account");
     expect(mobile.textContent).not.toContain("How it works");
     expect(mobile.textContent).not.toContain(
@@ -308,8 +323,8 @@ describe("SiteHeader", () => {
     expect(tabs.className).toContain("border-t");
     expect(tabs.className).not.toContain("border-l");
     expect(tabs.textContent).toContain("Review queue");
-    expect(tabs.textContent).toContain("Sources");
-    expect(tabs.textContent).toContain("Signals");
+    expect(tabs.textContent).not.toContain("Sources");
+    expect(tabs.textContent).not.toContain("Signals");
     expect(tabs.textContent).toContain("Requests");
     expect(tabs.textContent).toContain("Price reports");
     expect(tabs.textContent).toContain("Accounts");

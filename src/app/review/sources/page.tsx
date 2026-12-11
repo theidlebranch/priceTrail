@@ -5,7 +5,7 @@ import {
   parseBoardFilter,
   toSourceBoardView,
 } from "@/app/review/source-health";
-import { requireAllowedReviewer } from "@/app/review/require-reviewer";
+import { requireSignedInAccount } from "@/server/auth/signed-in-account";
 import { ReviewListPageSkeleton } from "@/components/page-skeletons";
 import { SourcesBoard } from "@/components/source-health/sources-board";
 import { getAppDb } from "@/server/db/app-db";
@@ -38,7 +38,7 @@ async function SourceHealthLoader({
   const query = await searchParams;
   const status = Array.isArray(query.status) ? query.status[0] : query.status;
   await connection();
-  await requireAllowedReviewer();
+  await requireSignedInAccount();
   const db = getAppDb();
 
     const rows = (await listSourceHealth(db)).filter(

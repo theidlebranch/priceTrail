@@ -165,6 +165,48 @@ describe("reviewDecision", () => {
     ).toBe("forbidden");
   });
 
+  it("lets a signed-in account read sources and signals without the list", () => {
+    const session = { provider: "google" as const, accountId: "999" };
+    for (const pathname of [
+      "/review/sources",
+      "/review/sources/",
+      "/review/sources/4",
+      "/review/signals",
+      "/review/signals/8",
+    ]) {
+      expect(
+        reviewDecision({ pathname, session, allowlist: new Set() }),
+      ).toBe("allowed");
+    }
+  });
+
+  it("still sends a guest on sources and signals to sign in", () => {
+    expect(
+      reviewDecision({
+        pathname: "/review/sources",
+        session: null,
+        allowlist,
+      }),
+    ).toBe("sign-in");
+    expect(
+      reviewDecision({
+        pathname: "/review/signals/8",
+        session: null,
+        allowlist,
+      }),
+    ).toBe("sign-in");
+  });
+
+  it("keeps a deeper sources path on the reviewer list", () => {
+    expect(
+      reviewDecision({
+        pathname: "/review/sources/4/notes",
+        session: { provider: "google", accountId: "999" },
+        allowlist,
+      }),
+    ).toBe("forbidden");
+  });
+
   it("forbids everyone when the list is empty", () => {
     expect(
       reviewDecision({

@@ -8,7 +8,7 @@ import {
   toSignalsView,
   witnessCopyForUrl,
 } from "@/app/review/signals-view";
-import { requireAllowedReviewer } from "@/app/review/require-reviewer";
+import { requireSignedInAccount } from "@/server/auth/signed-in-account";
 import { WitnessHistorySkeleton } from "@/components/page-skeletons";
 import { SignalDetail } from "@/components/signal-detail";
 import { getAppDb } from "@/server/db/app-db";
@@ -66,7 +66,7 @@ async function SignalHistoryLoader({
   await connection();
   const sourceId = parseSourceId(id);
   const cursor = parseHistoryCursor(before, beforeId);
-  await requireAllowedReviewer();
+  await requireSignedInAccount();
   const db = getAppDb();
 
   const listed = await findSignalSource(db, sourceId);

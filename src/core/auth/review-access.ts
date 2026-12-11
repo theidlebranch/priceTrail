@@ -3,8 +3,10 @@
  *
  * The id is the login provider plus that provider's stable account id.
  * An email or a display name is not an id: both can change, and two
- * people can share a name. An empty allowlist means nobody. A broken
- * entry throws, so a typo cannot quietly let a stranger in.
+ * people can share a name. An empty allowlist means nobody can review.
+ * Source health and signal history are the exception: a signed-in
+ * account may read those paths, and the allowlist is not checked.
+ * A broken entry throws, so a typo cannot quietly let a stranger in.
  *
  * This file does not read the environment, open a database, or call
  * Google or GitHub. The proxy passes the path, the session, and the list.
@@ -101,6 +103,13 @@ export function reviewDecision(input: {
   }
   if (input.session === null) {
     return "sign-in";
+  }
+
+  // A real account id is still required. The allowlist is not, because
+  // these pages only read source health and witness history.
+  if (isSignedInReviewRead(input.pathname)) {
+    reviewerId(input.session.provider, input.session.accountId);
+    return "allowed";
   }
 
   const id = reviewerId(input.session.provider, input.session.accountId);
@@ -227,6 +236,25 @@ function isAccountId(provider: ReviewProvider, accountId: string): boolean {
     return /^[0-9]+$/.test(accountId);
   }
   return /^[A-Za-z0-9_-]+$/.test(accountId);
+}
+
+/**
+ * Source health and signal history. The list and one history id.
+ * A longer path stays on the reviewer allowlist.
+ */
+function isSignedInReviewRead(pathname: string): boolean {
+  const path = stripTrailingSlash(pathname);
+  if (path === "/review/sources" || path === "/review/signals") {
+    return true;
+  }
+  const parts = path.split("/");
+  if (parts.length !== 4 || parts[1] !== "review") {
+    return false;
+  }
+  if (parts[2] !== "sources" && parts[2] !== "signals") {
+    return false;
+  }
+  return parts[3].length > 0;
 }
 
 function stripTrailingSlash(pathname: string): string {

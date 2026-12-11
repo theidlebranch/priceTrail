@@ -7,7 +7,7 @@ import {
   toSignalsBoardView,
 } from "@/app/review/signal-health";
 import { parseBoardFilter } from "@/app/review/source-health";
-import { requireAllowedReviewer } from "@/app/review/require-reviewer";
+import { requireSignedInAccount } from "@/server/auth/signed-in-account";
 import { ReviewListPageSkeleton } from "@/components/page-skeletons";
 import { SignalsSourcesBoard } from "@/components/signals-sources-board";
 import { getAppDb } from "@/server/db/app-db";
@@ -47,7 +47,7 @@ async function SignalsLoader({
   const tabRaw = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   const status = Array.isArray(query.status) ? query.status[0] : query.status;
   await connection();
-  await requireAllowedReviewer();
+  await requireSignedInAccount();
   const db = getAppDb();
   const now = new Date();
   const tab = parseSignalTab(tabRaw);

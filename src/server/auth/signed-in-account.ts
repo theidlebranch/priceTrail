@@ -24,3 +24,18 @@ export async function readSignedInAccountId(): Promise<string | null> {
   const session = await readAuthSession();
   return signedInAccountId(session);
 }
+
+/**
+ * The second lock for source health and signal history.
+ *
+ * The proxy already decided a signed-in account may open those paths.
+ * This runs again so a skipped proxy cannot render the rows. It does
+ * not read the reviewer allowlist. A missing account throws.
+ */
+export async function requireSignedInAccount(): Promise<string> {
+  const accountId = await readSignedInAccountId();
+  if (accountId == null) {
+    throw new Error("This page was reached without a signed-in account.");
+  }
+  return accountId;
+}

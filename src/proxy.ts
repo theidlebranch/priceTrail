@@ -40,7 +40,9 @@ import { parseDatabaseEnv } from "@/server/env";
  * 403 and does not load the login library, so a review secret cannot take
  * down /models. When the secret is set, a signed-out visitor is redirected
  * to /review/sign-in. Any other account, including an empty allowlist, is
- * a 403. The login library is imported only for a locked /review path.
+ * a 403, except source health and signal history: a signed-in account
+ * may read /review/sources and /review/signals, including one history id.
+ * The login library is imported only for a locked /review path.
  *
  * The pathname keeps percent-encoding. The page receives decoded
  * params, so this lookup decodes each segment once before it checks
@@ -48,10 +50,11 @@ import { parseDatabaseEnv } from "@/server/env";
  * error still throws. Neither becomes a 404. A tracked model with no
  * price continues to the page.
  *
- * A missing review item answers 404 the same way, and only after the
- * reviewer is allowed in. A missing source history page does too.
- * A stranger still gets 403, not a hint that the id exists. An id that
- * is not a whole number throws. /review itself is not an item lookup,
+ * A missing review item answers 404 only after the reviewer is allowed
+ * in. A missing source or signal history page answers 404 only after
+ * the visitor is signed in. A guest is sent to sign-in first, so they
+ * do not learn whether the id exists. An id that is not a whole number
+ * throws. /review itself is not an item lookup,
  * /review/sources is not a source lookup, and /review/signals is not
  * a signal lookup, and /review/candidates is not a candidate lookup.
  *

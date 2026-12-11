@@ -50,13 +50,13 @@ const memberLinks: RailLink[] = [
   { label: "Following", href: "/following", icon: Bookmark },
   { label: "Models", href: "/models", icon: Boxes },
   { label: "Labs", href: "/labs", icon: Building2 },
+  { label: "Sources", href: "/review/sources", icon: Database },
+  { label: "Signals", href: "/review/signals", icon: Radio },
   { label: "Alerts", href: "/alerts", icon: Bell },
 ];
 
 const reviewTabs: RailLink[] = [
   { label: "Review queue", href: "/review", icon: ListTodo },
-  { label: "Sources", href: "/review/sources", icon: Database },
-  { label: "Signals", href: "/review/signals", icon: Radio },
   { label: "Requests", href: "/review/requests", icon: Inbox },
   { label: "Price reports", href: "/review/reports", icon: Flag },
   { label: "Accounts", href: "/review/accounts", icon: Users },
