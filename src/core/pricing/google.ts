@@ -49,10 +49,14 @@ type ModelSection = {
 type MarkupNode = ReturnType<typeof pricingNodes>[number];
 
 export function parseGooglePricing(html: string): GoogleParseResult {
-  // The live source is the markdown page. That file is the docs markup
-  // itself, with no <html> tag and no lang attribute. An HTML page, including
-  // the older fixtures, still has to be English before we read it.
+  // The live source is the markdown page. It has no <html> tag and no lang
+  // attribute. From 15 Dec 2026 the prices are HTML tables. Older captures
+  // are still the {% tab %} markup. An HTML page, including the October
+  // fixture, still has to be English before we read it.
   if (!hasHtmlDocument(html)) {
+    if (isHtmlTableMarkdown(html)) {
+      return parseHtmlTableMarkdown(html);
+    }
     return parseMarkupPricing(html);
   }
 
@@ -71,6 +75,14 @@ export function parseGooglePricing(html: string): GoogleParseResult {
 
 function hasHtmlDocument(page: string): boolean {
   return /<html[\s>]/i.test(page);
+}
+
+/**
+ * The 15 Dec 2026 pricing file is markdown plus HTML tables.
+ * A page that still has {% table %} stays on the docs-markup reader.
+ */
+function isHtmlTableMarkdown(page: string): boolean {
+  return /<table[\s>]/i.test(page) && !/\{%\s*table\b/i.test(page);
 }
 
 function assertEnglish($: CheerioAPI): void {
@@ -163,6 +175,179 @@ function parseMarkupPricing(markup: string): GoogleParseResult {
   }
 
   return { rows, warnings };
+}
+
+const MODE_LINE = /^(standard|batch|flex|priority|contributor)$/i;
+
+/**
+ * Read the 15 Dec 2026 markdown. Each ## heading is one model. A line that
+ * is only a mode name applies to the next table. A paid table with no mode
+ * line is still Standard. Batch and the other out-of-scope modes stay
+ * warnings. A table whose header is not the paid tier is skipped.
+ */
+function parseHtmlTableMarkdown(markdown: string): GoogleParseResult {
+  const warnings: string[] = [];
+  const rows: NormalizedPrice[] = [];
+  let standardTables = 0;
+  const sections = markdown.split(/^(?=## )/m).filter((section) => section.startsWith("## "));
+
+  for (const section of sections) {
+    const read = readHtmlTableSection(section, warnings);
+    standardTables += read.standardTables;
+    rows.push(...read.rows);
+  }
+
+  if (standardTables === 0) {
+    throw new Error("0 Standard pricing tables: expected at least one");
+  }
+
+  return { rows, warnings };
+}
+
+function readHtmlTableSection(section: string, warnings: string[]): MarkupRead {
+  const headingLine = section.split(/\r?\n/, 1)[0] ?? "";
+  const model: MarkupSection = {
+    modelName: markupModelName(headingLine),
+    ids: [...headingLine.matchAll(/\{#([^}]+)\}/g)].map((match) => match[1]),
+  };
+  const body = section.slice(headingLine.length);
+  const read: MarkupRead = { rows: [], standardTables: 0 };
+  const tablePattern = /<table[\s\S]*?<\/table>/gi;
+  let mode: string | null = null;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tablePattern.exec(body)) !== null) {
+    mode = latestMode(body.slice(cursor, match.index), mode);
+    cursor = match.index + match[0].length;
+    const tableHtml = match[0];
+    const sectionState: ModelSection = {
+      modelName: model.modelName,
+      codes: model.ids,
+      mode,
+    };
+
+    if (mode !== null && mode !== "standard") {
+      warnings.push(skipWarning(sectionState));
+      continue;
+    }
+    if (!htmlTableHasPaidHeader(tableHtml)) {
+      warnings.push(skipWarning(sectionState));
+      continue;
+    }
+
+    const standard = readHtmlStandardTable(tableHtml, model, warnings);
+    read.standardTables += standard.standardTables;
+    read.rows.push(...standard.rows);
+  }
+
+  return read;
+}
+
+function latestMode(between: string, current: string | null): string | null {
+  let mode = current;
+  for (const line of between.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (MODE_LINE.test(trimmed)) {
+      mode = trimmed.toLowerCase();
+    }
+  }
+  return mode;
+}
+
+function htmlTableHasPaidHeader(tableHtml: string): boolean {
+  const $ = load(tableHtml);
+  return $("thead th")
+    .toArray()
+    .some((header) => {
+      const text = cleanText($(header).text());
+      return text.startsWith("Paid Tier") && text.includes("per 1M tokens in USD");
+    });
+}
+
+function readHtmlStandardTable(
+  tableHtml: string,
+  model: MarkupSection,
+  warnings: string[],
+): MarkupRead {
+  if (!model.modelName) {
+    throw new Error("empty model heading");
+  }
+  if (model.ids.length === 0) {
+    throw new Error(`0 model codes for Standard table: ${model.modelName}`);
+  }
+  if (model.ids.length > 1) {
+    warnings.push(`multiple model codes: expected exactly one (${model.ids.join(", ")})`);
+    return { rows: [], standardTables: 1 };
+  }
+
+  const modelSlug = model.ids[0];
+  const $ = load(tableHtml);
+  const headers = $("thead th")
+    .toArray()
+    .map((header) => cleanText($(header).text()));
+  const paidIndexes = headers
+    .map((header, index) => ({ header, index }))
+    .filter((column) => column.header.startsWith("Paid Tier"));
+  if (paidIndexes.length > 1) {
+    throw new Error(`duplicate paid column for ${modelSlug}`);
+  }
+  const paidColumn = paidIndexes[0];
+  if (!paidColumn || !paidColumn.header.includes("per 1M tokens in USD")) {
+    throw new Error('missing paid unit: expected header containing "per 1M tokens in USD"');
+  }
+
+  const bodyRows = $("tbody tr").toArray();
+  if (bodyRows.length === 0) {
+    throw new Error(`empty table: Standard pricing table for ${modelSlug} has no rows`);
+  }
+
+  const seenLabels = new Set<string>();
+  const rows: NormalizedPrice[] = [];
+
+  for (const bodyRow of bodyRows) {
+    const cells = $(bodyRow).find("th, td").toArray();
+    const label = cleanText($(cells[0]).text())
+      .replace(/\*+$/, "")
+      .trim();
+    if (!label) {
+      throw new Error(`empty price label for ${modelSlug}`);
+    }
+
+    const dimension = dimensionForLabel(label);
+    if (dimension === "ignore") {
+      continue;
+    }
+    if (dimension === "unmapped") {
+      warnings.push(`unmapped label: ${label} (${modelSlug})`);
+      continue;
+    }
+    if (seenLabels.has(label)) {
+      throw new Error(`duplicate price label: ${label} for ${modelSlug}`);
+    }
+    seenLabels.add(label);
+
+    const paidCell = cells[paidColumn.index];
+    const cellHtml = paidCell ? ($(paidCell).html() ?? "") : "";
+    if (paidCellSegments(cellHtml).length === 0) {
+      throw new Error(`missing paid cell for ${modelSlug} / ${label}`);
+    }
+
+    rows.push(
+      ...parsePaidCell(
+        cellHtml,
+        {
+          modelName: model.modelName,
+          modelSlug,
+          dimension,
+          label,
+        },
+        warnings,
+      ),
+    );
+  }
+
+  return { rows, standardTables: 1 };
 }
 
 type MarkupSection = {
@@ -364,7 +549,10 @@ function cleanMarkupSegment(raw: string): string {
 }
 
 function markupModelName(headingLine: string): string {
-  const withoutIds = headingLine.replace(/^##\s+/, "").replace(/\{%\s*id="[^"]+"\s*%\}/g, "");
+  const withoutIds = headingLine
+    .replace(/^##\s+/, "")
+    .replace(/\{%\s*id="[^"]+"\s*%\}/g, "")
+    .replace(/\{#[^}]+\}/g, "");
   return cleanText(withoutIds.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"));
 }
 
@@ -497,11 +685,12 @@ function parsePaidCell(
   warnings: string[],
 ): NormalizedPrice[] {
   const rows: NormalizedPrice[] = [];
-  // .text() glues <br> lines into one string, so two prices look like one.
-  const segments = cellHtml
-    .split(/<br\s*\/?>/i)
-    .map((segment) => cleanText(load(segment).text()))
-    .filter((segment) => segment.length > 0);
+  // A <br> starts the next price. The 15 Dec 2026 page has no <br>. On that
+  // page the next price is a line that starts with $, Not available, Free of
+  // charge, Not applicable, or Implicit caching. A wrapped sentence stays
+  // with the price above it. Reading the cell with .text() would glue a
+  // <br> into one string.
+  const segments = paidCellSegments(cellHtml);
 
   for (const segment of segments) {
     const row = classifySegment(segment, price, warnings);
@@ -511,6 +700,47 @@ function parsePaidCell(
   }
 
   return rows;
+}
+
+const PRICE_LINE_START =
+  /^(?:\$|not available\b|free of charge\b|not applicable\b|implicit caching\b)/i;
+
+function paidCellSegments(cellHtml: string): string[] {
+  if (/<br\s*\/?>/i.test(cellHtml)) {
+    return cellHtml
+      .split(/<br\s*\/?>/i)
+      .map((segment) => cleanText(load(segment).text()))
+      .filter((segment) => segment.length > 0);
+  }
+
+  const $ = load(`<div id="paid-cell">${cellHtml}</div>`);
+  return joinPriceLines($("#paid-cell").text());
+}
+
+function joinPriceLines(text: string): string[] {
+  const segments: string[] = [];
+  let current = "";
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    // A trailing \ is a markdown line break, not part of the price.
+    const line = rawLine.trim().replace(/\\+$/, "").trim();
+    if (line.length === 0) {
+      continue;
+    }
+    if (PRICE_LINE_START.test(line)) {
+      if (current.length > 0) {
+        segments.push(cleanText(current));
+      }
+      current = line;
+      continue;
+    }
+    current = current.length > 0 ? `${current} ${line}` : line;
+  }
+
+  if (current.length > 0) {
+    segments.push(cleanText(current));
+  }
+  return segments;
 }
 
 function classifySegment(

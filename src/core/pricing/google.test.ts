@@ -20,6 +20,11 @@ const decisionFixture = readFileSync(
   "utf8",
 );
 
+const htmlTableFixture = readFileSync(
+  path.join(process.cwd(), "tests/fixtures/google-pricing.2026-12-15.md"),
+  "utf8",
+);
+
 type PageRow = {
   label: string;
   free?: string;
@@ -552,6 +557,152 @@ describe("parseGooglePricing", () => {
 
     expect(rows).toEqual([]);
     expect(warnings.some((warning) => /multiple model codes/i.test(warning))).toBe(true);
+  });
+
+  it("parses the 2026-12-15 HTML tables and does not list Gemini 2.5 Pro", () => {
+    const { rows, warnings } = parseGooglePricing(htmlTableFixture);
+
+    expect(findRow(rows, "gemini-4-argon", "input")).toMatchObject({
+      provider: "google",
+      modelName: "Gemini 4 Argon",
+      usdPer1M: "4",
+      source: "official",
+    });
+    expect(findRow(rows, "gemini-4-argon", "output")?.usdPer1M).toBe("20");
+    expect(findRow(rows, "gemini-4-argon", "cache_read")?.usdPer1M).toBe("0.2");
+    expect(rows.filter((row) => row.modelSlug === "gemini-4-argon" && row.dimension === "input")).toHaveLength(
+      1,
+    );
+    expect(
+      warnings.some((warning) => /outOfMvp: skipped batch table for gemini-4-argon/.test(warning)),
+    ).toBe(true);
+
+    expect(
+      findRow(rows, "gemini-3.8-flash", "input", { validUntil: "2026-12-31" })?.usdPer1M,
+    ).toBe("0.75");
+    expect(findRow(rows, "gemini-3.8-flash", "input", { validFrom: "2027-01-01" })?.usdPer1M).toBe(
+      "1.5",
+    );
+    expect(
+      findRow(rows, "gemini-3.8-flash", "output", { validUntil: "2026-12-31" })?.usdPer1M,
+    ).toBe("3.75");
+    expect(findRow(rows, "gemini-3.8-flash", "output", { validFrom: "2027-01-01" })?.usdPer1M).toBe(
+      "7.5",
+    );
+    expect(
+      findRow(rows, "gemini-3.8-flash", "cache_read", { validUntil: "2026-12-31" })?.usdPer1M,
+    ).toBe("0.075");
+    expect(
+      findRow(rows, "gemini-3.8-flash", "cache_read", { validFrom: "2027-01-01" })?.usdPer1M,
+    ).toBe("0.15");
+    expect(
+      rows.some(
+        (row) => row.modelSlug === "gemini-3.8-flash" && (row.usdPer1M === "0.5" || row.usdPer1M === "1"),
+      ),
+    ).toBe(false);
+    expect(
+      warnings.some(
+        (warning) => /storage price/i.test(warning) && /gemini-3\.8-flash/.test(warning),
+      ),
+    ).toBe(true);
+
+    expect(
+      findRow(rows, "gemini-3.1-pro-preview", "input", {
+        condition: { promptTokensAtMost: 200000 },
+      })?.usdPer1M,
+    ).toBe("2");
+    expect(
+      findRow(rows, "gemini-3.1-pro-preview", "input", {
+        condition: { promptTokensOver: 200000 },
+      })?.usdPer1M,
+    ).toBe("4");
+    expect(
+      findRow(rows, "gemini-3.1-pro-preview", "output", {
+        condition: { promptTokensOver: 200000 },
+      })?.usdPer1M,
+    ).toBe("18");
+
+    expect(rows.some((row) => row.modelSlug === "gemini-2.5-pro")).toBe(false);
+    expect(rows.some((row) => row.note !== undefined)).toBe(false);
+  });
+
+  it("reads a bare HTML table, a th body cell, and two dated prices on separate lines", () => {
+    const markdown = `## Gemini Bare {#gemini-bare}
+
+The caution names \`gemini-4-carbon\` and should not become a second id.
+
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Free Tier</th>
+<th>Paid Tier, per 1M tokens in USD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Input price</th>
+<th>Not available</th>
+<th>$1.00 through December 15, 2026.
+$2.00 starting December 16, 2026.</th>
+</tr>
+<tr>
+<td>Output price</td>
+<td>Free of charge</td>
+<td>$3.00</td>
+</tr>
+</tbody>
+</table>
+
+Batch
+
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Free Tier</th>
+<th>Paid Tier, per 1M tokens in USD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Input price</th>
+<th>Not available</th>
+<th>$0.10</th>
+</tr>
+</tbody>
+</table>
+
+## Pricing for agents {#pricing-for-agents}
+
+<table>
+<thead>
+<tr><th>Feature</th><th>Model</th><th>Tools</th></tr>
+</thead>
+<tbody>
+<tr><th>Agent</th><th>rates</th><th>fees</th></tr>
+</tbody>
+</table>
+
+## Notes
+
+No price table here.
+`;
+
+    const { rows, warnings } = parseGooglePricing(markdown);
+
+    expect(findRow(rows, "gemini-bare", "input", { validUntil: "2026-12-15" })?.usdPer1M).toBe("1");
+    expect(findRow(rows, "gemini-bare", "input", { validFrom: "2026-12-16" })?.usdPer1M).toBe("2");
+    expect(findRow(rows, "gemini-bare", "output")?.usdPer1M).toBe("3");
+    expect(rows.some((row) => row.usdPer1M === "0.1")).toBe(false);
+    expect(rows.some((row) => row.modelSlug === "pricing-for-agents")).toBe(false);
+    expect(rows.some((row) => row.modelSlug === "gemini-4-carbon")).toBe(false);
+    expect(
+      warnings.some((warning) => /outOfMvp: skipped batch table for gemini-bare/.test(warning)),
+    ).toBe(true);
+    expect(
+      warnings.some((warning) => /skipped table without a Standard heading for Pricing for agents/.test(warning)),
+    ).toBe(true);
   });
 });
 
