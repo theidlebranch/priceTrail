@@ -21,9 +21,10 @@ import type { FetchLike, ProviderSource } from "@/server/sources/provider-source
  * then the lock ends before the visit. The visit commits on its own, so a
  * missing archive key can keep the snapshot. A returned result, including
  * a failed download, sets processed_at. A throw leaves the row pending.
- * After a filed visit, a Discord message and a Slack message name a new
- * model, a retirement or gone card, or a page that could not be read.
- * Those posts run before processed_at is set. A failed post does not skip
+ * After a filed visit, a Discord message, a Slack message, and a site
+ * email name a new model, a retirement or gone card, a price change
+ * waiting for review, or a page that could not be read. Those posts run
+ * before processed_at is set. A failed post does not skip
  * the stamp, and a failed stamp does not undo the post. One call visits
  * one page. This file does not call publishPriceVersion(). The open price
  * stays open.
@@ -66,7 +67,8 @@ export async function runPendingTriggers(
     sleep: input.sleep,
   });
 
-  const events = eventsFromVisit(claimed.source.lab, result.kind, result.cards);
+  const priceChanges = result.kind === "changed" ? result.priceChanges : [];
+  const events = eventsFromVisit(claimed.source.lab, result.kind, result.cards, priceChanges);
   try {
     await postDiscordAlert({
       events,

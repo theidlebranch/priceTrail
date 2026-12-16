@@ -17,12 +17,17 @@ export type SiteAlertEvent =
   | { kind: "new_model"; lab: string; model: string }
   | { kind: "retirement"; lab: string; model: string }
   | { kind: "parser_suspect"; lab: string }
+  | { kind: "price_change"; lab: string; model: string }
   | { kind: "price_published"; lab: string; model: string };
 
 export type VisitAlertCard = {
   kind: "untracked_model" | "retirement";
   modelName: string;
   modelSlug: string;
+};
+
+export type VisitPriceChange = {
+  modelName: string;
 };
 
 export type VisitAlertOutcome = "fetch_error" | "parser_suspect" | "unchanged" | "changed";
@@ -34,15 +39,17 @@ export function siteAlertLines(events: readonly SiteAlertEvent[]): string {
 /**
  * Events from one filed pricing visit.
  *
- * A page that could not be read is one event. A new model and a
- * retirement are events too. A failed download and an unchanged page stay
- * quiet unless a card opened. A card with no name and no slug is skipped
- * so the other lines can still be sent.
+ * A page that could not be read is one event. A new model, a retirement,
+ * and a price change waiting for review are events too. A failed download
+ * and an unchanged page stay quiet unless a card opened. A card with no
+ * name and no slug is skipped, and so is a price change with a blank
+ * name, so the other lines can still be sent.
  */
 export function eventsFromVisit(
   lab: string,
   outcome: VisitAlertOutcome,
   cards: readonly VisitAlertCard[],
+  priceChanges: readonly VisitPriceChange[] = [],
 ): SiteAlertEvent[] {
   const events: SiteAlertEvent[] = [];
   if (outcome === "parser_suspect") {
@@ -58,6 +65,13 @@ export function eventsFromVisit(
     } else {
       events.push({ kind: "retirement", lab, model });
     }
+  }
+  for (const change of priceChanges) {
+    const model = change.modelName.trim();
+    if (model === "") {
+      continue;
+    }
+    events.push({ kind: "price_change", lab, model });
   }
   return events;
 }
@@ -86,6 +100,8 @@ function siteAlertLine(event: SiteAlertEvent): string {
       return `${lab}: ${modelLabel(event.model)} may be retired and is waiting for review.`;
     case "parser_suspect":
       return `${lab}: the pricing page could not be read.`;
+    case "price_change":
+      return `${lab}: ${modelLabel(event.model)} has a price change waiting for review.`;
     case "price_published":
       return `${lab}: ${modelLabel(event.model)} has a new published price.`;
   }

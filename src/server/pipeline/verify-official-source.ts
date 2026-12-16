@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import type { VisitAlertCard } from "@/core/alerts/site-alert";
+import type { VisitAlertCard, VisitPriceChange } from "@/core/alerts/site-alert";
 import { archiveObservation, type ArchiveObservationResult } from "@/server/archive/archive-observation";
 import {
   recordSourceCheck,
@@ -13,8 +13,9 @@ import type { FetchLike, ProviderSource } from "@/server/sources/provider-source
 /**
  * Check one official pricing page and, when the parsed prices are new,
  * ask Wayback to save that page. It then opens a card for each model on
- * the latest stored snapshot that we do not track yet. Those cards are
- * returned so the caller can tell Discord. This file does not post.
+ * the latest stored snapshot that we do not track yet. Those cards, and
+ * the model names this visit flagged as a price change, are returned so
+ * the caller can alert. This file does not post.
  *
  * This chains the pieces that already exist. The caller picks the page
  * (Anthropic, OpenAI, or Google). It does not call publishPriceVersion().
@@ -40,6 +41,7 @@ export type VerifyOfficialResult =
       observationId: number;
       archive: ArchiveObservationResult;
       cards: VisitAlertCard[];
+      priceChanges: readonly VisitPriceChange[];
     };
 
 export async function verifyOfficialSource(
@@ -126,7 +128,7 @@ export async function verifyOfficialSource(
     now: input.now,
     sleep: input.sleep,
   });
-  return { kind: "changed", observationId, archive, cards };
+  return { kind: "changed", observationId, archive, cards, priceChanges: filed.priceChanges };
 }
 
 /**

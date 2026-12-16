@@ -13,6 +13,7 @@ describe("siteAlertLines", () => {
       { kind: "retirement", lab: "openai", model: "gpt-6-sol" },
       { kind: "retirement", lab: "google", model: "Gemini Example" },
       { kind: "parser_suspect", lab: "anthropic" },
+      { kind: "price_change", lab: "anthropic", model: "Claude Fable 5.1" },
       { kind: "price_published", lab: "OpenAI", model: "gpt-6-sol" },
     ]);
 
@@ -22,10 +23,12 @@ describe("siteAlertLines", () => {
         "OpenAI: gpt-6-sol may be retired and is waiting for review.",
         "Google: Gemini Example may be retired and is waiting for review.",
         "Anthropic: the pricing page could not be read.",
+        "Anthropic: Claude Fable 5.1 has a price change waiting for review.",
         "OpenAI: gpt-6-sol has a new published price.",
       ].join("\n"),
     );
     expect(lines).not.toMatch(/http/i);
+    expect(lines).not.toMatch(/\$/);
     expect(lines.toLowerCase()).not.toContain("webhook");
   });
 
@@ -38,6 +41,18 @@ describe("siteAlertLines", () => {
     expect(() =>
       siteAlertLines([{ kind: "new_model", lab: "anthropic", model: "  " }]),
     ).toThrow(/alert model is empty/);
+    expect(() =>
+      siteAlertLines([{ kind: "price_change", lab: "anthropic", model: "  " }]),
+    ).toThrow(/alert model is empty/);
+  });
+
+  it("names a waiting price change without an amount or a page address", () => {
+    const lines = siteAlertLines([
+      { kind: "price_change", lab: "anthropic", model: "Claude Fable 5.1" },
+    ]);
+    expect(lines).toBe("Anthropic: Claude Fable 5.1 has a price change waiting for review.");
+    expect(lines).not.toMatch(/\$/);
+    expect(lines).not.toMatch(/http/i);
   });
 });
 
@@ -68,6 +83,24 @@ describe("eventsFromVisit", () => {
         { kind: "untracked_model", modelName: "  ", modelSlug: " " },
       ]),
     ).toEqual([]);
+  });
+
+  it("adds one price change and skips a blank name", () => {
+    expect(
+      eventsFromVisit(
+        "anthropic",
+        "changed",
+        [],
+        [{ modelName: "Claude Fable 5.1" }, { modelName: "  " }],
+      ),
+    ).toEqual([
+      { kind: "price_change", lab: "anthropic", model: "Claude Fable 5.1" },
+    ]);
+  });
+
+  it("adds no line when this visit flagged no price change", () => {
+    expect(eventsFromVisit("openai", "changed", [], [])).toEqual([]);
+    expect(siteAlertLines(eventsFromVisit("openai", "changed", [], []))).toBe("");
   });
 });
 

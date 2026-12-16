@@ -59,12 +59,14 @@ const fixture = readFileSync(
 
 describe("verify result checks", () => {
   it("returns the id when the check stored an observation", () => {
-    expect(requireChangedObservationId({ outcome: "changed", observationId: 4 })).toBe(4);
+    expect(
+      requireChangedObservationId({ outcome: "changed", observationId: 4, priceChanges: [] }),
+    ).toBe(4);
   });
 
   it("throws when a changed check has no observation", () => {
     expect(() =>
-      requireChangedObservationId({ outcome: "changed", observationId: null }),
+      requireChangedObservationId({ outcome: "changed", observationId: null, priceChanges: [] }),
     ).toThrow(/observation/);
   });
 

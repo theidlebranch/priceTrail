@@ -88,6 +88,10 @@ describe("postSlackAlert", () => {
       events: [{ kind: "price_published" as const, lab: "openai", model: "x".repeat(40_001) }],
       summary: ["Published prices: 1"],
     },
+    {
+      events: [{ kind: "price_change" as const, lab: "anthropic", model: "x".repeat(40_001) }],
+      summary: ["Price changes: 1"],
+    },
   ])("posts one bounded summary when the alert is too long ($summary)", async ({ events, summary }) => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchImpl = vi.fn<FetchLike>(async () => new Response("ok", { status: 200 }));

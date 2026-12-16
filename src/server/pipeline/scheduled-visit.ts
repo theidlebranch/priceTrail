@@ -94,8 +94,9 @@ type ScheduleHeaders = {
  * line for the host log. That line repeats the response body, plus the
  * schedule name and execution id when Vercel sent them. It does not include
  * the secret or the database URL. After the visit is filed, a Discord
- * message and a Slack message name a new model, a retirement or gone
- * card, or a page that could not be read. A failed post is logged and
+ * message, a Slack message, and a site email name a new model, a
+ * retirement or gone card, a price change waiting for review, or a page
+ * that could not be read. A failed post is logged and
  * does not change the response. This does not call publishPriceVersion().
  */
 export async function respondToSchedule(input: {
@@ -121,7 +122,8 @@ export async function respondToSchedule(input: {
     const { databaseUrl } = parseDatabaseEnv(input.env);
     opened = input.openDb(databaseUrl);
     const result = await input.runVisit(opened.db, source);
-    const events = eventsFromVisit(input.lab, result.kind, result.cards);
+    const priceChanges = result.kind === "changed" ? result.priceChanges : [];
+    const events = eventsFromVisit(input.lab, result.kind, result.cards, priceChanges);
     const fetchImpl = input.fetchImpl ?? fetch;
     try {
       await postDiscordAlert({

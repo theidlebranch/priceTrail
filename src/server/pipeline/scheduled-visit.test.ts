@@ -133,6 +133,7 @@ describe("respondToSchedule", () => {
         observationId: 313,
         archive: { kind: "failed", reason: "fetch failed" },
         cards: [],
+        priceChanges: [],
       }),
     });
 
@@ -224,6 +225,7 @@ describe("respondToSchedule", () => {
         observationId: 313,
         archive: { kind: "failed" as const, reason: "fetch failed" },
         cards: [],
+        priceChanges: [],
       }),
     });
 
@@ -348,6 +350,94 @@ describe("respondToSchedule", () => {
     expect(await response.json()).toEqual({ kind: "unchanged" });
     expect(errorSpy.mock.calls.join(" ")).not.toContain("hook-token");
     expect(errorSpy.mock.calls.join(" ")).not.toContain(webhook);
+    errorSpy.mockRestore();
+  });
+
+  it("posts one discord line for a waiting price change", async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(null, { status: 204 }));
+    const webhook = "https://discord.com/api/webhooks/1/hook-token";
+
+    const response = await respondToSchedule({
+      lab: "anthropic",
+      authorization: `Bearer ${SECRET}`,
+      env: { CRON_SECRET: SECRET, DATABASE_URL, DISCORD_WEBHOOK_URL: webhook },
+      openDb: () => ({ db: {} as EvidenceDb, close: async () => {} }),
+      fetchImpl,
+      runVisit: async () => ({
+        kind: "changed" as const,
+        observationId: 313,
+        archive: { kind: "failed" as const, reason: "fetch failed" },
+        cards: [],
+        priceChanges: [{ modelName: "Claude Fable 5.1" }],
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      kind: "changed",
+      observationId: 313,
+      archive: "failed",
+      reason: "fetch failed",
+    });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.content).toBe("Anthropic: Claude Fable 5.1 has a price change waiting for review.");
+    expect(body.content).not.toMatch(/\$/);
+    expect(JSON.stringify(body)).not.toContain("hook-token");
+  });
+
+  it("does not call discord when a changed visit flagged no price", async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(null, { status: 204 }));
+    const webhook = "https://discord.com/api/webhooks/1/hook-token";
+
+    const response = await respondToSchedule({
+      lab: "anthropic",
+      authorization: `Bearer ${SECRET}`,
+      env: { CRON_SECRET: SECRET, DATABASE_URL, DISCORD_WEBHOOK_URL: webhook },
+      openDb: () => ({ db: {} as EvidenceDb, close: async () => {} }),
+      fetchImpl,
+      runVisit: async () => ({
+        kind: "changed" as const,
+        observationId: 313,
+        archive: { kind: "failed" as const, reason: "fetch failed" },
+        cards: [],
+        priceChanges: [],
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("returns the filed visit when the price-change discord post throws", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const webhook = "https://discord.com/api/webhooks/1/hook-token";
+
+    const response = await respondToSchedule({
+      lab: "anthropic",
+      authorization: `Bearer ${SECRET}`,
+      env: { CRON_SECRET: SECRET, DATABASE_URL, DISCORD_WEBHOOK_URL: webhook },
+      openDb: () => ({ db: {} as EvidenceDb, close: async () => {} }),
+      fetchImpl: async () => {
+        throw new Error(`connect failed for ${webhook}`);
+      },
+      runVisit: async () => ({
+        kind: "changed" as const,
+        observationId: 313,
+        archive: { kind: "failed" as const, reason: "fetch failed" },
+        cards: [],
+        priceChanges: [{ modelName: "Claude Fable 5.1" }],
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      kind: "changed",
+      observationId: 313,
+      archive: "failed",
+      reason: "fetch failed",
+    });
+    expect(errorSpy.mock.calls.join(" ")).not.toContain("hook-token");
     errorSpy.mockRestore();
   });
 

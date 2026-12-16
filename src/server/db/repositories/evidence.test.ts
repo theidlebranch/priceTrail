@@ -78,7 +78,11 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         }),
       );
 
-      expect(filed).toEqual({ outcome: "changed", observationId: expect.any(Number) });
+      expect(filed).toEqual({
+        outcome: "changed",
+        observationId: expect.any(Number),
+        priceChanges: [{ modelName: "Example Model" }],
+      });
 
       const stored = await tx
         .select()
@@ -157,7 +161,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         }),
       );
 
-      expect(filed).toEqual({ outcome: "unchanged", observationId: null });
+      expect(filed).toEqual({ outcome: "unchanged", observationId: null, priceChanges: [] });
       const stored = await tx
         .select()
         .from(observations)
@@ -202,6 +206,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
       );
 
       expect(filed.outcome).toBe("changed");
+      expect(filed.priceChanges).toEqual([{ modelName: "Example Model" }]);
       const stored = await tx
         .select({ id: observations.id })
         .from(observations)
@@ -242,6 +247,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
       );
 
       expect(filed.outcome).toBe("changed");
+      expect(filed.priceChanges).toEqual([]);
       const items = await tx
         .select({
           reviewStatus: observationItems.reviewStatus,
@@ -295,6 +301,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         .from(observationItems)
         .where(eq(observationItems.observationId, filed.observationId ?? 0));
       expect(items).toEqual([{ reviewStatus: "needs_review", reviewedBy: null }]);
+      expect(filed.priceChanges).toEqual([{ modelName: "Example Model" }]);
       expect(await priceCount(tx, planted.offeringId)).toBe(1);
     });
   });
@@ -332,6 +339,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
           reviewNote: SAME_PRICE_NOTE,
         },
       ]);
+      expect(filed.priceChanges).toEqual([]);
       expect(await priceCount(tx, planted.offeringId)).toBe(1);
     });
   });
@@ -512,7 +520,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         }),
       );
 
-      expect(filed).toEqual({ outcome: "parser_suspect", observationId: null });
+      expect(filed).toEqual({ outcome: "parser_suspect", observationId: null, priceChanges: [] });
       const logs = await logsFor(tx, planted.sourceId);
       expect(logs[0]?.note).toBe("parsed price rows are empty");
       expect(await observationCount(tx, planted.sourceId)).toBe(0);
@@ -531,7 +539,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         result: { kind: "parser_suspect", note: "  0 matching tables  " },
       });
 
-      expect(filed).toEqual({ outcome: "parser_suspect", observationId: null });
+      expect(filed).toEqual({ outcome: "parser_suspect", observationId: null, priceChanges: [] });
       const logs = await logsFor(tx, planted.sourceId);
       expect(logs[0]).toMatchObject({
         outcome: "parser_suspect",
@@ -554,7 +562,7 @@ describe.skipIf(databaseUrl.length === 0)("recordSourceCheck", () => {
         result: { kind: "fetch_error", note: "network down" },
       });
 
-      expect(filed).toEqual({ outcome: "fetch_error", observationId: null });
+      expect(filed).toEqual({ outcome: "fetch_error", observationId: null, priceChanges: [] });
       const logs = await logsFor(tx, planted.sourceId);
       expect(logs[0]).toMatchObject({
         outcome: "fetch_error",

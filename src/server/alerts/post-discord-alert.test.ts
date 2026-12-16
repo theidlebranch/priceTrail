@@ -86,6 +86,10 @@ describe("postDiscordAlert", () => {
       events: [{ kind: "price_published" as const, lab: "openai", model: "x".repeat(2_001) }],
       summary: ["Published prices: 1"],
     },
+    {
+      events: [{ kind: "price_change" as const, lab: "anthropic", model: "x".repeat(2_001) }],
+      summary: ["Price changes: 1"],
+    },
   ])("posts one bounded summary when the alert is too long ($summary)", async ({ events, summary }) => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchImpl = vi.fn<FetchLike>(async () => new Response(null, { status: 204 }));

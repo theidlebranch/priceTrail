@@ -20,6 +20,7 @@ const SUMMARY_LABELS: Record<SiteAlertEvent["kind"], string> = {
   new_model: "Untracked models",
   retirement: "Possible retirements",
   parser_suspect: "Unreadable pricing pages",
+  price_change: "Price changes",
   price_published: "Published prices",
 };
 

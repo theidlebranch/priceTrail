@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { ExtractTablesWithRelations } from "drizzle-orm";
 import type { PgTransaction } from "drizzle-orm/pg-core";
 import type { PostgresJsDatabase, PostgresJsQueryResultHKT } from "drizzle-orm/postgres-js";
+import type { VisitPriceChange } from "@/core/alerts/site-alert";
 import { normalizedPriceSchema, type NormalizedPrice } from "@/core/pricing/shape";
 import {
   SAME_PRICE_NOTE,
@@ -37,8 +38,9 @@ import {
  * tracked offering. The item is confirmed when the prices that apply on
  * the visit day match the open price. A later dated price does not ask
  * a person. The reviewer id is system:same-price, and no new price period
- * is opened. Any other item stays flagged for a person. The open price
- * stays open.
+ * is opened. Any other item stays flagged for a person. Those flagged
+ * model names are returned on the check so the caller can alert. A
+ * confirmed item is left off that list. The open price stays open.
  *
  * recordArchiveResult() writes only archive_url and archive_status. The
  * page text stays where recordSourceCheck() put it. A failed capture does
@@ -82,7 +84,10 @@ export type RecordSourceCheckInput = {
 export type RecordedSourceCheck = {
   outcome: "fetch_error" | "parser_suspect" | "unchanged" | "changed";
   observationId: number | null;
+  priceChanges: readonly VisitPriceChange[];
 };
+
+const NO_PRICE_CHANGES: readonly VisitPriceChange[] = [];
 
 type PreparedCheck =
   | { kind: "fetch_error"; note: string; httpStatus: number | null }
@@ -98,6 +103,7 @@ type PreparedCheck =
 type TrackedOffering = {
   offeringId: number;
   modelSlug: string;
+  modelName: string;
 };
 
 type LatestObservation = {
@@ -411,7 +417,7 @@ async function loadTrackedOfferings(db: EvidenceDb, labSlug: string): Promise<Tr
   }
 
   const modelRows = await db
-    .select({ id: models.id, slug: models.slug })
+    .select({ id: models.id, slug: models.slug, name: models.name })
     .from(models)
     .where(eq(models.labId, lab.id))
     .orderBy(asc(models.slug));
@@ -456,7 +462,11 @@ async function loadTrackedOfferings(db: EvidenceDb, labSlug: string): Promise<Tr
     if (offering === undefined || offering.platform !== OFFICIAL_PLATFORM) {
       throw new Error(`model ${model.slug} has no global official-api offering`);
     }
-    tracked.push({ offeringId: offering.id, modelSlug: model.slug });
+    tracked.push({
+      offeringId: offering.id,
+      modelSlug: model.slug,
+      modelName: model.name,
+    });
   }
   return tracked;
 }
@@ -507,7 +517,7 @@ async function fileVisit(
       observationId: null,
       note: input.checked.note,
     });
-    return { outcome: "fetch_error", observationId: null };
+    return { outcome: "fetch_error", observationId: null, priceChanges: NO_PRICE_CHANGES };
   }
 
   if (input.checked.kind === "parser_suspect") {
@@ -519,7 +529,7 @@ async function fileVisit(
       observationId: null,
       note: input.checked.note,
     });
-    return { outcome: "parser_suspect", observationId: null };
+    return { outcome: "parser_suspect", observationId: null, priceChanges: NO_PRICE_CHANGES };
   }
 
   const check = checkParsedPrices({
@@ -534,7 +544,7 @@ async function fileVisit(
       observationId: null,
       note: check.reasons.join("\n"),
     });
-    return { outcome: "parser_suspect", observationId: null };
+    return { outcome: "parser_suspect", observationId: null, priceChanges: NO_PRICE_CHANGES };
   }
 
   const contentHash = fingerprintParsedPrices({
@@ -550,10 +560,10 @@ async function fileVisit(
       observationId: null,
       note: null,
     });
-    return { outcome: "unchanged", observationId: null };
+    return { outcome: "unchanged", observationId: null, priceChanges: NO_PRICE_CHANGES };
   }
 
-  const observationId = await insertSnapshot(db, {
+  const snapshot = await insertSnapshot(db, {
     sourceId: input.sourceId,
     fetchedAt: input.fetchedAt,
     contentHash,
@@ -567,10 +577,14 @@ async function fileVisit(
     fetchedAt: input.fetchedAt,
     httpStatus: input.checked.httpStatus,
     outcome: "changed",
-    observationId,
+    observationId: snapshot.observationId,
     note: null,
   });
-  return { outcome: "changed", observationId };
+  return {
+    outcome: "changed",
+    observationId: snapshot.observationId,
+    priceChanges: snapshot.priceChanges,
+  };
 }
 
 /**
@@ -661,11 +675,12 @@ async function insertSnapshot(
     warnings: readonly string[];
     tracked: readonly TrackedOffering[];
   },
-): Promise<number> {
+): Promise<{ observationId: number; priceChanges: VisitPriceChange[] }> {
   const openPrices = await loadOpenPrices(
     db,
     input.tracked.map((item) => item.offeringId),
   );
+  const priceChanges: VisitPriceChange[] = [];
   const observation = requireInsertedRow(
     await db
       .insert(observations)
@@ -710,9 +725,12 @@ async function insertSnapshot(
         .returning({ id: observationItems.id }),
       "insert observation item",
     );
+    if (!unchanged) {
+      priceChanges.push({ modelName: item.modelName });
+    }
   }
 
-  return observation.id;
+  return { observationId: observation.id, priceChanges };
 }
 
 async function insertFetchLog(
