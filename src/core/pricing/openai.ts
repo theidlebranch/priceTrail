@@ -272,29 +272,24 @@ function conditionForContext(
   return model.longCondition ?? pageBounds?.long ?? { longContext: true };
 }
 
+const LEGACY_CUTOFF =
+  /Short context:\s*≤(\d+)K input tokens\.\s*Long context:\s*>(\d+)K input tokens\./g;
+const FULL_TOKEN_CUTOFF =
+  /Use \*\*Short\*\* for up to (\d{1,3}(?:,\d{3})+|\d+) input tokens\. Above that, use \*\*Long\*\* where available\./g;
+
 /**
  * The flagship page states one definition of the short and long columns.
  * `≤272K` is at most that many tokens. `>272K` is over that many.
- * A model cell that already names a cutoff is left alone by the caller.
+ * `up to 272,000` is the same pair, written as a full token count.
+ * The number comes from the sentence. A model cell that already names
+ * a cutoff is left alone by the caller.
  */
 function readPageContextBounds(markdown: string): PageContextBounds | undefined {
-  const matches = [
-    ...markdown.matchAll(
-      /Short context:\s*≤(\d+)K input tokens\.\s*Long context:\s*>(\d+)K input tokens\./g,
-    ),
-  ];
-  if (matches.length === 0) {
+  const bounds = [...legacyCutoffBounds(markdown), ...fullTokenCutoffBounds(markdown)];
+  if (bounds.length === 0) {
     return undefined;
   }
 
-  const bounds = matches.map((match) => {
-    const shortThousands = Number(match[1]);
-    const longThousands = Number(match[2]);
-    if (shortThousands !== longThousands || shortThousands <= 0) {
-      throw new Error(`unparseable context cutoff sentence: ${match[0]}`);
-    }
-    return shortThousands * 1000;
-  });
   const bound = bounds[0];
   if (bound === undefined || bounds.some((value) => value !== bound)) {
     throw new Error("context cutoff sentences disagree");
@@ -304,6 +299,28 @@ function readPageContextBounds(markdown: string): PageContextBounds | undefined 
     short: { promptTokensAtMost: bound },
     long: { promptTokensOver: bound },
   };
+}
+
+function legacyCutoffBounds(markdown: string): number[] {
+  return [...markdown.matchAll(LEGACY_CUTOFF)].map((match) => {
+    const shortThousands = Number(match[1]);
+    const longThousands = Number(match[2]);
+    if (shortThousands !== longThousands || shortThousands <= 0) {
+      throw new Error(`unparseable context cutoff sentence: ${match[0]}`);
+    }
+    return shortThousands * 1000;
+  });
+}
+
+function fullTokenCutoffBounds(markdown: string): number[] {
+  return [...markdown.matchAll(FULL_TOKEN_CUTOFF)].map((match) => {
+    const raw = match[1];
+    const tokens = raw === undefined ? Number.NaN : Number(raw.replace(/,/g, ""));
+    if (!Number.isInteger(tokens) || tokens <= 0) {
+      throw new Error(`unparseable context cutoff sentence: ${match[0]}`);
+    }
+    return tokens;
+  });
 }
 
 function parseMarkdownTables(markdown: string): MarkdownTable[] {

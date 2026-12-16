@@ -183,6 +183,52 @@ describe("parseOpenAiPricing", () => {
     expect(findRow(rows, "gpt-5.5", "input", { promptTokensAtLeast: 272000 })?.usdPer1M).toBe("10");
   });
 
+  it("reads the later sentence that states the cutoff in full tokens", () => {
+    const markdown = fixture.replace(
+      "Short context: ≤272K input tokens. Long context: >272K input tokens.",
+      "Use **Short** for up to 272,000 input tokens. Above that, use **Long** where available.",
+    );
+    const { rows } = parseOpenAiPricing(markdown);
+
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensAtMost: 272000 })).toMatchObject({
+      usdPer1M: "10",
+    });
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensOver: 272000 })).toMatchObject({
+      usdPer1M: "20",
+    });
+    expect(findRow(rows, "gpt-6-astra", "input", { longContext: true })).toBeUndefined();
+    expect(findRow(rows, "gpt-5.5", "input", { promptTokensUnder: 272000 })?.usdPer1M).toBe("5");
+    expect(findRow(rows, "gpt-5.5", "input", { promptTokensAtLeast: 272000 })?.usdPer1M).toBe("10");
+  });
+
+  it("uses the token count written in the later cutoff sentence", () => {
+    const markdown = fixture.replace(
+      "Short context: ≤272K input tokens. Long context: >272K input tokens.",
+      "Use **Short** for up to 300,000 input tokens. Above that, use **Long** where available.",
+    );
+    const { rows } = parseOpenAiPricing(markdown);
+
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensAtMost: 300000 })?.usdPer1M).toBe(
+      "10",
+    );
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensOver: 300000 })?.usdPer1M).toBe(
+      "20",
+    );
+    expect(findRow(rows, "gpt-5.5", "input", { promptTokensUnder: 272000 })?.usdPer1M).toBe("5");
+  });
+
+  it("throws when the two cutoff sentences name different token counts", () => {
+    const markdown = fixture.replace(
+      "Short context: ≤272K input tokens. Long context: >272K input tokens.",
+      [
+        "Short context: ≤272K input tokens. Long context: >272K input tokens.",
+        "Use **Short** for up to 300,000 input tokens. Above that, use **Long** where available.",
+      ].join("\n"),
+    );
+
+    expect(() => parseOpenAiPricing(markdown)).toThrow(/context cutoff sentences disagree/);
+  });
+
   it("keeps an unstated long-context price when that sentence is removed", () => {
     const markdown = fixture.replace(
       "Short context: ≤272K input tokens. Long context: >272K input tokens.",
