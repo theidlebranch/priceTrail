@@ -274,18 +274,19 @@ function conditionForContext(
 
 const LEGACY_CUTOFF =
   /Short context:\s*≤(\d+)K input tokens\.\s*Long context:\s*>(\d+)K input tokens\./g;
-const FULL_TOKEN_CUTOFF =
-  /Use \*\*Short\*\* for up to (\d{1,3}(?:,\d{3})+|\d+) input tokens\. Above that, use \*\*Long\*\* where available\./g;
+const UP_TO_CUTOFF = /up to (\d{1,3}(?:,\d{3})+|\d+K|\d+) input tokens/gi;
+const ABOVE_COUNT_CUTOFF = /Above (\d{1,3}(?:,\d{3})+|\d+K|\d+) input tokens/gi;
+const ABOVE_THAT_CUTOFF = /Above that/i;
 
 /**
  * The flagship page states one definition of the short and long columns.
  * `≤272K` is at most that many tokens. `>272K` is over that many.
- * `up to 272,000` is the same pair, written as a full token count.
- * The number comes from the sentence. A model cell that already names
- * a cutoff is left alone by the caller.
+ * A later paragraph says "up to N input tokens" and "Above N" or
+ * "Above that". Bold markers are ignored. The number comes from the page.
+ * A model cell that already names a cutoff is left alone by the caller.
  */
 function readPageContextBounds(markdown: string): PageContextBounds | undefined {
-  const bounds = [...legacyCutoffBounds(markdown), ...fullTokenCutoffBounds(markdown)];
+  const bounds = [...legacyCutoffBounds(markdown), ...proseCutoffBounds(markdown)];
   if (bounds.length === 0) {
     return undefined;
   }
@@ -312,15 +313,60 @@ function legacyCutoffBounds(markdown: string): number[] {
   });
 }
 
-function fullTokenCutoffBounds(markdown: string): number[] {
-  return [...markdown.matchAll(FULL_TOKEN_CUTOFF)].map((match) => {
+/**
+ * One paragraph states the cutoff when it has both halves.
+ * "up to N" alone, or "Above N" alone, is not a cutoff.
+ * N is `272,000` or `272K`. Both halves must name the same count.
+ */
+function proseCutoffBounds(markdown: string): number[] {
+  const plain = markdown.replaceAll("**", "");
+  const bounds: number[] = [];
+  for (const paragraph of plain.split(/\n\s*\n/)) {
+    const bound = cutoffInParagraph(paragraph);
+    if (bound !== undefined) {
+      bounds.push(bound);
+    }
+  }
+  return bounds;
+}
+
+function cutoffInParagraph(paragraph: string): number | undefined {
+  const upTo = tokenCounts(paragraph, UP_TO_CUTOFF);
+  if (upTo.length === 0) {
+    return undefined;
+  }
+  const above = tokenCounts(paragraph, ABOVE_COUNT_CUTOFF);
+  if (above.length === 0 && !ABOVE_THAT_CUTOFF.test(paragraph)) {
+    return undefined;
+  }
+
+  const counts = [...upTo, ...above];
+  const bound = counts[0];
+  if (bound === undefined || counts.some((value) => value !== bound)) {
+    throw new Error("context cutoff sentences disagree");
+  }
+  return bound;
+}
+
+function tokenCounts(paragraph: string, pattern: RegExp): number[] {
+  pattern.lastIndex = 0;
+  return [...paragraph.matchAll(pattern)].map((match) => {
     const raw = match[1];
-    const tokens = raw === undefined ? Number.NaN : Number(raw.replace(/,/g, ""));
-    if (!Number.isInteger(tokens) || tokens <= 0) {
+    if (raw === undefined) {
       throw new Error(`unparseable context cutoff sentence: ${match[0]}`);
     }
-    return tokens;
+    return tokenCount(raw, match[0]);
   });
+}
+
+function tokenCount(raw: string, phrase: string): number {
+  const thousands = raw.endsWith("K") || raw.endsWith("k");
+  const digits = thousands ? raw.slice(0, -1) : raw;
+  const tokens = Number(digits.replaceAll(",", ""));
+  if (!Number.isInteger(tokens) || tokens <= 0) {
+    throw new Error(`unparseable context cutoff sentence: ${phrase}`);
+  }
+  return thousands ? tokens * 1000 : tokens;
 }
 
 function parseMarkdownTables(markdown: string): MarkdownTable[] {

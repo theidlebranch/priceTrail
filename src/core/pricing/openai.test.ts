@@ -183,6 +183,24 @@ describe("parseOpenAiPricing", () => {
     expect(findRow(rows, "gpt-5.5", "input", { promptTokensAtLeast: 272000 })?.usdPer1M).toBe("10");
   });
 
+  it("reads the later sentence that states the cutoff in one paragraph", () => {
+    const markdown = fixture.replace(
+      "Short context: ≤272K input tokens. Long context: >272K input tokens.",
+      "For models and service tiers with **Long** rates, use **Short** for requests with up to 272,000 input tokens, including cached input. Above 272,000 input tokens, Long rates apply to all input and output tokens in that request.",
+    );
+    const { rows } = parseOpenAiPricing(markdown);
+
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensAtMost: 272000 })).toMatchObject({
+      usdPer1M: "10",
+    });
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensOver: 272000 })).toMatchObject({
+      usdPer1M: "20",
+    });
+    expect(findRow(rows, "gpt-6-astra", "input", { longContext: true })).toBeUndefined();
+    expect(findRow(rows, "gpt-5.5", "input", { promptTokensUnder: 272000 })?.usdPer1M).toBe("5");
+    expect(findRow(rows, "gpt-5.5", "input", { promptTokensAtLeast: 272000 })?.usdPer1M).toBe("10");
+  });
+
   it("reads the later sentence that states the cutoff in full tokens", () => {
     const markdown = fixture.replace(
       "Short context: ≤272K input tokens. Long context: >272K input tokens.",
@@ -227,6 +245,33 @@ describe("parseOpenAiPricing", () => {
     );
 
     expect(() => parseOpenAiPricing(markdown)).toThrow(/context cutoff sentences disagree/);
+  });
+
+  it("reads a cutoff written as 272K in the same paragraph", () => {
+    const markdown = fixture.replace(
+      "Short context: ≤272K input tokens. Long context: >272K input tokens.",
+      "Use **Short** for up to 272K input tokens. Above 272K input tokens, use **Long** where available.",
+    );
+    const { rows } = parseOpenAiPricing(markdown);
+
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensAtMost: 272000 })?.usdPer1M).toBe(
+      "10",
+    );
+    expect(findRow(rows, "gpt-6-astra", "input", { promptTokensOver: 272000 })?.usdPer1M).toBe(
+      "20",
+    );
+  });
+
+  it("leaves the cutoff unstated when the paragraph names only one half", () => {
+    const markdown = fixture.replace(
+      "Short context: ≤272K input tokens. Long context: >272K input tokens.",
+      "Use **Short** for up to 272,000 input tokens.",
+    );
+    const { rows } = parseOpenAiPricing(markdown);
+
+    expect(findRow(rows, "gpt-6-astra", "input")?.usdPer1M).toBe("10");
+    expect(findRow(rows, "gpt-6-astra", "input")?.condition).toBeUndefined();
+    expect(findRow(rows, "gpt-6-astra", "input", { longContext: true })?.usdPer1M).toBe("20");
   });
 
   it("keeps an unstated long-context price when that sentence is removed", () => {
