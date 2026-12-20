@@ -1,3 +1,4 @@
+import { monitorSchedule } from "@/server/pipeline/monitor-schedule";
 import { createDb } from "@/server/db/client";
 import { respondToTriggerDrain, runPendingTriggers } from "@/server/pipeline/run-pending-triggers";
 
@@ -12,7 +13,7 @@ import { respondToTriggerDrain, runPendingTriggers } from "@/server/pipeline/run
  */
 export const maxDuration = 300;
 
-export async function POST(request: Request): Promise<Response> {
+async function handleSchedule(request: Request): Promise<Response> {
   const now = new Date();
   return respondToTriggerDrain({
     authorization: request.headers.get("authorization"),
@@ -30,3 +31,5 @@ export async function POST(request: Request): Promise<Response> {
       }),
   });
 }
+
+export const POST = monitorSchedule(handleSchedule);

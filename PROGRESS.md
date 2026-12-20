@@ -6,6 +6,10 @@ The ordered checklist is [docs/build-plan.md](docs/build-plan.md). Do not copy t
 
 ## Done
 
+- Sentry production (20 Dec 2026). Vercel deployment `dpl_EVaa2B5cDkagMgR4eVHbn1BAZXyf` serves pricetrail.labidi.dev. The production DSN and sensitive CI token are set. Browser, Edge and Node tracing sample 100% at the owner's request. Replay stays at 1% plus errors. Verified HTTP 200 on /models, production traces and source map bundles in Sentry. PRICE-TRAIL-1 is resolved. Revoked the unused price-trail-vercel token. Vercel uses price-trail-build.
+
+- Sentry (20 Dec 2026). [Spec](docs/superpowers/specs/2026-12-20-sentry-design.md). Next.js reports to `theidlebranch/price-trail` with the DSN in ignored `.env.local`. Vercel OpenTelemetry stays in place. Local error [PRICE-TRAIL-1](https://theidlebranch.sentry.io/issues/169652220/) had a readable source line. A log and trace arrived. The test route is removed. Schedule check-ins are tested with mocks. Masked Replay and real schedules still need live verification. `pnpm check` passed (944 passed, 247 skipped, two existing lint warnings). `pnpm build` passed. Fallow reported 113 findings across the repo, none in the new Sentry files.
+
 - Phases 1 and 2 (through step 7e).
 - Phase 3 step 8: Neon, env check in `src/server/env.ts`, and `pnpm db:ping`. Merged as pull request #10.
 - Phase 3 step 9: `providers`, `models`, and `model_aliases`. Merged as pull request #11. This branch renames `providers` to `labs` in `drizzle/0002_simpler_labs_and_price_versions.sql`. `pnpm db:migrate` applied it.

@@ -1,3 +1,4 @@
+import { monitorSchedule } from "@/server/pipeline/monitor-schedule";
 import { createDb } from "@/server/db/client";
 import { redactDatabaseUrl } from "@/server/db/seed";
 import { parseDatabaseEnv } from "@/server/env";
@@ -17,7 +18,7 @@ export const maxDuration = 60;
 const SCHEDULE_NAME_HEADER = "ce-vssschedulename";
 const EXECUTION_ID_HEADER = "ce-id";
 
-export async function POST(request: Request): Promise<Response> {
+async function handleSchedule(request: Request): Promise<Response> {
   if (!cronRequestAuthorized(request.headers.get("authorization"), process.env.CRON_SECRET)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -50,3 +51,5 @@ function scheduleFields(headers: Headers): { schedule?: string; executionId?: st
     ...(executionId === "" ? {} : { executionId }),
   };
 }
+
+export const POST = monitorSchedule(handleSchedule);

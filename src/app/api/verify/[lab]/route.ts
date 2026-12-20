@@ -1,3 +1,4 @@
+import { monitorSchedule } from "@/server/pipeline/monitor-schedule";
 import { createDb } from "@/server/db/client";
 import { respondToSchedule, runProductionVisit } from "@/server/pipeline/scheduled-visit";
 
@@ -14,7 +15,7 @@ import { respondToSchedule, runProductionVisit } from "@/server/pipeline/schedul
  */
 export const maxDuration = 300;
 
-export async function POST(
+async function handleSchedule(
   request: Request,
   context: { params: Promise<{ lab: string }> },
 ): Promise<Response> {
@@ -28,3 +29,5 @@ export async function POST(
     runVisit: runProductionVisit(process.env),
   });
 }
+
+export const POST = monitorSchedule(handleSchedule);
